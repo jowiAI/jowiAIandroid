@@ -635,6 +635,7 @@
     <string name="filter_document">Belge</string>
     <string name="fix_or_resend">Adresi düzelt ya da yeniden gönder</string>
     <string name="goods_total_ex_vat">Ürünler toplamı (KDV hariç)</string>
+    <string name="group_not_found">Grup bulunamadı — grup seçin</string>
     <string name="groups_add">Workis grubu ekle</string>
     <string name="groups_all_word">tümü</string>
     <string name="groups_choose">Grubunu seç</string>
@@ -1767,6 +1768,8 @@
     <string name="vkn_label">VKN</string>
     <string name="warranty_none">garanti yok</string>
     <string name="was_word">önce</string>
+    <string name="web_clear">Web\'den geleni kaldır</string>
+    <string name="web_clear_confirm">Web\'den gelen bağlantı, fotoğraflar ve bilgiler bu üründen kaldırılır; varyantlar ve fiyatlar kalır.</string>
     <string name="web_confidence_exact">tam eşleşme</string>
     <string name="web_confidence_name">ad eşleşmesi</string>
     <string name="web_confidence_none">eşleşme yok</string>

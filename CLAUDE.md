@@ -171,6 +171,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - Brand clash (ledger 154, `FamilyScreen.kt` `BrandClashSection`): `brandClash` on a PROPOSED family = the same codes are live under another
   brand; the server asks, the app answers through the cell door (`{field: "brandClash", value: "same" | "separate"}`) and reads the family
   again. Two plain rows, never tinted; approve is NOT blocked — the server's 409 sentence is printed as sent.
+- Web'den geleni kaldır (ledger 155, `FamilyScreen.kt` `clearWeb`): in the product's Web section, only while `web.url` is not empty,
+  a danger row that asks first; `DELETE families/{id}/web/` → `cleared.message` (404: `error`) printed as sent in the note, then the
+  family is read again. Group not found (ledger 156, `CatalogScreen.kt` review row): `workisGroup.found == false` → beige triangle +
+  `group_not_found`, its own tap opens the group card; the fallback's `name` is never printed; found → "Workis grubu: name".
+- Jowi asks first (ledger 157): `POST ask/` may answer `kind: "ask"` — `askOptions` then `showAll` (muted) are drawn as the turn's
+  `JowiOptions` (no stamp under it, even with no options); a tap sends `{q, use?, all: true}`. The `match` that follows carries `use`
+  (`AskMatch.use`, kept across history re-reads) and the ticks leave with `item` + `use` + `all: true`. Without `use` nothing changes.
 - Knowledge (Bilgi) is ONE screen behind a seat: `ExpertKnowledgeScreen(seat = Expert | Console)` with
   `KnowledgeViewModel` (expert/* vs console/* doors; console adds semantic search, author tags, pairs).
 - Expert slice 2: `ExpertEarnings.kt` (door = the Panel's "Bu ay" card) and `ExpertAccountSections.kt`

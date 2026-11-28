@@ -745,6 +745,10 @@ interface WorkisApi {
         @Query("seller") seller: String? = null,
     ): SimpleResult
 
+    /** "Web'den geleni kaldır" (ledger 155): 200 `{success, cleared:{…, message}}` · 404 `{success:false, error}`. */
+    @DELETE("workis/seller/catalog/families/{id}/web/")
+    suspend fun catalogFamilyWebClear(@Path("id") id: String, @Query("seller") seller: String? = null): kotlinx.serialization.json.JsonObject
+
     @POST("workis/seller/catalog/families/{id}/web/")
     suspend fun catalogFamilyWeb(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject, @Query("seller") seller: String? = null): SimpleResult
 

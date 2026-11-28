@@ -237,6 +237,12 @@ data class AskBody(
     /** "Listeye ekle" for an item nobody carries (ledger 127): the amount as the answer read it, so the row is born with it. */
     val qty: kotlinx.serialization.json.JsonPrimitive? = null,
     val unit: String? = null,
+    /**
+     * The answer to Jowi's one question on a general request (ledger 157): `all` = do not ask
+     * again; `use` = the chosen purpose, which also travels with the ticks.
+     */
+    val use: String? = null,
+    val all: Boolean? = null,
 )
 
 /**
@@ -268,6 +274,12 @@ data class AskOption(
     val q: String? = null,
     val need: String? = null,
     val ctxList: String? = null,
+    /** `kind: "ask"` (ledger 157): the option's purpose, sent back as `use`. */
+    val use: String? = null,
+    /** The app's own: this tap answers Jowi's one question → `all: true` (the server never asks twice). */
+    val all: Boolean = false,
+    /** The app's own: the "show them all anyway" door, drawn muted. */
+    val quiet: Boolean = false,
 )
 
 object AskOptionSerializer : KSerializer<AskOption> {
@@ -281,6 +293,7 @@ object AskOptionSerializer : KSerializer<AskOption> {
                 // an int id or "none" — either reads as its text
                 need = text(el["need"])?.takeIf { it.isNotEmpty() },
                 ctxList = text(el["ctxList"])?.takeIf { it.isNotEmpty() },
+                use = text(el["use"])?.takeIf { it.isNotEmpty() },
             )
             is JsonPrimitive -> AskOption(text(el).orEmpty())
             else -> AskOption()
@@ -293,6 +306,7 @@ object AskOptionSerializer : KSerializer<AskOption> {
             value.q?.let { put("q", it) }
             value.need?.let { put("need", it) }
             value.ctxList?.let { put("ctxList", it) }
+            value.use?.let { put("use", it) }
         })
     }
 }
@@ -489,6 +503,14 @@ data class AskResponse(
     val photoKey: String? = null,
     @Serializable(with = FlexBool::class) val canSource: Boolean? = null,
     val suggestions: List<AskSuggestion>? = null,
+    /**
+     * A GENERAL request (ledger 157): `kind: "ask"` — Jowi asks ONE question before bringing
+     * products. `askOptions` (0–4) are the tappable answers, `showAll` the door past the question;
+     * on the `kind: "match"` answer that follows an option, `use` is the purpose.
+     */
+    val askOptions: List<AskOption>? = null,
+    val showAll: AskOption? = null,
+    @SerialName("use") val useRaw: JsonElement? = null,
     val answer: String? = null,
     val source: String? = null, // "page" | "chain" | "knowledge" | "model" | "knowledge+model" | "match" …
     /** Seat-aware ask: which chain answered — "buyer" | "console" | "expert". */
@@ -554,6 +576,9 @@ data class AskResponse(
 ) {
     /** A match's clarifying sentence; null when `question` is a need's object. */
     val question: String? get() = askQuestionText(questionRaw)
+
+    /** The chosen purpose on a match that followed an option (ledger 157) — a plain string, else nothing. */
+    val use: String? get() = (useRaw as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() }
 
     /** The need card this answer carries, when it is one. */
     val need: AskNeed?

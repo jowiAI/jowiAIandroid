@@ -863,7 +863,10 @@ private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily
                                 f.code?.takeIf { it.isNotEmpty() }?.let { Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)) }
                                 f.page?.let { Text(stringResource(R.string.source_page) + " $it", fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint) }
                             }
-                            // the group chosen here this session, else Jowi's first pick as a hint of the card
+                            // the group chosen here this session; else the server's word (ledger 156): no group
+                            // found → said so (the fallback's name is never printed) and the line opens the card;
+                            // a found group by its name; else Jowi's first pick as a hint of the card
+                            val group = f.workisGroup
                             val chosen = f.id?.let { door.chosen[it] }
                             val first = f.id?.let { door.picks?.get(it) }?.firstOrNull()?.name?.takeIf { it.isNotEmpty() }
                             if (chosen != null) {
@@ -871,6 +874,22 @@ private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily
                                     buildAnnotatedString {
                                         withStyle(SpanStyle(color = colors.faint)) { append("$groupsWord: ") }
                                         withStyle(SpanStyle(color = SuccessGreen, fontWeight = FontWeight.SemiBold)) { append(chosen) }
+                                    },
+                                    fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            } else if (group != null && group.found == false) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { openCard(f) },
+                                ) {
+                                    Icon(WorkisIcons.Warning, contentDescription = null, tint = colors.beige, modifier = Modifier.size(14.dp))
+                                    Text(stringResource(R.string.group_not_found), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.beige, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            } else if (!group?.name.isNullOrEmpty()) {
+                                Text(
+                                    buildAnnotatedString {
+                                        withStyle(SpanStyle(color = colors.faint)) { append("$groupsWord: ") }
+                                        withStyle(SpanStyle(color = colors.ink, fontWeight = FontWeight.SemiBold)) { append(group?.name.orEmpty()) }
                                     },
                                     fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )

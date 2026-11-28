@@ -174,6 +174,8 @@ data class AskMatch(
     val memory: AskMemory? = null,
     /** Ledger 105: the server's "… itibarıyla yeniden eşleştirildi", as it came. */
     val refreshedWords: String? = null,
+    /** The purpose the asker chose before the match (ledger 157) — sent back with the ticks; live answers only. */
+    val use: String? = null,
 ) {
     /** "100 metre · yeşil emici spiral hortum" — `item` no longer carries the quantity. */
     val title: String
@@ -490,7 +492,7 @@ class JowiViewModel : ViewModel() {
                 if (match != null) keptMatch[key]?.let { (m, picked) ->
                     line = if (match.products.isEmpty()) line.copy(match = m.copy(refreshedWords = match.refreshedWords), optionPicked = picked)
                     // a live answer's destination / memory are not in the history row
-                    else line.copy(match = match.copy(destination = match.destination ?: m.destination, memory = match.memory ?: m.memory))
+                    else line.copy(match = match.copy(destination = match.destination ?: m.destination, memory = match.memory ?: m.memory, use = m.use))
                 }
                 // a need row: the card the row carries (nested `need`, jowi_history.py `row`)
                 // and its list (`listId` / `builtListId`); this session's card fills only what
@@ -581,7 +583,7 @@ class JowiViewModel : ViewModel() {
                 // repeats, so the key carries the question it answers too.
                 val kept = lines.filter { it.who != "user" && it.options != null }
                     .associate { cardKey(it) to (it.options!! to it.optionPicked) }
-                val keptMatch = lines.filter { l -> l.who != "user" && l.match?.let { it.products.isNotEmpty() || it.destination != null || it.memory != null } == true }
+                val keptMatch = lines.filter { l -> l.who != "user" && l.match?.let { it.products.isNotEmpty() || it.destination != null || it.memory != null || it.use != null } == true }
                     .associate { cardKey(it) to (it.match!! to it.optionPicked) }
                 lines.clear()
                 nextBefore = null; noOlder = false
@@ -771,6 +773,9 @@ class JowiViewModel : ViewModel() {
                 null -> return // needsChoice: no draft tapped yet
             }
         }
+        // a match that followed a chosen purpose (ledger 157): the ticks carry `item`, `use` and
+        // `all`, so the row is born answered and never asks "ne için?" again
+        val use = if (picks != null) line.match?.use?.takeIf { it.isNotEmpty() } else null
         lines[idx] = lines[idx].copy(collecting = true, collectError = null)
         viewModelScope.launch {
             val ctx = ScreenContext.current
@@ -785,8 +790,9 @@ class JowiViewModel : ViewModel() {
                         createList = true, screen = ctx?.screen, state = ctx?.state,
                         visible = ctx?.visible?.takeIf { it.isNotEmpty() }, seller = ctx?.seller,
                         picks = picks, listId = into, title = title,
-                        item = if (born) line.match?.item?.takeIf { it.isNotEmpty() } else null,
+                        item = if (born || use != null) line.match?.item?.takeIf { it.isNotEmpty() } else null,
                         photoKey = if (born) line.photoKey else null,
+                        use = use, all = if (use != null) true else null,
                     ),
                 )
             }.onFailure { e ->
@@ -923,6 +929,7 @@ class JowiViewModel : ViewModel() {
         ctxNeed: String? = null, chipList: String? = null,
         item: String? = null, photoKey: String? = null, unscoped: Boolean = false, photo: StagedPhoto? = null,
         qty: String? = null, unit: String? = null,
+        use: String? = null, all: Boolean = false,
     ) {
         val now = nowStamp()
         val userId = newId()
@@ -968,14 +975,20 @@ class JowiViewModel : ViewModel() {
                             it.toIntOrNull()?.let(::JsonPrimitive) ?: it.toDoubleOrNull()?.let(::JsonPrimitive) ?: JsonPrimitive(it)
                         },
                         unit = unit?.takeIf { createList && it.isNotEmpty() },
+                        // the answer to Jowi's one question (ledger 157)
+                        use = use?.takeIf { it.isNotEmpty() }, all = if (all) true else null,
                     ),
                 )
                 if (photo != null) photoStage = null
                 val match = if (r.kind == "match") AskMatch(
                     r.item.orEmpty(), r.qty, r.unit, r.nProducts, r.approximate == true, r.listStage, r.sellers.orEmpty(),
                     products = r.products.orEmpty(), question = r.question, options = r.options.orEmpty(),
-                    destination = r.destination, memory = r.memory,
+                    destination = r.destination, memory = r.memory, use = r.use,
                 ) else null
+                // `kind: "ask"` (ledger 157): the answers, then the door past the question — one
+                // set of chips; an empty set still marks the turn (no source stamp under it)
+                val asked = if (r.kind == "ask") r.askOptions.orEmpty().map { it.copy(all = true) } +
+                    listOfNotNull(r.showAll?.copy(all = true, quiet = true)) else null
                 val guidance = if (r.answer == null) {
                     r.message?.takeIf { it.isNotEmpty() }
                         ?: if (lang == "en") "Couldn't answer that — try rephrasing." else "Buna cevap veremedim — farklı sorabilirsin."
@@ -987,7 +1000,7 @@ class JowiViewModel : ViewModel() {
                     listId = r.listId?.takeIf { it.isNotEmpty() }, next = r.next,
                     scene = r.scene, nextScene = r.nextScene?.takeIf { it.isNotEmpty() },
                     // a match's chips belong to its card (AskMatch.options), not the clarify set
-                    options = r.options?.takeIf { it.isNotEmpty() && r.kind != "match" },
+                    options = asked ?: r.options?.takeIf { it.isNotEmpty() && r.kind != "match" },
                     serverId = r.turn?.answerIds?.firstOrNull(),
                     need = r.need,
                     // a follow-up of a photo card (chip, "Listeye ekle") keeps the key it was sent with
@@ -1056,7 +1069,8 @@ class JowiViewModel : ViewModel() {
         if (q.isNullOrEmpty()) return false
         // "which list?" chips (2026-10-06): `need` → `ctxNeed`, `ctxList` → `ctxList`,
         // "none" sent literally (views.py `_ctx_need`, `list_pick`); a clarify chip carries neither
-        send(q, null, ctxNeed = option.need, chipList = option.ctxList)
+        // …and the answers to a general request's one question carry `use` + `all` (ledger 157)
+        send(q, null, ctxNeed = option.need, chipList = option.ctxList, use = option.use, all = option.all)
         return true
     }
 

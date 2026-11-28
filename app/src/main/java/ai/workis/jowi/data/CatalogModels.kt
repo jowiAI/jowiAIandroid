@@ -295,6 +295,18 @@ data class CatalogFamilyRow(
     /** Variants whose price the sheet's own row corrected after the read (Django 2026-11-01, §4;
      *  ledger 81) — 0 for a PDF upload; N > 0 draws the beige chip on the row. */
     @Serializable(with = FlexInt::class) val priceFixed: Int? = null,
+    /**
+     * The Workis group the family lands in on approval (ledger 156). `found == false` = NO group
+     * was found: `id` / `name` are only the fallback ("Genel") — never print that name.
+     */
+    val workisGroup: CatalogWorkisGroup? = null,
+)
+
+@Serializable
+data class CatalogWorkisGroup(
+    @Serializable(with = FlexString::class) val id: String? = null,
+    val name: String? = null,
+    @Serializable(with = FlexBool::class) val found: Boolean? = null,
 )
 
 @Serializable

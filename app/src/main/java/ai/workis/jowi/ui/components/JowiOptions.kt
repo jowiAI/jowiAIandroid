@@ -64,7 +64,7 @@ fun JowiOptions(
                 }
                 Text(
                     o.label, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium,
-                    color = if (open) colors.muted else colors.ink,
+                    color = if (open || o.quiet) colors.muted else colors.ink,
                 )
             }
         }

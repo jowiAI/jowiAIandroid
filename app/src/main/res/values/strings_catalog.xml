@@ -635,6 +635,7 @@
     <string name="filter_document">Document</string>
     <string name="fix_or_resend">Fix the address or send again</string>
     <string name="goods_total_ex_vat">Goods total (excl. VAT)</string>
+    <string name="group_not_found">No group found — choose a group</string>
     <string name="groups_add">Add a Workis group</string>
     <string name="groups_all_word">all</string>
     <string name="groups_choose">Choose its group</string>
@@ -1767,6 +1768,8 @@
     <string name="vkn_label">Tax ID</string>
     <string name="warranty_none">no warranty</string>
     <string name="was_word">was</string>
+    <string name="web_clear">Remove what came from the web</string>
+    <string name="web_clear_confirm">The link, the photos and the facts that came from the web are removed from this product; variants and prices stay.</string>
     <string name="web_confidence_exact">exact match</string>
     <string name="web_confidence_name">name match</string>
     <string name="web_confidence_none">no match</string>

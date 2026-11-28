@@ -198,6 +198,23 @@ class FamilyViewModel : ViewModel() {
     fun reject() = simple({ Graph.api.catalogFamilyReject(id, seller) }, leave = true)
     fun withdraw() = simple({ Graph.api.catalogFamilyWithdraw(id, seller) }, leave = true)
 
+    /**
+     * "Web'den geleni kaldır" (ledger 155): the link, the web's photos and the facts whose source is
+     * the web leave THIS product. The server's sentence (`cleared.message`, or the 404's `error`) is
+     * shown as it came, then the preview is read again.
+     */
+    fun clearWeb() {
+        busy = true; note = null
+        viewModelScope.launch {
+            val (r, err) = partnerCall(lang) { Graph.api.catalogFamilyWebClear(id, seller) }
+            busy = false
+            fun said(o: JsonObject?, key: String) = (o?.get(key) as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() }
+            val ok = r != null && (r["success"] as? kotlinx.serialization.json.JsonPrimitive)?.content != "false"
+            note = said(r?.get("cleared") as? JsonObject, "message") ?: said(r, "message") ?: said(r, "error") ?: err
+            if (ok) { webUrl = ""; load(id, seller) }
+        }
+    }
+
     fun resolveWeb() = simple({ Graph.api.catalogFamilyWeb(id, jsonBody("url" to webUrl.trim().ifBlank { null }), seller) }, leave = false)
 
     fun teachNow(unitsWord: String) {
@@ -277,7 +294,7 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null) {
     val lang by Graph.language.collectAsState()
     LaunchedEffect(familyId, seller) { vm.load(familyId, seller) }
     LaunchedEffect(vm.done) { if (vm.done) onBack() }
-    var confirm by remember { mutableStateOf<String?>(null) } // approve | reject | withdraw
+    var confirm by remember { mutableStateOf<String?>(null) } // approve | reject | withdraw | webClear
     var editVariant by remember { mutableStateOf<CatalogVariant?>(null) }
     var showAddRow by remember { mutableStateOf(false) }
     var fullImage by remember { mutableStateOf<String?>(null) }
@@ -483,6 +500,13 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null) {
                             }
                         }
                         Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+                        // the wrong page was fetched (ledger 155): take the web's link, photos and facts off this product
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(enabled = !vm.busy) { confirm = "webClear" }.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                            Icon(Icons.Filled.Delete, contentDescription = null, tint = if (vm.busy) colors.faint else colors.danger, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.web_clear), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = if (vm.busy) colors.faint else colors.danger)
+                        }
+                        Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
                     }
                     FormRow("", vm.webUrl, { vm.webUrl = it }, {}, false, placeholder = stringResource(R.string.web_url_field), stacked = true, keyboardType = KeyboardType.Uri)
                     Text(
@@ -573,10 +597,10 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null) {
     }
 
     confirm?.let { which ->
-        val title = stringResource(when (which) { "approve" -> R.string.approve_publish; "reject" -> R.string.reject_family; else -> R.string.withdraw_family })
-        val message = when (which) { "approve" -> d?.name.orEmpty(); "reject" -> stringResource(R.string.reject_confirm); else -> stringResource(R.string.withdraw_confirm) }
+        val title = stringResource(when (which) { "approve" -> R.string.approve_publish; "reject" -> R.string.reject_family; "webClear" -> R.string.web_clear; else -> R.string.withdraw_family })
+        val message = when (which) { "approve" -> d?.name.orEmpty(); "reject" -> stringResource(R.string.reject_confirm); "webClear" -> stringResource(R.string.web_clear_confirm); else -> stringResource(R.string.withdraw_confirm) }
         ConfirmDialog(title, message, destructive = which != "approve", onDismiss = { confirm = null }) {
-            when (which) { "approve" -> vm.approve(); "reject" -> vm.reject(); else -> vm.withdraw() }
+            when (which) { "approve" -> vm.approve(); "reject" -> vm.reject(); "webClear" -> vm.clearWeb(); else -> vm.withdraw() }
         }
     }
     if (showAddRow) VariantSheet(vm, null) { showAddRow = false }
