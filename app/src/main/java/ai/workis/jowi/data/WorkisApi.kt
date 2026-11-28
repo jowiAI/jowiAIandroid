@@ -154,7 +154,8 @@ interface WorkisApi {
 
     /** ONE field per call — cell-exit autosave semantics (web detail's inline editing). */
     @POST("workis/console/applications/{id}/update/")
-    suspend fun applicationUpdate(@Path("id") id: String, @Body body: UpdateFieldBody): SimpleResult
+    /** The status matters (ledger 158): 202 on `email` = a firm with an account — nothing changed yet, `message` says so. */
+    suspend fun applicationUpdate(@Path("id") id: String, @Body body: UpdateFieldBody): retrofit2.Response<SimpleResult>
 
     @POST("workis/console/applications/{id}/create-partner/")
     suspend fun applicationCreatePartner(@Path("id") id: String): SimpleResult

@@ -178,6 +178,10 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - Jowi asks first (ledger 157): `POST ask/` may answer `kind: "ask"` — `askOptions` then `showAll` (muted) are drawn as the turn's
   `JowiOptions` (no stamp under it, even with no options); a tap sends `{q, use?, all: true}`. The `match` that follows carries `use`
   (`AskMatch.use`, kept across history re-reads) and the ticks leave with `item` + `use` + `all: true`. Without `use` nothing changes.
+- An account's e-mail (ledger 158, `ApplicationDetailScreen.kt`): the application's e-mail row is LOCKED when `workis.console.seat ==
+  "lead"`; `applications/{id}/update/` answering 202 on `email` = nothing changed yet (a confirmation link went out) — the field goes
+  back to the address in force, `message` is shown, no tick. Jowi's fixed answer (`source: "rule"`, no `surface`) draws no stamp; no
+  field that changes the address is ever opened.
 - Knowledge (Bilgi) is ONE screen behind a seat: `ExpertKnowledgeScreen(seat = Expert | Console)` with
   `KnowledgeViewModel` (expert/* vs console/* doors; console adds semantic search, author tags, pairs).
 - Expert slice 2: `ExpertEarnings.kt` (door = the Panel's "Bu ay" card) and `ExpertAccountSections.kt`

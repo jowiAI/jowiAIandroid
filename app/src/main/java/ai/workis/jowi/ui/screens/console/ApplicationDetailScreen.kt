@@ -30,6 +30,7 @@ import ai.workis.jowi.ui.theme.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -89,6 +90,8 @@ class AppDetailViewModel : ViewModel() {
     var loadError by mutableStateOf<String?>(null)
         private set
     var actionNote by mutableStateOf<String?>(null)
+    /** The address the last read brought — where the field returns after a 202 (ledger 158). */
+    private var emailInForce = ""
     var signedPdf by mutableStateOf<ByteArray?>(null)
     var loadingPdf by mutableStateOf(false)
         private set
@@ -119,6 +122,7 @@ class AppDetailViewModel : ViewModel() {
                     val d = r.value
                     detail = d
                     savedShortName = d.shortName
+                    emailInForce = d.email ?: row?.email ?: ""
                     // seeding isn't a user edit — nothing goes dirty
                     fields.value = mapOf(
                         "shortName" to (d.shortName ?: row?.shortName ?: ""),
@@ -151,8 +155,17 @@ class AppDetailViewModel : ViewModel() {
         val lang = Graph.language.value
         viewModelScope.launch {
             try {
-                val r = Graph.api.applicationUpdate(appId, UpdateFieldBody(field, value))
-                if (r.success) {
+                val resp = Graph.api.applicationUpdate(appId, UpdateFieldBody(field, value))
+                if (!resp.isSuccessful) throw HttpException(resp)
+                val r = resp.body() ?: ai.workis.jowi.data.SimpleResult()
+                if (r.success && field == "email" && resp.code() == 202) {
+                    // a firm with an account (ledger 158): nothing changed yet — the new address must
+                    // confirm through its link. The field goes back to the address in force, the
+                    // server's sentence is shown and no tick is drawn; the next read brings the new one.
+                    fields.value = fields.value + ("email" to emailInForce)
+                    dirty -= "email"
+                    actionNote = r.message
+                } else if (r.success) {
                     if (field == "shortName") savedShortName = value
                     tickJob?.cancel()
                     tickField = field
@@ -340,6 +353,10 @@ private fun Chip(text: String, color: Color) {
 
 @Composable
 private fun FieldsCard(vm: AppDetailViewModel, fields: Map<String, String>, editable: Boolean) {
+    // a field lead may not change an application's e-mail (ledger 158; the server answers 403
+    // anyway) — the row is shown locked to that seat, keyed on the server's own seat label
+    val workspaces by Graph.workspaces.value.collectAsState()
+    val leadSeat = workspaces?.workis?.consoleValue?.seat == "lead"
     @Composable
     fun row(
         field: String, labelRes: Int, keyboard: KeyboardType = KeyboardType.Text,
@@ -360,7 +377,7 @@ private fun FieldsCard(vm: AppDetailViewModel, fields: Map<String, String>, edit
     )
     FormSection(null) {
         row("shortName", R.string.f_short_name)
-        row("email", R.string.email_label, keyboard = KeyboardType.Email, mono = true)
+        row("email", R.string.email_label, keyboard = KeyboardType.Email, mono = true, locked = leadSeat)
         row("sector", R.string.f_sector, multiline = true)
         row("city", R.string.f_city)
         // legal identity from the tax certificate — server refuses writes
