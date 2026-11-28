@@ -149,6 +149,14 @@
     <string name="bind_action">Seç</string>
     <string name="bio_field">Özgeçmiş</string>
     <string name="bio_placeholder">Geçmişiniz, çalıştığınız standartlar, yardımcı olabileceğiniz konular.</string>
+    <string name="brand_clash_live">Yayındaki ürün</string>
+    <string name="brand_clash_rule">Bir kod, markası ne olursa olsun, satıcının tek bir ürününe aittir — hangisi olduğunu söyleyin. Siz seçene kadar hiçbir şey değişmez.</string>
+    <string name="brand_clash_same">Aynı ürün — güncelle</string>
+    <string name="brand_clash_same_hint">Tek ürün, marka farklı yazılmış: yayındaki ürün güncellenir.</string>
+    <string name="brand_clash_separate">Ayrı ürün</string>
+    <string name="brand_clash_separate_hint">İki ayrı ürün: çakışan kodların başına bu marka eklenir, ikisi de yayında kalır.</string>
+    <string name="brand_clash_this">Bu ürün</string>
+    <string name="brand_clash_title">Bu kodlar başka bir markada yayında</string>
     <string name="brand_field">Marka</string>
     <string name="buyer_note_label">Alıcı notu</string>
     <string name="c_answered">soru yanıtı</string>

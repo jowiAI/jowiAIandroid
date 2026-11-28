@@ -165,6 +165,14 @@ class FamilyViewModel : ViewModel() {
 
     fun commitName() { if (name != detail?.name.orEmpty()) viewModelScope.launch { cell(jsonBody("field" to "name", "value" to name), "name") } }
     fun commitDescription() { if (description != detail?.description.orEmpty()) viewModelScope.launch { cell(jsonBody("field" to "description", "value" to description), "description") } }
+    /**
+     * The answer to `brandClash` (`same` | `separate`). The family is read again afterwards: the question is
+     * gone and `variants[].code` may have changed. A refusal (400: the new code is taken) changes nothing and
+     * arrives as the server's sentence.
+     */
+    fun answerClash(value: String) {
+        viewModelScope.launch { if (cell(jsonBody("field" to "brandClash", "value" to value)) == null) load(id, seller) }
+    }
     fun deleteRow(code: String) { viewModelScope.launch { cell(jsonBody("field" to "delete", "code" to code)) } }
     fun deleteSpec(key: String) { viewModelScope.launch { cell(jsonBody("field" to "specDel", "key" to key)) } }
 
@@ -362,6 +370,8 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null) {
                         }
                     }
                 }
+                // the same codes live under another brand: the server asks, on a proposed family only (ledger 154)
+                if (!isLive) d.brandClash?.let { BrandClashSection(it, enabled = !vm.busy, onAnswer = vm::answerClash) }
                 FormSection(null) {
                     FormRow(stringResource(R.string.product_name), vm.name, { vm.name = it }, { vm.commitName() }, vm.tick == "name", stacked = true, maxLines = 3)
                     FormRow(stringResource(R.string.description_field), vm.description, { vm.description = it }, { vm.commitDescription() }, vm.tick == "description", stacked = true, minLines = 1, maxLines = 6)
@@ -759,6 +769,66 @@ private fun VariantSheet(vm: FamilyViewModel, variant: CatalogVariant?, onClose:
  * low-res chip). Each row: the code (mono) · "önce <was, struck through>" · "tablo <the cell as
  * written>"; `was` null = the reader had no price → "Workis fiyatı ister".
  */
+@Composable
+private fun BrandClashSection(c: ai.workis.jowi.data.CatalogBrandClash, enabled: Boolean, onAnswer: (String) -> Unit) {
+    val colors = WorkisTheme.colors
+    val codes = c.codeList
+    FormSection(null) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(WorkisIcons.Warning, contentDescription = null, tint = Beige, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.brand_clash_title), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Beige)
+            }
+            BrandClashLine(stringResource(R.string.brand_clash_this), c.newBrand)
+            BrandClashLine(stringResource(R.string.brand_clash_live), listOfNotNull(c.name, c.brand).filter { it.isNotEmpty() }.joinToString(" · "))
+            if (codes.isNotEmpty()) Text(
+                codes.take(6).joinToString(", ") + if (codes.size > 6) " …" else "",
+                fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.ink,
+            )
+            Text(stringResource(R.string.brand_clash_rule), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted)
+        }
+        // two plain rows — approve stays the screen's one tinted action
+        Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+        BrandClashChoice(WorkisIcons.Retry, stringResource(R.string.brand_clash_same), stringResource(R.string.brand_clash_same_hint), null, enabled) { onAnswer("same") }
+        Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+        val prefix = c.prefix.orEmpty()
+        BrandClashChoice(
+            WorkisIcons.Copy, stringResource(R.string.brand_clash_separate), stringResource(R.string.brand_clash_separate_hint),
+            if (prefix.isEmpty() || codes.isEmpty()) null else codes.take(3).joinToString(", ") { "$prefix-$it" } + if (codes.size > 3) " …" else "",
+            enabled,
+        ) { onAnswer("separate") }
+    }
+}
+
+@Composable
+private fun BrandClashLine(label: String, value: String?) {
+    val colors = WorkisTheme.colors
+    if (value.isNullOrEmpty()) return
+    Row(verticalAlignment = Alignment.Top) {
+        Text(label, fontSize = 13.sp, color = colors.muted)
+        Spacer(Modifier.width(8.dp))
+        Text(value, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.ink, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun BrandClashChoice(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, hint: String, codes: String?, enabled: Boolean, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.muted, modifier = Modifier.padding(top = 2.dp).size(16.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.ink)
+            Text(hint, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
+            codes?.let { Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint) }
+        }
+    }
+}
+
 @Composable
 private fun PriceCheckSection(fixed: List<CatalogPriceFixed>) {
     val colors = WorkisTheme.colors

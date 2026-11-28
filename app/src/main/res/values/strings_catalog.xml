@@ -149,6 +149,14 @@
     <string name="bind_action">Select</string>
     <string name="bio_field">Bio</string>
     <string name="bio_placeholder">Your background, the standards you work with, the topics you can help with.</string>
+    <string name="brand_clash_live">The live product</string>
+    <string name="brand_clash_rule">A code belongs to one product of a seller, whatever the brand — say which it is. Nothing changes until you choose.</string>
+    <string name="brand_clash_same">Same product — update it</string>
+    <string name="brand_clash_same_hint">One product, the brand was written differently: the live product is updated.</string>
+    <string name="brand_clash_separate">Separate product</string>
+    <string name="brand_clash_separate_hint">Two products: the clashing codes take this brand in front and both stay published.</string>
+    <string name="brand_clash_this">This product</string>
+    <string name="brand_clash_title">These codes are published under another brand</string>
     <string name="brand_field">Brand</string>
     <string name="buyer_note_label">Buyer\'s note</string>
     <string name="c_answered">questions answered</string>

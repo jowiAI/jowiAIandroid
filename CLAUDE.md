@@ -168,6 +168,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `ingestions[].label` (never assembled from filename/kind/brandHint), Marka from `brand` — drawn only with two+ choices, counts under
   the OTHER filter, selected = kiremit border, 0 = disabled, tap again clears. The family hero is `heroKey` (primary `media[]` row,
   `imageKey` fallback). The upload footer carries `uploadOneDocNote`.
+- Brand clash (ledger 154, `FamilyScreen.kt` `BrandClashSection`): `brandClash` on a PROPOSED family = the same codes are live under another
+  brand; the server asks, the app answers through the cell door (`{field: "brandClash", value: "same" | "separate"}`) and reads the family
+  again. Two plain rows, never tinted; approve is NOT blocked — the server's 409 sentence is printed as sent.
 - Knowledge (Bilgi) is ONE screen behind a seat: `ExpertKnowledgeScreen(seat = Expert | Console)` with
   `KnowledgeViewModel` (expert/* vs console/* doors; console adds semantic search, author tags, pairs).
 - Expert slice 2: `ExpertEarnings.kt` (door = the Panel's "Bu ay" card) and `ExpertAccountSections.kt`

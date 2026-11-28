@@ -458,12 +458,31 @@ data class CatalogFamilyDetail(
     val imageQuality: String? = null,
     /** The price check against the sheet (Django 2026-11-01, §4; ledger 81) — already applied on the server, the seller only looks. */
     val priceCheck: CatalogPriceCheck? = null,
+    /**
+     * The same codes are live under ANOTHER brand (ledger 154): nothing is overwritten or renamed until the
+     * reader answers through the cell door — field `brandClash`, value `same` | `separate`. null = no question.
+     */
+    val brandClash: CatalogBrandClash? = null,
 ) {
     /** The hero (ledger 18): the PRIMARY row of `media[]` — the main photo lives there now, the
      *  one it replaced stays behind it — with `imageKey` only as the fallback. One slot, never two. */
     val heroKey: String? get() = media?.firstOrNull { it.isPrimary == true && !it.key.isNullOrEmpty() }?.key ?: imageKey
 
     val isLive get() = status == "approved" || !productId.isNullOrEmpty()
+}
+
+/** `name` / `brand` = the live product, `newBrand` = this one, `prefix` = what the codes take if "separate". */
+@Serializable
+data class CatalogBrandClash(
+    val name: String? = null,
+    val brand: String? = null,
+    val newBrand: String? = null,
+    private val codes: List<kotlinx.serialization.json.JsonElement>? = null,
+    val prefix: String? = null,
+) {
+    /** The clashing codes as text — a code may arrive as a number. */
+    val codeList: List<String>
+        get() = codes.orEmpty().mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { c -> c.isNotEmpty() && c != "null" } }
 }
 
 @Serializable
