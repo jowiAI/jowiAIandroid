@@ -699,6 +699,7 @@
     <string name="hide_original">orijinali gizle</string>
     <string name="holder_field">Hesap sahibi</string>
     <string name="iban_field">IBAN (TR)</string>
+    <string name="image_enlarge">Resmi büyüt</string>
     <string name="inc_vat_word">KDV dâhil</string>
     <string name="ing_cancel">Durdur</string>
     <string name="ing_cancelled">Durduruldu</string>

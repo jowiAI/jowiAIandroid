@@ -113,6 +113,7 @@ import ai.workis.jowi.data.partnerCall
 import ai.workis.jowi.ui.components.ChangesWatch
 import ai.workis.jowi.ui.components.PdfViewerDialog
 import ai.workis.jowi.ui.components.WorkisMark
+import ai.workis.jowi.ui.components.ZoomThumb
 import ai.workis.jowi.ui.screens.console.ConsoleSub
 import ai.workis.jowi.ui.screens.expert.NoteBand
 import ai.workis.jowi.ui.theme.Beige
@@ -2461,7 +2462,13 @@ private fun CandidateSheet(item: PLItem, draft: Boolean, vm: ListDetailViewModel
 private fun SearchLine(r: PLSearchResult, prices: Boolean, onPick: () -> Unit) {
     val colors = WorkisTheme.colors
     val variantsWord = stringResource(R.string.variants_word)
-    Column(Modifier.fillMaxWidth().clickable(onClick = onPick).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onPick).padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+    // the picture only enlarges (ledger 153); the line is still picked by its row
+    r.img?.takeIf { it.isNotEmpty() }?.let {
+        ZoomThumb(it, r.name ?: r.sku.orEmpty(), Modifier.size(44.dp))
+        Spacer(Modifier.width(10.dp))
+    }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(r.name ?: r.sku.orEmpty(), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink)
         if (r.resolved == true) r.variantName?.takeIf { it.isNotEmpty() && it != r.name }?.let { Text(it, fontSize = 12.sp, color = colors.muted) }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2480,6 +2487,7 @@ private fun SearchLine(r: PLSearchResult, prices: Boolean, onPick: () -> Unit) {
                 Text(range, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.muted)
             }
         }
+    }
     }
 }
 
@@ -2551,7 +2559,13 @@ private fun VariantPicker(itemId: String, cpid: String, title: String, vm: ListD
 @Composable
 private fun CandidateRow(c: PLCandidate, bound: Boolean, prices: Boolean, onClick: () -> Unit) {
     val colors = WorkisTheme.colors
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
+    // the picture only enlarges (ledger 153); the row still binds
+    c.img?.takeIf { it.isNotEmpty() }?.let {
+        ZoomThumb(it, c.displayName, Modifier.size(44.dp))
+        Spacer(Modifier.width(10.dp))
+    }
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(c.displayName, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink, modifier = Modifier.weight(1f))
             if (bound) Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(18.dp))
@@ -2579,6 +2593,7 @@ private fun CandidateRow(c: PLCandidate, bound: Boolean, prices: Boolean, onClic
                 v.evidence?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 11.sp, color = colors.faint, modifier = Modifier.padding(start = 16.dp)) }
             }
         }
+    }
     }
 }
 

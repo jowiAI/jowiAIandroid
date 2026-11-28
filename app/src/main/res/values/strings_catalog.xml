@@ -699,6 +699,7 @@
     <string name="hide_original">hide original</string>
     <string name="holder_field">Account holder</string>
     <string name="iban_field">IBAN (TR)</string>
+    <string name="image_enlarge">Enlarge the picture</string>
     <string name="inc_vat_word">incl. VAT</string>
     <string name="ing_cancel">Stop</string>
     <string name="ing_cancelled">Stopped</string>

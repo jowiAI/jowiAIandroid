@@ -130,6 +130,11 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   and not expert). The photo waits in the view model (`staged`), leaves as multipart `image` (JPEG, long edge ≤ 2000) with `q` or
   alone, never through `ask/preview/`; a photo-alone row's text is `PhotoMark` and is never printed. The second call (ticks, chip,
   "Listeye ekle") is JSON with `item` + `photoKey` — the photo is never re-uploaded.
+- A product's small picture opens large (ledger 153, `ui/components/ImageZoom.kt`): every product thumbnail on the Jowi tab (match
+  rows, photo suggestions, the asker's own photo) and on the list page (candidates, search lines — 44dp when `img` is not empty) is
+  a `ZoomThumb`, its OWN clickable: the tap ONLY enlarges, never picks, adds or ticks. `ImageZoomDialog` shows `r=card` at once, the
+  name under it, "Tamam" / back closes; pinch + double tap zoom, past 1.5× the original (`r=master`) is fetched ONCE and swapped in.
+  No key → nothing to tap. Images go through `ImageCache` (the shared client) — no image library.
 - Tab sets: role 3/4 and 5 → Panel · Hesap · Jowi; others → Pazar|Başvuru · Hesap · Jowi. Talepler (`cases/`) is retired.
   `GET auth/workspaces/` (`Graph.workspaces`, read once per session) adds Kararlar when a HOSPITALITY room exists, takes Başvuru
   off, and takes the Jowi tab off when the account is Jowi-only (a room and `workis.hasSeat != true`).

@@ -127,13 +127,12 @@ import ai.workis.jowi.ui.components.JowiOptions
 import ai.workis.jowi.ui.components.JowiWordmark
 import androidx.compose.ui.draw.clip
 import ai.workis.jowi.ui.components.AnswerText
-import ai.workis.jowi.ui.components.AuthImage
+import ai.workis.jowi.ui.components.ZoomThumb
 import ai.workis.jowi.data.AskPick
 import ai.workis.jowi.data.AskProduct
 import ai.workis.jowi.data.AskProductSeller
 import ai.workis.jowi.data.AskVariant
 import ai.workis.jowi.data.WorkisMoney
-import ai.workis.jowi.data.catalogImageUrl
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.runtime.mutableStateMapOf
@@ -148,7 +147,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.HttpException
 import ai.workis.jowi.ui.theme.readingSize
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.ui.graphics.asImageBitmap
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -1554,16 +1552,15 @@ private fun UserBubble(line: JowiLine, vm: JowiViewModel) {
             // row (its mark is not printed)
             val photoLabel = stringResource(R.string.jowi_photo_label)
             val pictured = line.image != null || line.imageKey != null
+            // the picture only enlarges (ledger 153); a long press on it still opens the turn's menu
+            val hideMenu: (() -> Unit)? = if (line.canHide && line.serverId != null) ({ menu = true }) else null
             line.image?.let { b ->
-                androidx.compose.foundation.Image(
-                    b.asImageBitmap(), contentDescription = photoLabel, contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                    modifier = Modifier.sizeIn(maxWidth = 190.dp, maxHeight = 190.dp).clip(RoundedCornerShape(12.dp)),
+                ZoomThumb(
+                    line.imageKey, photoLabel, corner = 12.dp, local = b, onLongClick = hideMenu,
+                    modifier = Modifier.sizeIn(maxWidth = 190.dp, maxHeight = 190.dp),
                 )
             } ?: line.imageKey?.let { k ->
-                AuthImage(
-                    catalogImageUrl(k, "card"), corner = 12.dp,
-                    modifier = Modifier.size(190.dp).semantics { contentDescription = photoLabel },
-                )
+                ZoomThumb(k, photoLabel, rendition = "card", corner = 12.dp, onLongClick = hideMenu, modifier = Modifier.size(190.dp))
             }
             if (pictured) Spacer(Modifier.height(6.dp))
             if (!(pictured && line.text == PhotoMark))
@@ -1680,15 +1677,18 @@ private fun ReplyBubble(line: JowiLine, vm: JowiViewModel, onFocusAsk: () -> Uni
                         )
                         line.suggestions.forEach { s ->
                             val name = s.name.orEmpty()
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().clickable(enabled = name.isNotEmpty() && !vm.busy) { vm.askSuggestion(name) }.padding(vertical = 2.dp),
-                            ) {
-                                AuthImage(catalogImageUrl(s.imageKey), Modifier.size(40.dp))
-                                Spacer(Modifier.width(10.dp))
-                                Column {
-                                    Text(name, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.ink)
-                                    s.seller?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, color = colors.faint) }
+                            // the picture is its OWN door (it only enlarges, ledger 153); the words ask
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                ZoomThumb(s.imageKey, name, Modifier.size(40.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f).clickable(enabled = name.isNotEmpty() && !vm.busy) { vm.askSuggestion(name) }.padding(start = 10.dp, top = 2.dp, bottom = 2.dp),
+                                ) {
+                                    Column {
+                                        Text(name, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.ink)
+                                        s.seller?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, color = colors.faint) }
+                                    }
+                                    Spacer(Modifier.weight(1f))
                                 }
                             }
                         }
@@ -2266,7 +2266,8 @@ private fun PickRow(p: AskProduct, s: AskProductSeller, m: AskMatch, line: JowiL
         )
         Spacer(Modifier.width(8.dp))
         p.img?.takeIf { it.isNotEmpty() }?.let {
-            AuthImage(catalogImageUrl(it, "thumb"), Modifier.size(44.dp))
+            // the picture only enlarges (ledger 153) — it never ticks the row
+            ZoomThumb(it, p.name.orEmpty(), Modifier.size(44.dp))
             Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
