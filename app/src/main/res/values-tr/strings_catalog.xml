@@ -526,7 +526,7 @@
     <string name="dest_rows_word">satır</string>
     <string name="detail_saved">kaydedildi</string>
     <string name="different_email">Farklı e-posta</string>
-    <string name="discount_pct_field">İndirim %</string>
+    <string name="discount_pct_field">İskonto %</string>
     <string name="discount_shown">Görünenlere iskonto</string>
     <string name="discount_shown_all">kataloğun tamamı</string>
     <string name="discount_shown_ask">Görünen her varyant için iskonto % (örneğin 35 ya da 12,5):</string>
