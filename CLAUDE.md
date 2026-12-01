@@ -168,6 +168,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `ingestions[].label` (never assembled from filename/kind/brandHint), Marka from `brand` — drawn only with two+ choices, counts under
   the OTHER filter, selected = kiremit border, 0 = disabled, tap again clears. The family hero is `heroKey` (primary `media[]` row,
   `imageKey` fallback). The upload footer carries `uploadOneDocNote`.
+- Canlı katalog (ledgers 159 / 160, `CatalogScreen.kt` `LiveSections`): "Görünenlere iskonto" under the search box (accent text, never
+  a fill; hidden on a `near` or empty search; while slices arrive a tap only says `discount_shown_wait`) — the rate is sent AS TYPED,
+  `POST seller/catalog/discount/` first with `dry: true`, the confirm dialog asks with the SERVER's `n` / `pct` / `was`, then the same
+  body without `dry`; search closed → `productIds`, search open → `productIds: []` + `q` + `qProductIds`. Brand chips (`brandChips`,
+  folded by `catalogBrandKey` = the web's `brandKey`) are built from the BANDS, counted in `nFamilies`, Turkish order, two or more
+  only; the choice (`liveBrand`) is the live tab's own and narrows bands, search rows and the discount's ids. A live row carries
+  `discountPct`: the small line ends with it, the edit sheet starts with it and sends it only when changed (empty never sent).
 - Brand clash (ledger 154, `FamilyScreen.kt` `BrandClashSection`): `brandClash` on a PROPOSED family = the same codes are live under another
   brand; the server asks, the app answers through the cell door (`{field: "brandClash", value: "same" | "separate"}`) and reads the family
   again. Two plain rows, never tinted; approve is NOT blocked — the server's 409 sentence is printed as sent.

@@ -340,6 +340,108 @@ class CatalogViewModel : ViewModel() {
         }
     }
 
+    // MARK: brand chips on the live tab (ledger 160) — the tab's own choice, never the review tab's, not persisted
+
+    var liveBrand by mutableStateOf<String?>(null)
+
+    /**
+     * One chip per folded key, from the BANDS: labelled with the spelling most families use,
+     * counted in families, in Turkish order; none unless there are two brands.
+     */
+    val brandChips: List<FilterChipSpec>
+        get() {
+            val n = HashMap<String, Int>()
+            val spellings = HashMap<String, HashMap<String, Int>>()
+            for (b in bands) {
+                val name = b.brand.orEmpty().trim()
+                if (name.isEmpty()) continue
+                val k = ai.workis.jowi.data.catalogBrandKey(name)
+                val nf = maxOf(b.nFamilies ?: 1, 1)
+                n[k] = (n[k] ?: 0) + nf
+                spellings.getOrPut(k) { HashMap() }.let { it[name] = (it[name] ?: 0) + nf }
+            }
+            if (n.size < 2) return emptyList()
+            val tr = java.text.Collator.getInstance(java.util.Locale("tr", "TR"))
+            return n.map { (k, count) ->
+                val label = spellings[k].orEmpty().entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).firstOrNull()?.key ?: k
+                FilterChipSpec(k, label, count)
+            }.sortedWith { a, b -> tr.compare(a.name, b.name) }
+        }
+
+    /** The chosen brand, while a band still carries it (a withdrawal may have taken the last one). */
+    val brandOn: String? get() = liveBrand?.takeIf { k -> brandChips.any { it.id == k } }
+    val bandsInView: List<CatalogBand>
+        get() = brandOn?.let { k -> bands.filter { ai.workis.jowi.data.catalogBrandKey(it.brand) == k } } ?: bands
+    /** The search's rows under the same brand choice (by the row's `brand`). */
+    val searchRows: List<CatalogLiveRow>
+        get() {
+            val rows = searchResult?.rows.orEmpty()
+            return brandOn?.let { k -> rows.filter { ai.workis.jowi.data.catalogBrandKey(it.brand) == k } } ?: rows
+        }
+
+    // MARK: one rate on what is shown (ledger 159)
+
+    /** What a dry run answered — the app asks with the SERVER's count, then sends the same body without `dry`. */
+    class DiscountPlan(
+        val value: String, val productIds: List<String>, val q: String?, val qProductIds: List<String>,
+        val brand: String?, val result: ai.workis.jowi.data.CatalogDiscountResult,
+    )
+    var discountPlan by mutableStateOf<DiscountPlan?>(null)
+    var discountBusy by mutableStateOf(false)
+        private set
+
+    /** The row stands where it would write something: the bands, or a search that found the word itself. */
+    val discountOffered: Boolean
+        get() = if (query.isBlank()) bandsInView.isNotEmpty() else searchResult?.near != true && searchRows.isNotEmpty()
+
+    private suspend fun discountCall(value: String, productIds: List<String>, q: String?, qProductIds: List<String>, dry: Boolean): Pair<ai.workis.jowi.data.CatalogDiscountResult?, String?> {
+        val body = kotlinx.serialization.json.buildJsonObject {
+            put("value", kotlinx.serialization.json.JsonPrimitive(value))
+            put("productIds", kotlinx.serialization.json.JsonArray(productIds.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+            if (!q.isNullOrEmpty()) {
+                put("q", kotlinx.serialization.json.JsonPrimitive(q))
+                put("qProductIds", kotlinx.serialization.json.JsonArray(qProductIds.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+            }
+            if (dry) put("dry", kotlinx.serialization.json.JsonPrimitive(true))
+        }
+        val (r, err) = partnerCall(lang) { Graph.api.catalogDiscount(body, seller) }
+        if (r == null) return null to err
+        if ((r["success"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "false") return null to (jsonError(r) ?: err)
+        return ai.workis.jowi.data.catalogDiscountResult(r) to null
+    }
+
+    /** Dry run first: the server counts. The rate goes as typed ("35", "12,5", "%12") — untouched. */
+    fun countDiscount(typed: String) {
+        val value = typed.trim()
+        if (value.isEmpty() || bandsLoading || discountBusy) return
+        val seen = HashSet<String>()
+        val ids = bandsInView.flatMap { b -> if (b.src.isEmpty()) listOf(b.productId) else b.src.map { it.productId } }
+            .filterNotNull().filter { it.isNotEmpty() && seen.add(it) }
+        // the app's search shows VARIANTS whose code or name carries the word, never whole
+        // bands — so under a search every band goes as `qProductIds`
+        val q = query.trim()
+        val whole = if (q.isEmpty()) ids else emptyList()
+        val part = if (q.isEmpty()) emptyList() else ids
+        val brand = brandOn?.let { k -> brandChips.firstOrNull { it.id == k }?.name }
+        discountBusy = true
+        viewModelScope.launch {
+            val (r, err) = discountCall(value, whole, q.ifEmpty { null }, part, dry = true)
+            discountBusy = false
+            if (r == null) note = err
+            else discountPlan = DiscountPlan(value, whole, q.ifEmpty { null }, part, brand, r)
+        }
+    }
+
+    /** The same body without `dry`; the rows on screen carry the rate, so the open bands and the search are read again. */
+    fun writeDiscount(plan: DiscountPlan, done: (ai.workis.jowi.data.CatalogDiscountResult) -> String) {
+        discountBusy = true
+        viewModelScope.launch {
+            val (r, err) = discountCall(plan.value, plan.productIds, plan.q, plan.qProductIds, dry = false)
+            discountBusy = false
+            if (r == null) note = err else { note = done(r); refreshAfterEdit() }
+        }
+    }
+
     fun webFetch(ingestionId: String, resume: Boolean) = act {
         val (r, err) = partnerCall(lang) { Graph.api.catalogIngestionWebStart(ingestionId, jsonBody("resume" to (if (resume) true else null)), seller) }
         (r != null && r.success != false) to (r?.error ?: err)
@@ -714,6 +816,7 @@ private fun PublishCatalogContext(vm: CatalogViewModel, segment: Int) {
             }
             1 -> {
                 add(vis(stringResource(R.string.search_products)))
+                add(vis(stringResource(R.string.discount_shown), VisStyle.SECONDARY))
                 add(vis(stringResource(R.string.edit_row), VisStyle.SECONDARY)); add(vis(stringResource(R.string.withdraw_family), VisStyle.SECONDARY))
                 add(vis(stringResource(R.string.unit_price_field))); add(vis(stringResource(R.string.lead_time_field)))
                 add(vis(stringResource(R.string.stock_label))); add(vis(stringResource(R.string.published_label)))
@@ -1011,13 +1114,74 @@ private fun LiveSections(vm: CatalogViewModel) {
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { vm.submitQuery() }),
         modifier = Modifier.fillMaxWidth(),
     )
+    // one rate on what the tab shows (ledger 159): typed, counted by the server (dry), asked with that count, written
+    var askDiscount by remember { mutableStateOf(false) }
+    var discountValue by remember { mutableStateOf("") }
+    val waitWords = stringResource(R.string.discount_shown_wait)
+    if (vm.discountOffered) Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable(enabled = !vm.discountBusy) {
+            // half a catalogue would be called "all of it"
+            if (vm.bandsLoading) vm.note = waitWords else { discountValue = ""; askDiscount = true }
+        }.padding(horizontal = 4.dp, vertical = 12.dp),
+    ) {
+        Icon(WorkisIcons.Percent, contentDescription = null, tint = if (vm.discountBusy) colors.faint else colors.accentText, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.discount_shown), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (vm.discountBusy) colors.faint else colors.accentText, modifier = Modifier.weight(1f))
+        if (vm.discountBusy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.faint)
+    }
     Spacer(Modifier.height(10.dp))
+    // brand chips (ledger 160): the live tab's own choice, built from the bands
+    val brandChips = vm.brandChips
+    if (brandChips.isNotEmpty()) FilterChipRow(stringResource(R.string.brand_field), brandChips, vm.brandOn) { vm.liveBrand = it }
+    if (askDiscount) AlertDialog(
+        onDismissRequest = { askDiscount = false },
+        containerColor = colors.surface,
+        title = { Text(stringResource(R.string.discount_shown), color = colors.ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.discount_shown_ask), color = colors.muted)
+                OutlinedTextField(
+                    value = discountValue, onValueChange = { discountValue = it }, singleLine = true,
+                    placeholder = { Text("35", color = colors.faint) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border, focusedTextColor = colors.ink, unfocusedTextColor = colors.ink, cursorColor = colors.blue),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { askDiscount = false; vm.countDiscount(discountValue) }) { Text(stringResource(R.string.done), color = colors.accentText, fontWeight = FontWeight.SemiBold) } },
+        dismissButton = { TextButton(onClick = { askDiscount = false }) { Text(stringResource(R.string.cancel), color = colors.muted) } },
+    )
+    vm.discountPlan?.let { plan ->
+        val r = plan.result
+        val noneWord = stringResource(R.string.discount_shown_none)
+        val was = r.was.take(4).joinToString(", ") { (p, n) -> "${p?.let(::discountPc) ?: noneWord} (${WorkisMoney.count(n)})" } + if (r.was.size > 4) ", …" else ""
+        // the scope: "<brand> · “<word>”", either part alone, or the whole catalogue
+        val named = listOfNotNull(plan.brand, plan.q?.let { "“$it”" }).joinToString(" · ")
+        val message = named.ifEmpty { stringResource(R.string.discount_shown_all) } + "\n" +
+            "${WorkisMoney.count(r.n)} ${stringResource(R.string.variants_word)} → ${discountPc(r.pct)}\n" +
+            "${stringResource(R.string.discount_shown_today)} $was\n\n" + stringResource(R.string.discount_shown_confirm)
+        val doneWord = stringResource(R.string.discount_shown_done)
+        AlertDialog(
+            onDismissRequest = { vm.discountPlan = null },
+            containerColor = colors.surface,
+            title = { Text(stringResource(R.string.discount_shown), color = colors.ink) },
+            text = { Text(message, color = colors.muted) },
+            confirmButton = {
+                TextButton(onClick = { vm.discountPlan = null; vm.writeDiscount(plan) { "${WorkisMoney.count(it.n)} $doneWord · ${discountPc(it.pct)}" } }) {
+                    Text(stringResource(R.string.discount_shown_write), color = colors.accentText, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { vm.discountPlan = null }) { Text(stringResource(R.string.cancel), color = colors.muted) } },
+        )
+    }
     val onEdit: (CatalogLiveRow) -> Unit = { editTarget = it }
     val onWithdraw: (CatalogLiveRow) -> Unit = { withdrawTarget = it }
     if (vm.query.isNotBlank()) {
         val res = vm.searchResult
         if (res != null) {
-            val rows = res.rows.orEmpty()
+            val rows = vm.searchRows
             if (res.near == true) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
                 Icon(WorkisIcons.Search, contentDescription = null, tint = Beige, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(6.dp))
@@ -1049,11 +1213,16 @@ private fun LiveSections(vm: CatalogViewModel) {
     }
 }
 
+/** "%35", "%12,5" — a rate in the app locale, two decimals at most. */
+private fun discountPc(v: Double): String = "%" + java.text.NumberFormat.getNumberInstance(
+    if (Graph.language.value == "en") java.util.Locale.US else java.util.Locale("tr", "TR"),
+).apply { minimumFractionDigits = 0; maximumFractionDigits = 2 }.format(v)
+
 /** Consecutive bands of one group share ONE heading `GROUP · Σn` (the web groups by `group`). */
 @Composable
 private fun BandSections(vm: CatalogViewModel, onEdit: (CatalogLiveRow) -> Unit, onWithdraw: (CatalogLiveRow) -> Unit) {
     val colors = WorkisTheme.colors
-    val bands = vm.bands
+    val bands = vm.bandsInView
     val groups = remember(bands) {
         val out = mutableListOf<Pair<String, MutableList<CatalogBand>>>()
         for (b in bands) {
@@ -1196,6 +1365,8 @@ private fun LiveOfferRow(r: CatalogLiveRow, vm: CatalogViewModel, onEdit: (Catal
                             r.vatRate?.let { "· " + vatLine(it) },
                             r.leadTimeDays?.let { "· $it " + stringResource(R.string.vade_days_word) + " " + stringResource(R.string.lead_time_short) },
                             r.stock?.takeIf { it.isNotEmpty() && it != "0" }?.let { "· " + stringResource(R.string.stock_label) + " $it" },
+                            // the seller's usual rate on the row (ledger 160)
+                            r.discountPct?.let { "· " + stringResource(R.string.discount_pct_field) + WorkisMoney.field(it) },
                             if (r.published == false) "· " + stringResource(R.string.published_label).lowercase() + ": ✗" else null,
                         ).joinToString(" "),
                         fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -1216,9 +1387,9 @@ private fun OfferEditSheet(row: CatalogLiveRow, vm: CatalogViewModel, onClose: (
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // shown with the app language's decimal mark, sent with the wire's (ledger 99)
     var price by remember { mutableStateOf(WorkisMoney.field(row.price)) }
-    // the seller's usual rate (2026-10-01, `field: discountPct`): the live row does not
-    // carry it, so the field starts empty and an empty field is never sent — it would clear the rate
-    var discount by remember { mutableStateOf("") }
+    // the seller's usual rate (`field: discountPct`): the live row carries it (ledger 160) — the field
+    // starts with it and is sent only when changed; an empty field is never sent — it would clear the rate
+    var discount by remember { mutableStateOf(WorkisMoney.field(row.discountPct)) }
     var currency by remember { mutableStateOf(row.currency ?: "TRY") }
     var name by remember { mutableStateOf(row.name.orEmpty()) }
     var leadTime by remember { mutableStateOf(row.leadTimeDays?.toString().orEmpty()) }
@@ -1252,7 +1423,7 @@ private fun OfferEditSheet(row: CatalogLiveRow, vm: CatalogViewModel, onClose: (
                         busy = true
                         val pending = buildList<Pair<String, Any>> {
                             if (WorkisMoney.changed(price, row.price)) add("price" to WorkisMoney.wire(price))
-                            discount.trim().takeIf { it.isNotEmpty() }?.let { add("discountPct" to WorkisMoney.wire(it)) }
+                            discount.trim().takeIf { it.isNotEmpty() && WorkisMoney.changed(it, row.discountPct) }?.let { add("discountPct" to WorkisMoney.wire(it)) }
                             if (name != row.name.orEmpty()) add("displayName" to name)
                             if (leadTime != row.leadTimeDays?.toString().orEmpty()) add("leadTimeDays" to leadTime)
                             if (stock != row.stock.orEmpty()) add("stock" to stock)

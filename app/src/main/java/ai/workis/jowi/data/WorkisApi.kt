@@ -760,6 +760,10 @@ interface WorkisApi {
     @POST("workis/seller/catalog/families/")
     suspend fun catalogFamilyCreate(@Body body: kotlinx.serialization.json.JsonObject, @Query("seller") seller: String? = null): kotlinx.serialization.json.JsonObject
 
+    /** "Görünenlere iskonto" (ledger 159): `{value, productIds, q?, qProductIds?, dry?}` → `{success, n, pct, was, offerIds}`. */
+    @POST("workis/seller/catalog/discount/")
+    suspend fun catalogDiscount(@Body body: kotlinx.serialization.json.JsonObject, @Query("seller") seller: String? = null): kotlinx.serialization.json.JsonObject
+
     @POST("workis/seller/catalog/offers/{id}/cell/")
     suspend fun catalogOfferCell(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject, @Query("seller") seller: String? = null): SimpleResult
 

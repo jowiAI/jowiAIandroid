@@ -527,6 +527,15 @@
     <string name="detail_saved">saved</string>
     <string name="different_email">Different e-mail</string>
     <string name="discount_pct_field">Discount %</string>
+    <string name="discount_shown">Discount for what is shown</string>
+    <string name="discount_shown_all">the whole catalogue</string>
+    <string name="discount_shown_ask">Discount % for every variant shown (for example 35 or 12,5):</string>
+    <string name="discount_shown_confirm">Write this rate on all of them?</string>
+    <string name="discount_shown_done">variants now carry the discount</string>
+    <string name="discount_shown_none">no rate</string>
+    <string name="discount_shown_today">Today:</string>
+    <string name="discount_shown_wait">The catalogue is still loading — try again in a moment.</string>
+    <string name="discount_shown_write">Write</string>
     <string name="done">Done</string>
     <string name="earnings_title">Earnings</string>
     <string name="edit_row">Edit row</string>

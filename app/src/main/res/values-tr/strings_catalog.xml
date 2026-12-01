@@ -527,6 +527,15 @@
     <string name="detail_saved">kaydedildi</string>
     <string name="different_email">Farklı e-posta</string>
     <string name="discount_pct_field">İndirim %</string>
+    <string name="discount_shown">Görünenlere iskonto</string>
+    <string name="discount_shown_all">kataloğun tamamı</string>
+    <string name="discount_shown_ask">Görünen her varyant için iskonto % (örneğin 35 ya da 12,5):</string>
+    <string name="discount_shown_confirm">Bu oran hepsine yazılsın mı?</string>
+    <string name="discount_shown_done">varyanta iskonto yazıldı</string>
+    <string name="discount_shown_none">oran yok</string>
+    <string name="discount_shown_today">Bugün:</string>
+    <string name="discount_shown_wait">Katalog hâlâ yükleniyor — birazdan yeniden deneyin.</string>
+    <string name="discount_shown_write">Yaz</string>
     <string name="done">Tamam</string>
     <string name="earnings_title">Kazanç</string>
     <string name="edit_row">Satırı düzenle</string>

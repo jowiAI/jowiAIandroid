@@ -325,6 +325,8 @@ data class CatalogLiveRow(
     @Serializable(with = FlexString::class) val unitContent: String? = null,
     /** The product's own VAT rate, a percent (ledger 96; 20 by default). The price stays net. */
     @Serializable(with = FlexDouble::class) val vatRate: Double? = null,
+    /** The seller's usual discount on this variant, a percent; null = no rate (ledger 160; `rows/`, `search/`, `live[]`). */
+    @Serializable(with = FlexDouble::class) val discountPct: Double? = null,
     @Serializable(with = FlexString::class) val productId: String? = null,
     @Serializable(with = FlexString::class) val familyId: String? = null,
     val group: String? = null,
@@ -626,3 +628,28 @@ fun catalogImageUrl(key: String?, rendition: String = "thumb", seller: String? =
 
 fun catalogSourceUrl(ingestionId: String, page: Int, seller: String? = null): String =
     "$WORKIS_ORIGIN/api/v1/workis/seller/catalog/source/$ingestionId/$page/" + (seller?.let { "?seller=$it" } ?: "")
+
+/**
+ * One brand, many spellings → one key (ledger 160; the twin of the web's `brandKey` and Django's
+ * `catalog_seat.brand_key`): İ/I and the Turkish letters fold, the legal tail (A.Ş., Ltd., Şti. …)
+ * drops, then only a–z0–9 stay.
+ */
+fun catalogBrandKey(text: String?): String {
+    var k = text.orEmpty().replace("İ", "i").replace("I", "ı").lowercase(java.util.Locale.ROOT)
+    for ((a, b) in listOf("ı" to "i", "ş" to "s", "ç" to "c", "ğ" to "g", "ö" to "o", "ü" to "u", "â" to "a", "î" to "i", "û" to "u")) k = k.replace(a, b)
+    // the combining dot a lower-cased "İ" may leave behind
+    k = k.replace("\u0307", "")
+    k = Regex("""(^|[^a-z0-9])(a\.?\s?s\.?|ltd\.?|sti\.?|san\.?|tic\.?|ve|inc\.?|gmbh|co\.?|srl|spa)(?![a-z0-9])""").replace(k) { it.groupValues[1] + " " }
+    return k.replace(Regex("[^a-z0-9]+"), "")
+}
+
+/** `POST seller/catalog/discount/` (ledger 159) → the count, the rate as read, today's rates most common first (`pct` null = no rate). */
+data class CatalogDiscountResult(val n: Int, val pct: Double, val was: List<Pair<Double?, Int>>)
+
+fun catalogDiscountResult(o: JsonObject): CatalogDiscountResult {
+    fun num(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content?.toDoubleOrNull()
+    return CatalogDiscountResult(
+        n = num(o["n"])?.toInt() ?: 0, pct = num(o["pct"]) ?: 0.0,
+        was = (o["was"] as? JsonArray).orEmpty().mapNotNull { e -> (e as? JsonObject)?.let { num(it["pct"]) to (num(it["n"])?.toInt() ?: 0) } },
+    )
+}
