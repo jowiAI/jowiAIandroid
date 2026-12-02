@@ -836,3 +836,34 @@ data class AskLikeBody(val kb: String, val v: String) // "up" | "down"
 
 @Serializable
 data class AskLikeResult(val success: Boolean = false, val rated: Boolean? = null)
+
+// ── "Hesabımı sil" (ledger 162, Django 2026-12-01) — `workis/account/deletion/` ─────────────
+// The server says what deletion means for THIS person; the app prints its sentences as sent.
+
+@Serializable
+data class AccountDeletionWait(val code: String? = null, val text: String? = null)
+
+/**
+ * GET standing · POST `{done, scope}` or `{done: false, …standing}` · DELETE `{cancelled, …standing}`.
+ * `request` is any JSON — only tested for presence; `firms` is not drawn.
+ */
+@Serializable
+data class AccountDeletion(
+    val scope: String? = null,
+    val email: String? = null,
+    val firms: JsonElement? = null,
+    val removes: List<String>? = null,
+    val keeps: List<String>? = null,
+    val waits: List<AccountDeletionWait>? = null,
+    val canDeleteNow: Boolean? = null,
+    val request: JsonElement? = null,
+    val confirmWith: String? = null,
+    val done: Boolean? = null,
+    val cancelled: Boolean? = null,
+) {
+    /** A request stands (GET/DELETE `request` not null) or the POST just recorded one. */
+    val waiting: Boolean get() = (request != null && request !is JsonNull) || done == false
+}
+
+@Serializable
+data class AccountDeletionConfirm(val confirm: String)

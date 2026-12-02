@@ -77,6 +77,7 @@ private sealed interface AccountDest {
     data object Settings : AccountDest
     data object Security : AccountDest
     data object Team : AccountDest
+    data object Deletion : AccountDest
     data class Agreement(val key: String) : AccountDest
 }
 
@@ -98,6 +99,7 @@ fun AccountScreen(onReaccept: () -> Unit = {}, onDeparture: () -> Unit = {}) {
         }
         AccountDest.Security -> SecurityScreen { dest = AccountDest.Home }
         AccountDest.Team -> TeamScreen { dest = AccountDest.Home }
+        AccountDest.Deletion -> AccountDeletionScreen(onBack = { dest = AccountDest.Home }, onClosed = { dest = AccountDest.Home })
         is AccountDest.Agreement -> ConsoleSub(stringResource(R.string.my_agreement), { dest = AccountDest.Home }) {
             AgreementScreen(d.key)
         }
@@ -293,6 +295,18 @@ private fun AccountHome(onReaccept: () -> Unit, onDeparture: () -> Unit, onOpen:
                 stringResource(R.string.sign_out),
                 color = colors.danger,
                 fontWeight = FontWeight.Medium,
+            )
+        }
+        // "Hesabımı sil" (ledger 162, App Store 5.1.1(v) / Play's same rule): under the sign-out,
+        // a door to the page that prints what the server says deletion means for this person
+        TextButton(
+            onClick = { onOpen(AccountDest.Deletion) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                stringResource(R.string.delete_account),
+                color = colors.muted,
+                fontSize = 14.sp,
             )
         }
         // Which code is on this phone (ledger 80): "Sürüm 0.8.6 (19) · 9eaf2b1" — version, build and

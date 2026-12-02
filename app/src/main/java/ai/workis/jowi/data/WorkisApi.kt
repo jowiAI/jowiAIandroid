@@ -98,6 +98,18 @@ interface WorkisApi {
     @POST("auth/logout/")
     suspend fun logout(): AuthResponse
 
+    /** "Hesabımı sil" (ledger 162): no seat asked — what deletion means for this person. */
+    @GET("workis/account/deletion/")
+    suspend fun accountDeletion(): AccountDeletion
+
+    /** `{confirm: <the account's e-mail>}` → `{done: true, scope}` or `{done: false, …standing}`. */
+    @POST("workis/account/deletion/")
+    suspend fun accountDeletionAsk(@Body body: AccountDeletionConfirm): AccountDeletion
+
+    /** Takes a standing request back → `{cancelled, …standing}`. */
+    @DELETE("workis/account/deletion/")
+    suspend fun accountDeletionCancel(): AccountDeletion
+
     @PUT("auth/profile/update/")
     suspend fun updateProfile(@Body body: ProfileUpdateBody): AuthResponse
 

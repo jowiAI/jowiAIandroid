@@ -57,6 +57,9 @@ object ImageCache {
         }
     }
 
+    /** Forget every picture (the account was deleted — ledger 162). */
+    fun clear() = cache.evictAll()
+
     /** Already fetched for this URL? (the source page reads its bytes once and branches on the content type). */
     fun has(url: String): Boolean = cache.get(url) != null
 
