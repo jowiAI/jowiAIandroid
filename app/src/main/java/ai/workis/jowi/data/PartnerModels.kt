@@ -88,12 +88,21 @@ data class PartnerCompany(
     val catalogHelper: CatalogHelper? = null,
     /** Ledger 108: what a seller's first order waits for; null = not a seller, nothing is drawn. */
     val sellerSetup: SellerSetup? = null,
+    /** Ledger 163: the secured payment is OFF on the server — nothing is blocked, every order runs on open account;
+     *  no sentence promises a block meanwhile (`securedPaymentOff()` chooses the words). */
+    val securedPaymentOff: Boolean? = null,
+    /** Ledger 164: the firm's ONE bank account whatever its role; `iban` comes masked. */
+    val bankAccount: CompanyBankAccount? = null,
 ) {
     val isBuyer get() = seats?.buyer == true
     val isSeller get() = seats?.seller == true
     val isCarrier get() = seats?.carrier == true
     val shortLabel get() = company?.displayShort ?: company?.shortName ?: company?.name ?: ""
 }
+
+/** `company/ → bankAccount` (ledger 164) — the same record as `sellerSetup.iban/holder` on a seller. */
+@Serializable
+data class CompanyBankAccount(val iban: String? = null, val holder: String? = null)
 
 /** One tariff: `words` is the server's sentence — no rate or fee is ever written in the app. */
 @Serializable

@@ -2233,7 +2233,7 @@ private fun sheetFacts(sheet: PLQuoteSheet?): List<String> {
     if (sheet == null) return emptyList()
     val days = stringResource(R.string.vade_days_word)
     val lead = stringResource(R.string.lead_time_label)
-    val advance = stringResource(R.string.vade_advance)
+    val advance = payWords(R.string.vade_advance, R.string.vade_on_delivery)
     val out = mutableListOf<String>()
     sheet.leadTime?.let { out += "$it $days $lead" }
     val terms = sheet.terms.orEmpty()

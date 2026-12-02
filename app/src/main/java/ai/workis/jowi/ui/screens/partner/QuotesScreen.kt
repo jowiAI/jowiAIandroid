@@ -633,7 +633,7 @@ private fun QuoteBlock(q: SellerQuote, inv: SellerInvitation, onRevise: () -> Un
         val days = listOfNotNull(
             q.leadTimeDays?.let { "$it " + stringResource(R.string.vade_days_word) + " " + stringResource(R.string.lead_time_label) },
             q.validUntil?.let { stringResource(R.string.valid_until_label) + " " + WorkisClock.day(it) },
-            q.vadeDays?.let { if (it == 0) stringResource(R.string.vade_advance) else "$it " + stringResource(R.string.vade_days_word) },
+            q.vadeDays?.let { if (it == 0) payWords(R.string.vade_advance, R.string.vade_on_delivery) else "$it " + stringResource(R.string.vade_days_word) },
         )
         if (days.isNotEmpty()) Text(days.joinToString(" · "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint)
         // the terms the quote was sent with (2026-09-30), one muted line
@@ -1053,7 +1053,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                 SurfaceCard {
                     NumberRow(stringResource(R.string.lead_time_field), leadTime, "—") { leadTime = it }
                     NumberRow(stringResource(R.string.valid_days_field), validDays, "30") { validDays = it }
-                    PickerRow(stringResource(R.string.vade_field), if (vade == 0) stringResource(R.string.vade_advance) else "$vade " + stringResource(R.string.vade_days_word), listOf(0, 30, 45, 60, 90).map { d -> (if (d == 0) stringResource(R.string.vade_advance) else "$d " + stringResource(R.string.vade_days_word)) to { vade = d } })
+                    PickerRow(stringResource(R.string.vade_field), if (vade == 0) payWords(R.string.vade_advance, R.string.vade_on_delivery) else "$vade " + stringResource(R.string.vade_days_word), listOf(0, 30, 45, 60, 90).map { d -> (if (d == 0) payWords(R.string.vade_advance, R.string.vade_on_delivery) else "$d " + stringResource(R.string.vade_days_word)) to { vade = d } })
                     PickerRow(stringResource(R.string.delivery_field), stringResource(if (delivery == "workis_kargo") R.string.delivery_workis else R.string.delivery_seller), listOf(stringResource(R.string.delivery_workis) to { delivery = "workis_kargo" }, stringResource(R.string.delivery_seller) to { delivery = "satici_teslim" }))
                 }
                 // born with the quote, frozen at award for both seats — a fresh order opens 7/7;

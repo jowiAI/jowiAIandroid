@@ -59,6 +59,9 @@ data class TermChoicePayment(
     @Serializable(with = FlexDouble::class) val days: Double? = null,
     @Serializable(with = FlexDouble::class) val total: Double? = null,
     val currency: String? = null,
+    /** Ledger 163: false while the secured payment is off — `mode: "escrow"` then reads "paid at delivery
+     *  on open account"; the value sent stays the same. */
+    val secured: Boolean? = null,
 )
 
 /**

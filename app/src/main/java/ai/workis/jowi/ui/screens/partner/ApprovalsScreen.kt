@@ -260,7 +260,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                 }
                 // 4 · late deliveries: accept the new date, or cancel for delay
                 val cancelTitle = stringResource(R.string.ap_overdue_cancel)
-                val cancelBody = stringResource(R.string.ap_overdue_cancel_confirm)
+                val cancelBody = payWords(R.string.ap_overdue_cancel_confirm, R.string.ap_overdue_cancel_confirm_open)
                 val acceptTitle = stringResource(R.string.ap_overdue_accept)
                 val amendBody = stringResource(R.string.term_confirm_amend_body)
                 Section(stringResource(R.string.ap_overdue), d.overdue.orEmpty().size) {
@@ -290,7 +290,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                 // the server's sentence (`moneyWords`) — on open account nothing
                 // is released, the invoice simply runs to its due date.
                 val releaseTitle = stringResource(R.string.ap_confirm_delivery)
-                val releaseBody = stringResource(R.string.ap_confirm_delivery_confirm)
+                val releaseBody = payWords(R.string.ap_confirm_delivery_confirm, R.string.ap_confirm_delivery_open_account)
                 val releaseBodyOpen = stringResource(R.string.ap_confirm_delivery_open_account)
                 val objectTitle = stringResource(R.string.ap_object)
                 Section(stringResource(R.string.ap_inspection), d.inspection.orEmpty().size) {

@@ -1454,9 +1454,11 @@ private fun TermChoiceSheet(term: OrderTerm, choices: TermChoices?, vm: ThreadVi
                     }
                 }
                 else -> {
+                    // ledger 163: `secured: false` = the escrow value is paid at delivery on open account — the word changes, the value does not
+                    val unsecured = pc?.secured == false
                     FormSection(stringResource(R.string.term_pay_mode)) {
                         ChoiceSegments(
-                            listOf("escrow" to stringResource(R.string.term_pay_escrow), "vade" to stringResource(R.string.term_pay_vade)),
+                            listOf("escrow" to stringResource(if (unsecured) R.string.term_pay_on_delivery else R.string.term_pay_escrow), "vade" to stringResource(R.string.term_pay_vade)),
                             payMode,
                         ) { payMode = it }
                         if (payMode == "vade") {
@@ -1473,6 +1475,9 @@ private fun TermChoiceSheet(term: OrderTerm, choices: TermChoices?, vm: ThreadVi
                                 Text(WorkisMoney.text(total, pc.currency), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink)
                             }
                         }
+                    }
+                    if (unsecured && payMode == "escrow") {
+                        Text(stringResource(R.string.term_pay_on_delivery_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
                     }
                 }
             }

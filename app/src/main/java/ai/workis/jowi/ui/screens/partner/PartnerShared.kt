@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import ai.workis.jowi.ui.theme.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -87,3 +89,18 @@ fun inviteStatusText(s: String?): String = when (s) {
     "invited", "viewed" -> stringResource(R.string.st_invited)
     else -> s.orEmpty()
 }
+
+/**
+ * Ledger 163: where the secured payment stands — `company/` › `securedPaymentOff`. While it is
+ * true no sentence promises a block; the screens choose their words by it, nothing else.
+ * A seat without `company/` (coordinator / lead) reads false: the old wording stands.
+ */
+@Composable
+fun securedPaymentOff(): Boolean {
+    val seat by ai.workis.jowi.Graph.partner.seat.collectAsState()
+    return (seat as? ai.workis.jowi.data.PartnerSeatState.Seat)?.company?.securedPaymentOff == true
+}
+
+/** Ledger 163: `on` normally, `off` while the secured payment is off. */
+@Composable
+fun payWords(on: Int, off: Int): String = stringResource(if (securedPaymentOff()) off else on)

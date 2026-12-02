@@ -946,6 +946,11 @@ interface WorkisApi {
     @GET("workis/ledger/")
     suspend fun ledger(@Query("firm") firm: String? = null): LedgerReply
 
+    /** Ledger 164, the open invoice's doors: `collected` `{ref?}` · `paid-declared` `{ref?}` · `official` `{number}` →
+     *  `{success, message, invoice}`; 400 `{error}`. */
+    @POST("workis/invoices/{id}/{door}/")
+    suspend fun invoiceAction(@Path("id") id: String, @Path("door") door: String, @Body body: kotlinx.serialization.json.JsonObject): SimpleResult
+
     @GET("workis/calendar/")
     suspend fun calendar(): CalendarBoard
 

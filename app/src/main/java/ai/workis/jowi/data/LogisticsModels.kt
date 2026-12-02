@@ -26,7 +26,42 @@ data class PartnerBadges(
 // --- Cari (ledger.serialize_sections) ---
 
 @Serializable
-data class LedgerReply(val accounts: List<LedgerAccount>? = null)
+data class LedgerReply(
+    val accounts: List<LedgerAccount>? = null,
+    /** Ledger 164: what Workis itself invoices this firm — sent only without a firm filter. */
+    val workisFees: WorkisFees? = null,
+)
+
+/**
+ * Workis's own invoices to the firm (ledger 164): subscription and service fee in one list.
+ * `blocked` = the sentence a seller reads while an overdue fee invoice stops its NEW quotes;
+ * `payInto` = the account Workis is paid into.
+ */
+@Serializable
+data class WorkisFees(
+    val invoices: List<WorkisFeeInvoice>? = null,
+    val accrued: List<WorkisFeeAccrued>? = null,
+    val blocked: String? = null,
+    val payInto: String? = null,
+)
+
+@Serializable
+data class WorkisFeeInvoice(
+    @Serializable(with = FlexString::class) val id: String? = null,
+    val kind: String? = null, // subscription | fee
+    val number: String? = null,
+    val period: String? = null,
+    val issueDate: String? = null,
+    val dueDate: String? = null,
+    @Serializable(with = FlexDouble::class) val total: Double? = null,
+    val currency: String? = null,
+    val status: String? = null, // issued | paid
+    val overdue: Boolean? = null,
+    val officialNumber: String? = null,
+)
+
+@Serializable
+data class WorkisFeeAccrued(val currency: String? = null, @Serializable(with = FlexDouble::class) val total: Double? = null)
 
 @Serializable
 data class LedgerAccount(
@@ -81,6 +116,13 @@ data class LedgerOpenInvoice(
     val dueDate: String? = null,
     val overdue: Boolean? = null,
     val disputed: Boolean? = null,
+    /** Ledger 164: the account the buyer pays into (buyer only), the issuer's own official number,
+     *  and what THIS seat may do — the buttons are drawn from these flags, never derived. */
+    val payee: String? = null,
+    val officialNumber: String? = null,
+    val canCollect: Boolean? = null,
+    val canDeclarePaid: Boolean? = null,
+    val canBindOfficial: Boolean? = null,
 )
 
 // --- Takvim (market.calendar_events) ---

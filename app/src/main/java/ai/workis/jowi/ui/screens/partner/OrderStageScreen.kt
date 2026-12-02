@@ -242,7 +242,7 @@ fun OrderStageScreen(
         // on open account nothing is released — the invoice simply runs
         ConfirmDialog(
             stringResource(R.string.ap_confirm_delivery),
-            stringResource(if (l.openAccount == true) R.string.ap_confirm_delivery_open_account else R.string.ap_confirm_delivery_confirm),
+            if (l.openAccount == true) stringResource(R.string.ap_confirm_delivery_open_account) else payWords(R.string.ap_confirm_delivery_confirm, R.string.ap_confirm_delivery_open_account),
             destructive = false,
             onDismiss = { lineConfirm = null },
         ) { l.id?.let { doors.lineConfirm(it, onAsk = { a -> vm.ask = a }, onResult = after) } }
@@ -251,7 +251,7 @@ fun OrderStageScreen(
         // the seller's hand-over mark: the server's `message` (or its refusal) becomes the note
         ConfirmDialog(
             stringResource(R.string.line_mark_delivered),
-            stringResource(R.string.line_mark_delivered_confirm),
+            payWords(R.string.line_mark_delivered_confirm, R.string.line_mark_delivered_confirm_open),
             destructive = false,
             onDismiss = { lineMark = null },
         ) { l.id?.let { doors.lineMarkDelivered(it, after) } }

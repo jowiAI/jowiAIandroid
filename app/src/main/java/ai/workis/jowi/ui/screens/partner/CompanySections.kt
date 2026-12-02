@@ -247,7 +247,11 @@ class CompanyViewModel : ViewModel() {
         private set
 
     fun seedSetup(c: PartnerCompany) {
-        val s = c.sellerSetup ?: return
+        val s = c.sellerSetup ?: run {
+            // ledger 164: a firm that does not sell writes the same one account in "Banka hesabı"
+            if (holder.isEmpty()) holder = c.bankAccount?.holder?.takeIf { it.isNotEmpty() } ?: c.company?.name.orEmpty()
+            return
+        }
         tariff = s.tariff.orEmpty()
         if (holder.isEmpty()) holder = s.holder?.takeIf { it.isNotEmpty() } ?: c.company?.name.orEmpty()
         plateOffice = s.plateFacts?.office.orEmpty()
@@ -290,7 +294,7 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
     val seat by Graph.partner.seat.collectAsState()
     val c = (seat as? PartnerSeatState.Seat)?.company ?: return
     LaunchedEffect(c.company?.id) { vm.seed(c) }
-    LaunchedEffect(c.sellerSetup) { vm.seedSetup(c) }
+    LaunchedEffect(c.sellerSetup, c.bankAccount) { vm.seedSetup(c) }
     val f by vm.fields
     var showTax by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -312,8 +316,10 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
         vis(stringResource(R.string.related_firms_label)), vis(stringResource(R.string.catalog_helper_toggle), VisStyle.SECONDARY),
         vis(stringResource(R.string.autonomy_title)),
         vis(stringResource(R.string.auto_outward), VisStyle.SECONDARY), vis(stringResource(R.string.auto_reorder), VisStyle.SECONDARY),
-        vis(stringResource(R.string.auto_fund), VisStyle.SECONDARY), vis(stringResource(R.string.auto_award_cap)),
-        vis(stringResource(R.string.auto_release)),
+        // ledger 163: while the secured payment is off the auto-fund row is not drawn and the release days read "auto accept"
+        *listOfNotNull(vis(stringResource(R.string.auto_fund), VisStyle.SECONDARY).takeIf { c.securedPaymentOff != true }).toTypedArray(),
+        vis(stringResource(R.string.auto_award_cap)),
+        vis(stringResource(if (c.securedPaymentOff == true) R.string.auto_accept_delivery else R.string.auto_release)),
     )
     LaunchedEffect(mode) {
         ScreenContext.set(if (mode == CompanyMode.Company) "seller.company" else "seller.settings", visible = contextLabels)
@@ -396,9 +402,10 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
                 FormSection(stringResource(R.string.autonomy_title).uppercase()) {
                     SwitchRow(stringResource(R.string.auto_outward), vm.outward, vm.tick == "outwardRoutine") { vm.toggle("outwardRoutine", it) }
                     SwitchRow(stringResource(R.string.auto_reorder), vm.reorder, vm.tick == "autoReorder") { vm.toggle("autoReorder", it) }
-                    SwitchRow(stringResource(R.string.auto_fund), vm.fund, vm.tick == "autoFund") { vm.toggle("autoFund", it) }
+                    // ledger 163: nothing is blocked while the secured payment is off — the switch has no subject
+                    if (c.securedPaymentOff != true) SwitchRow(stringResource(R.string.auto_fund), vm.fund, vm.tick == "autoFund") { vm.toggle("autoFund", it) }
                     FormRow(stringResource(R.string.auto_award_cap), f["awardCap"].orEmpty(), { vm.edit("awardCap", it) }, { vm.commit("awardCap") }, vm.tick == "awardCap", placeholder = "—", mono = true, keyboardType = KeyboardType.Decimal)
-                    FormRow(stringResource(R.string.auto_release), f["releaseDays"].orEmpty(), { vm.edit("releaseDays", it) }, { vm.commit("releaseDays") }, vm.tick == "releaseDays", placeholder = "—", mono = true, keyboardType = KeyboardType.Number)
+                    FormRow(stringResource(if (c.securedPaymentOff == true) R.string.auto_accept_delivery else R.string.auto_release), f["releaseDays"].orEmpty(), { vm.edit("releaseDays", it) }, { vm.commit("releaseDays") }, vm.tick == "releaseDays", placeholder = "—", mono = true, keyboardType = KeyboardType.Number)
                 }
                 Text(stringResource(R.string.autonomy_sub), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
             }
@@ -421,7 +428,7 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
             Text(stringResource(R.string.company_legal_note), fontSize = 12.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
         }
         // Workis'te satış — right under the identity block; nothing for a firm that does not sell
-        c.sellerSetup?.let { SellingSection(it, vm) }
+        c.sellerSetup?.let { SellingSection(it, vm) } ?: BankSection(c, vm)
         // address — cell-exit autosave
         Column {
             FormSection(stringResource(R.string.company_title).uppercase()) {
@@ -602,6 +609,37 @@ private fun SellingSection(setup: SellerSetup, vm: CompanyViewModel) {
                     Text(stringResource(R.string.tax_plate_missing), fontSize = 14.sp, color = colors.faint)
                 }
             }
+        }
+        vm.setupNote?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) }
+    }
+}
+
+/**
+ * The firm's ONE bank account (ledger 164) for a firm that does not sell: on open account a buyer
+ * or a carrier is paid — and refunded — into it too. The seller writes the same record in its
+ * selling section; same door (`company/seller-setup/ {iban, holder}`).
+ */
+@Composable
+private fun BankSection(c: PartnerCompany, vm: CompanyViewModel) {
+    val colors = WorkisTheme.colors
+    val saved = c.bankAccount?.iban?.takeIf { it.isNotEmpty() }
+    Column {
+        FormSection(stringResource(R.string.bank_account_title).uppercase()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.payout_label), fontSize = 14.sp, color = colors.muted)
+                Spacer(Modifier.weight(1f))
+                if (saved != null) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(saved, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink)
+                    c.bankAccount?.holder?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, color = colors.muted) }
+                } else Text(stringResource(R.string.payout_not_written), fontSize = 14.sp, color = colors.faint)
+            }
+            Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+            FormRow("IBAN", vm.iban, { vm.iban = it.uppercase() }, {}, false, placeholder = "TR00 0000 0000 0000 0000 0000 00", mono = true, stacked = true, maxLines = 1)
+            FormRow(stringResource(R.string.payout_holder), vm.holder, { vm.holder = it }, {}, false, stacked = true, maxLines = 2)
+            SetupButton(
+                stringResource(if (saved == null) R.string.payout_save else R.string.payout_change),
+                enabled = vm.iban.isNotBlank() && vm.busySetup == null, busy = vm.busySetup == "payout", tick = vm.tick == "payout", onClick = vm::savePayout,
+            )
         }
         vm.setupNote?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) }
     }
