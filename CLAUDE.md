@@ -125,8 +125,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   (stages as sent, done green tick + word · now kiremit dot + word · next hollow; non-member firms as counts only). `proposal.ownRate
   {base, currencies}` → `OwnRateBox` above the comparison; the rate lives in prefs `workis_ownrate_<listId>`, is sent to NO door, only adds
   "≈ …" beside a price and one approximate total — the lowest mark, the shortcuts and the award body never read it.
-- Secured payment off (ledger 163): `company/` › `securedPaymentOff` → `securedPaymentOff()` / `payWords(on, off)` (`PartnerShared.kt`;
-  no `company/` = false, the old wording). While true: Otonomi hides the auto-fund switch and `autoReleaseDays` reads `auto_accept_delivery`;
+- Secured payment off (ledger 163): `company/` › `securedPaymentOff` → `securedPaymentOff()` / `payWords(on, off)` (`PartnerShared.kt`).
+  Ledger 165: a seat without `company/` takes it from `auth/workspaces/` › `workis.securedPaymentOff` (`WorkspacesStore.securedPaymentOff`,
+  the last SENT value — an absent key changes nothing; never sent = the old wording). While true: Otonomi hides the auto-fund switch and `autoReleaseDays` reads `auto_accept_delivery`;
   payment term 0 reads `vade_on_delivery` (Quotes, the order letter's facts); confirms take `ap_overdue_cancel_confirm_open`,
   `ap_confirm_delivery_open_account`, `line_mark_delivered_confirm_open`. The terms card's `choices.payment.secured == false` names the
   escrow segment `term_pay_on_delivery` + `term_pay_on_delivery_hint` under it — the value sent stays `escrow`. Console market figures untouched.

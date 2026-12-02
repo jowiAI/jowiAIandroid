@@ -93,12 +93,15 @@ fun inviteStatusText(s: String?): String = when (s) {
 /**
  * Ledger 163: where the secured payment stands — `company/` › `securedPaymentOff`. While it is
  * true no sentence promises a block; the screens choose their words by it, nothing else.
- * A seat without `company/` (coordinator / lead) reads false: the old wording stands.
+ * Ledger 165: a seat without `company/` (coordinator · pilot · lead) takes it from
+ * `auth/workspaces/` › `workis.securedPaymentOff`; a firm seat reads both doors (the same
+ * value, `company/` first — it is the one read again). Neither sent = the old wording.
  */
 @Composable
 fun securedPaymentOff(): Boolean {
     val seat by ai.workis.jowi.Graph.partner.seat.collectAsState()
-    return (seat as? ai.workis.jowi.data.PartnerSeatState.Seat)?.company?.securedPaymentOff == true
+    val everySeat by ai.workis.jowi.Graph.workspaces.securedPaymentOff.collectAsState()
+    return ((seat as? ai.workis.jowi.data.PartnerSeatState.Seat)?.company?.securedPaymentOff ?: everySeat) == true
 }
 
 /** Ledger 163: `on` normally, `off` while the secured payment is off. */

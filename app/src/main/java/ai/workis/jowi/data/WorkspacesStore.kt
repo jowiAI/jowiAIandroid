@@ -14,9 +14,19 @@ class WorkspacesStore(private val api: WorkisApi) {
     private val _value = MutableStateFlow<JowiWorkspaces?>(null)
     val value: StateFlow<JowiWorkspaces?> = _value
 
+    /**
+     * Ledger 165: `workis.securedPaymentOff` as last SENT — an answer without the key leaves
+     * the last known word standing (null = never sent: the old wording).
+     */
+    private val _securedPaymentOff = MutableStateFlow<Boolean?>(null)
+    val securedPaymentOff: StateFlow<Boolean?> = _securedPaymentOff
+
     suspend fun refresh() {
-        runCatching { api.workspaces() }.getOrNull()?.let { _value.value = it }
+        runCatching { api.workspaces() }.getOrNull()?.let {
+            _value.value = it
+            it.workis?.securedPaymentOff?.let { off -> _securedPaymentOff.value = off }
+        }
     }
 
-    fun clear() { _value.value = null }
+    fun clear() { _value.value = null; _securedPaymentOff.value = null }
 }
