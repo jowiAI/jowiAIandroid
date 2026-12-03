@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import ai.workis.jowi.ui.theme.Text
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -181,7 +182,7 @@ class SecurityViewModel : ViewModel() {
 }
 
 @Composable
-fun SecurityScreen(onBack: () -> Unit) {
+fun SecurityScreen(onDelete: (() -> Unit)? = null, onBack: () -> Unit) {
     val vm: SecurityViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val colors = WorkisTheme.colors
     val context = LocalContext.current
@@ -304,6 +305,23 @@ fun SecurityScreen(onBack: () -> Unit) {
 
             // the OTHER sign-ins, under their own heading
             vm.signIns?.let { EarlierSignIns(it, current) }
+
+            // "Hesabımı sil" (ledgers 162 / 166, App Store 5.1.1(v) / Play's same rule): a group of
+            // its own, LAST on the page — a door in the page's own ink, never red, never a fill
+            onDelete?.let { open ->
+                Spacer(Modifier.height(12.dp))
+                SecurityCard {
+                    Row(
+                        Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(WorkisIcons.PersonMinus, contentDescription = null, tint = Kiremit500, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.delete_account), color = colors.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Icon(androidx.compose.material.icons.Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint)
+                    }
+                }
+            }
 
             Spacer(Modifier.height(30.dp))
         }

@@ -103,6 +103,15 @@ object WorkisIcons {
         }
     }
 
+    /** SF `person.badge.minus` — "Hesabımı sil", the last door of Güvenlik (ledger 166). */
+    val PersonMinus: ImageVector = stroked("PersonMinus") {
+        path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(6f, 8f); arcToRelative(4f, 4f, 0f, true, false, 8f, 0f); arcToRelative(4f, 4f, 0f, true, false, -8f, 0f)
+            moveTo(3f, 20f); curveTo(3f, 16f, 6f, 14f, 10f, 14f); curveTo(11.5f, 14f, 12.5f, 14.2f, 13.5f, 14.6f)
+            moveTo(16.5f, 18f); lineTo(22.5f, 18f)
+        }
+    }
+
     /** SF `person.2` — the team holds the question ("Ekibe iletildi"). */
     val People: ImageVector = stroked("People") {
         path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {

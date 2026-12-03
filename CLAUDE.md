@@ -189,7 +189,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - Brand clash (ledger 154, `FamilyScreen.kt` `BrandClashSection`): `brandClash` on a PROPOSED family = the same codes are live under another
   brand; the server asks, the app answers through the cell door (`{field: "brandClash", value: "same" | "separate"}`) and reads the family
   again. Two plain rows, never tinted; approve is NOT blocked — the server's 409 sentence is printed as sent.
-- Hesabımı sil (ledger 162, `ui/screens/AccountDeletionScreen.kt`): a Hesap row under "Çıkış yap" opens the page of `workis/account/deletion/`
+- Hesabımı sil (ledgers 162 / 166, `ui/screens/AccountDeletionScreen.kt`): the LAST group of Hesap › Güvenlik (person-minus icon,
+  ink label, not red — never a row on Hesap itself, whose last action is "Çıkış yap" alone) opens the page of `workis/account/deletion/`
   (GET · POST `{confirm: e-mail}` · DELETE). It prints `removes` / `keeps` / `waits[].text` AS SENT, one sentence a row — no sentence of the
   app's own; the field's placeholder is `email`; the trash row (danger ink, never a kiremit fill) says `delete_account` with no waits,
   `delete_account_request` otherwise. `request` not null (or a POST's `done: false`) = the waiting form: beige hourglass line + "Talebi geri

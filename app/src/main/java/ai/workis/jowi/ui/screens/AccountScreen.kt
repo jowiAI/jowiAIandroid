@@ -97,9 +97,9 @@ fun AccountScreen(onReaccept: () -> Unit = {}, onDeparture: () -> Unit = {}) {
                 Spacer(Modifier.height(8.dp)); CompanySections(CompanyMode.Settings); Spacer(Modifier.height(30.dp))
             }
         }
-        AccountDest.Security -> SecurityScreen { dest = AccountDest.Home }
+        AccountDest.Security -> SecurityScreen(onDelete = { dest = AccountDest.Deletion }) { dest = AccountDest.Home }
         AccountDest.Team -> TeamScreen { dest = AccountDest.Home }
-        AccountDest.Deletion -> AccountDeletionScreen(onBack = { dest = AccountDest.Home }, onClosed = { dest = AccountDest.Home })
+        AccountDest.Deletion -> AccountDeletionScreen(onBack = { dest = AccountDest.Security }, onClosed = { dest = AccountDest.Home })
         is AccountDest.Agreement -> ConsoleSub(stringResource(R.string.my_agreement), { dest = AccountDest.Home }) {
             AgreementScreen(d.key)
         }
@@ -297,18 +297,8 @@ private fun AccountHome(onReaccept: () -> Unit, onDeparture: () -> Unit, onOpen:
                 fontWeight = FontWeight.Medium,
             )
         }
-        // "Hesabımı sil" (ledger 162, App Store 5.1.1(v) / Play's same rule): under the sign-out,
-        // a door to the page that prints what the server says deletion means for this person
-        TextButton(
-            onClick = { onOpen(AccountDest.Deletion) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                stringResource(R.string.delete_account),
-                color = colors.muted,
-                fontSize = 14.sp,
-            )
-        }
+        // "Hesabımı sil" is NOT here (ledger 166): it stood one row under the screen's most used
+        // action — its door is the last group of Güvenlik
         // Which code is on this phone (ledger 80): "Sürüm 0.8.6 (19) · 9eaf2b1" — version, build and
         // the git commit stamped at build time ("+" = uncommitted changes, "?" = no git). A footer,
         // not a row; centred, mono 12 (digits and a hash are data), the muted footer colour. The
