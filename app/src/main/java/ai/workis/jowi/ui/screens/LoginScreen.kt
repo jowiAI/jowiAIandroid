@@ -239,9 +239,15 @@ fun LoginScreen(onApply: (String) -> Unit = {}) {
             }
         }
 
-        Spacer(Modifier.weight(1f))
+        // The Jowi tab's content can be taller than the room (five cards + a thread on a 2:1 screen):
+        // it takes the WEIGHT there, so its own scroll gives way and the footer and the tab bar
+        // keep their height. The sign-in steps are short and stay between the two springs.
+        if (!showJowi) Spacer(Modifier.weight(1f))
 
-        Column(Modifier.padding(horizontal = 28.dp)) {
+        Column(
+            modifier = (if (showJowi) Modifier.weight(1f) else Modifier).padding(horizontal = 28.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
             when {
                 showJowi -> PublicAskContent()
 
@@ -326,7 +332,7 @@ fun LoginScreen(onApply: (String) -> Unit = {}) {
             }
         }
 
-        Spacer(Modifier.weight(1.2f))
+        if (showJowi) Spacer(Modifier.height(12.dp)) else Spacer(Modifier.weight(1.2f))
 
         // footer: workis.ai · Privacy Policy
         Row(

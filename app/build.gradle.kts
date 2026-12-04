@@ -58,8 +58,8 @@ android {
         applicationId = "ai.workis.jowi"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        versionName = "0.8.14"
+        versionCode = 28
+        versionName = "1.0"
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
     }
 

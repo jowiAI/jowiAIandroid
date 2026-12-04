@@ -1,0 +1,33 @@
+Workis is a business-to-business marketplace for construction and industrial supplies. Companies that buy, sell and carry these goods meet in one place, and every step between them stays on the written record.
+
+Jowi, the assistant inside Workis, turns what you need into a purchase list you can send out for quotes.
+
+FOR BUYERS
+• Ask Jowi in your own words, or with a photo of the product. Jowi finds matching products in the sellers' live catalogues and asks what it could not work out.
+• Collect products into a purchase list: choose the variant, the quantity and the unit.
+• Request quotes from the sellers on the list with one tap.
+• Compare the quotes side by side, line by line, with Jowi's recommendation next to them. The decision is always yours.
+• Award the quote and follow the order: confirmations, delivery and the correspondence with the seller and the carrier in one thread.
+• Follow your open invoices in the ledger.
+
+FOR SELLERS
+• Publish your catalogue from your own documents; review what was read before it goes live.
+• Update prices and discounts on the live catalogue.
+• Answer quote requests and follow your orders from the same app.
+
+FOR CARRIERS
+• See the shipments assigned to you and write to both sides in the order's thread.
+
+HOW IT WORKS
+• Companies join through an application that the Workis team reviews. There are no public profiles and no public feed.
+• No passwords: you sign in with a code sent to your e-mail address, or with a passkey. The app can be locked with your fingerprint or face.
+• Messages are exchanged only between the companies that are party to a quote request or an order.
+• The app takes no payment. Orders run on open account: the seller invoices the buyer directly.
+• Notifications are off until you turn them on.
+• Turkish and English.
+
+YOUR ACCOUNT
+You can delete your account inside the app at any time: Account › Security › Delete my account.
+
+Privacy: https://workis.ai/legal/privacy/
+Support: https://workis.ai/legal/support/
