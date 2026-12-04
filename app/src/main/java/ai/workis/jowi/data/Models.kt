@@ -523,6 +523,8 @@ data class AskResponse(
     @Serializable(with = FlexString::class) val qty: String? = null,
     /** "metre" — `item` no longer carries the quantity, so the app joins them. */
     val unit: String? = null,
+    /** Ledger 167: the unit in the reader's language — printed (`unitLabel ?: unit`), never sent back. */
+    val unitLabel: String? = null,
     val nProducts: Int? = null,
     /** No exact match: say so, never "N matches". */
     val approximate: Boolean? = null,
@@ -649,6 +651,8 @@ data class AskNeedComponent(
     val role: String? = null,
     @Serializable(with = FlexDouble::class) val qty: Double? = null,
     val unit: String? = null,
+    /** Ledger 167: the unit in the reader's language — printed (`unitLabel ?: unit`), never sent back. */
+    val unitLabel: String? = null,
     val why: String? = null,
     val attributes: JsonElement? = null,
 ) {
@@ -718,6 +722,8 @@ data class AskLine(
     val item: String? = null,
     @Serializable(with = FlexString::class) val qty: String? = null,
     val unit: String? = null,
+    /** Ledger 167: the unit in the reader's language — printed (`unitLabel ?: unit`), never sent back. */
+    val unitLabel: String? = null,
     val nProducts: Int? = null,
     val approximate: Boolean? = null,
     val listStage: String? = null,

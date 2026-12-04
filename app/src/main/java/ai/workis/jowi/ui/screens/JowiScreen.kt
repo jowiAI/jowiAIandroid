@@ -176,11 +176,13 @@ data class AskMatch(
     val refreshedWords: String? = null,
     /** The purpose the asker chose before the match (ledger 157) — sent back with the ticks; live answers only. */
     val use: String? = null,
+    /** Ledger 167: the unit as the reader reads it ("pcs") — the title's word; `unit` is what goes back. */
+    val unitLabel: String? = null,
 ) {
     /** "100 metre · yeşil emici spiral hortum" — `item` no longer carries the quantity. */
     val title: String
         get() {
-            val measure = listOfNotNull(qty?.takeIf { it.isNotEmpty() }, unit?.takeIf { it.isNotEmpty() }).joinToString(" ")
+            val measure = listOfNotNull(qty?.takeIf { it.isNotEmpty() }, (unitLabel?.takeIf { it.isNotEmpty() } ?: unit)?.takeIf { it.isNotEmpty() }).joinToString(" ")
             return listOf(measure, item).filter { it.isNotEmpty() }.joinToString(" · ")
         }
 }
@@ -446,7 +448,7 @@ class JowiViewModel : ViewModel() {
             val match = if (l.kind == "match") AskMatch(
                 l.item.orEmpty(), l.qty, l.unit, l.nProducts, l.approximate == true, l.listStage, l.sellers.orEmpty(),
                 products = l.products.orEmpty(), question = l.question, options = l.options.orEmpty(),
-                refreshedWords = l.refreshedWords?.takeIf { it.isNotBlank() },
+                refreshedWords = l.refreshedWords?.takeIf { it.isNotBlank() }, unitLabel = l.unitLabel,
             ) else null
             val isUser = l.who == "user"
             var line = JowiLine(
@@ -983,7 +985,7 @@ class JowiViewModel : ViewModel() {
                 val match = if (r.kind == "match") AskMatch(
                     r.item.orEmpty(), r.qty, r.unit, r.nProducts, r.approximate == true, r.listStage, r.sellers.orEmpty(),
                     products = r.products.orEmpty(), question = r.question, options = r.options.orEmpty(),
-                    destination = r.destination, memory = r.memory, use = r.use,
+                    destination = r.destination, memory = r.memory, use = r.use, unitLabel = r.unitLabel,
                 ) else null
                 // `kind: "ask"` (ledger 157): the answers, then the door past the question — one
                 // set of chips; an empty set still marks the turn (no source stamp under it)
@@ -2041,7 +2043,7 @@ private fun NeedComponentRow(c: AskNeedComponent) {
             c.qty?.let { q ->
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    listOf(WorkisMoney.qty(q), c.unit.orEmpty()).filter { it.isNotEmpty() }.joinToString(" "),
+                    listOf(WorkisMoney.qty(q), c.unitLabel?.takeIf { it.isNotEmpty() } ?: c.unit.orEmpty()).filter { it.isNotEmpty() }.joinToString(" "),
                     fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.ink,
                 )
             }

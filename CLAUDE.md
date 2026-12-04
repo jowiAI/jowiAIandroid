@@ -200,6 +200,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   a danger row that asks first; `DELETE families/{id}/web/` → `cleared.message` (404: `error`) printed as sent in the note, then the
   family is read again. Group not found (ledger 156, `CatalogScreen.kt` review row): `workisGroup.found == false` → beige triangle +
   `group_not_found`, its own tap opens the group card; the fallback's `name` is never printed; found → "Workis grubu: name".
+- Unit label (ledger 167): `unitLabel` beside `unit` on the `ask/` answer, a need's `components[]` and history rows — the need card's
+  row and the match title print `unitLabel ?: unit`; only `unit` ever goes back (createList, picks, list rows).
 - Jowi asks first (ledger 157): `POST ask/` may answer `kind: "ask"` — `askOptions` then `showAll` (muted) are drawn as the turn's
   `JowiOptions` (no stamp under it, even with no options); a tap sends `{q, use?, all: true}`. The `match` that follows carries `use`
   (`AskMatch.use`, kept across history re-reads) and the ticks leave with `item` + `use` + `all: true`. Without `use` nothing changes.
