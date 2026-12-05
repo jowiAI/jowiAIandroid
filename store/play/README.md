@@ -57,7 +57,7 @@ name never appears in a store image (the review demo firm's invented sellers, or
 - **Data safety** — see below.
 - **Account deletion:** in-app path `Hesap › Güvenlik › Hesabımı sil` (ledgers 162 · 166); web
   address `https://workis.ai/legal/delete-account/` (TR `…/yasal/hesap-silme/`) — Django's page,
-  repeats privacy §6. It answered 404 on 2026-12-04: do not submit the form before it is live.
+  repeats privacy §6. Live since 2026-12-05 (200) and entered in the Data safety form.
 
 ## Data safety
 
