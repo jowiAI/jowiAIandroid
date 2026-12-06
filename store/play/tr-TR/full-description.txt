@@ -1,33 +1,24 @@
-Workis, inşaat ve sanayi malzemeleri için firmalar arası (B2B) bir pazar yeridir. Bu malzemeleri alan, satan ve taşıyan firmalar tek yerde buluşur; aralarındaki her adım yazılı kayıtta kalır.
+Workis, işletmelerin birbirinden aracısız alıp sattığı B2B tedarik platformudur. Endüstriyel ve yapı tedariki için kuruldu: yangın güvenliği, tesisat, iklimlendirme, elektrik, endüstriyel kimyasallar, bağlantı elemanları ve el aletleri. Alıcı, satıcı ve kargo firması aynı platformda, her biri kendi koltuğunda çalışır. Arada aracı yoktur; alıcı doğrudan satıcıyla çalışır. Alıcılar için ücretsizdir.
 
-Workis'in içindeki asistan Jowi, ihtiyacınızı teklif isteyebileceğiniz bir alım listesine dönüştürür.
+JOWI: PLATFORMUN YAPAY ZEKÂ ASİSTANI
+Jowi, Workis'in yapay zekâ asistanıdır. Aradığınızı kendi sözlerinizle yazın ya da ürünün fotoğrafını gösterin; Jowi canlı katalogda arar, doğru ürünü varyantlarıyla bulur. Teklifler geldiğinde karşılaştırır ve önerisini gerekçesiyle söyler. Karar her zaman sizindir.
 
-ALICILAR İÇİN
-• Jowi'ye kendi cümlenizle ya da ürünün fotoğrafıyla sorun. Jowi satıcıların canlı kataloglarında uyan ürünleri bulur, çıkaramadığını size sorar.
-• Ürünleri bir alım listesinde toplayın: varyantı, miktarı ve birimi seçin.
-• Listedeki satıcılardan tek dokunuşla teklif isteyin.
-• Teklifleri kalem kalem, yan yana karşılaştırın; Jowi'nin önerisi yanında durur. Karar her zaman sizindir.
-• Teklifi onaylayın ve siparişi izleyin: onaylar, teslimat, satıcı ve taşıyıcıyla yazışma tek bir yazışmada.
-• Açık faturalarınızı Cari'den takip edin.
+LİSTE KURUN, TEKLİF İSTEYİN
+Satın alma listenizi kalem kalem kurun ve birkaç dokunuşla satıcılardan teklif isteyin. Teklifler yan yana gelir: kalem, fiyat, teslim süresi.
+
+SİPARİŞ VE TESLİMAT
+Onayladığınız teklif siparişe döner. Siparişin her adımını, teslimatı ve kargo etiketindeki QR kodu uygulamadan izlersiniz.
+
+DOĞRUDAN YAZIŞMA
+Alıcı ve satıcı arada kimse olmadan yazışır. Yazışma siparişin yanında durur ve silinmez; şartlar, itirazlar ve kararlar yerinde kalır.
 
 SATICILAR İÇİN
-• Kataloğunuzu kendi belgelerinizden yayınlayın; okunanı yayına almadan önce gözden geçirin.
-• Canlı katalogda fiyat ve iskontoları güncelleyin.
-• Teklif isteklerini yanıtlayın, siparişlerinizi aynı uygulamadan izleyin.
+Kataloğunuzu, fiyatlarınızı ve iskonto oranlarınızı telefondan yönetin; gelen talepleri görün, teklifinizi alıcıya doğrudan verin.
 
-TAŞIYICILAR İÇİN
-• Size verilen gönderileri görün, siparişin yazışmasında iki tarafa da yazın.
+FİRMANIZ İÇİN
+Onaylar, cari hesap ve takvim tek yerde.
 
-NASIL ÇALIŞIR
-• Firmalar, Workis ekibinin incelediği bir başvuruyla katılır. Herkese açık profil ya da akış yoktur.
-• Şifre yok: e-posta adresinize gelen kodla ya da geçiş anahtarıyla giriş yaparsınız. Uygulama parmak izi ya da yüz ile kilitlenebilir.
-• Mesajlar yalnızca bir teklif isteğinin ya da siparişin tarafı olan firmalar arasında yazılır.
-• Uygulama ödeme almaz. Siparişler açık hesapla yürür: satıcı faturasını alıcıya doğrudan keser.
-• Bildirimler siz açana kadar kapalıdır.
-• Türkçe ve İngilizce.
+ŞİFRE YOK
+E-postanıza gelen kodla girersiniz; uygulama sonraki açılışlarda parmak iziniz ya da ekran kilidinizle açılır. Türkçe ve İngilizce.
 
-HESABINIZ
-Hesabınızı uygulamanın içinden dilediğiniz zaman silebilirsiniz: Hesap › Güvenlik › Hesabımı sil.
-
-Gizlilik: https://workis.ai/yasal/gizlilik/
-Destek: https://workis.ai/yasal/destek/
+Workis işletmeler içindir. Uygulama ödeme almaz ve uygulama içi satın alma yoktur: siparişler açık hesapla yürür, satıcı faturasını alıcıya doğrudan keser.

@@ -1,33 +1,24 @@
-Workis is a business-to-business marketplace for construction and industrial supplies. Companies that buy, sell and carry these goods meet in one place, and every step between them stays on the written record.
+Workis is a B2B supply platform where businesses buy from and sell to each other with no intermediary. It was built for industrial and construction supply: fire safety, plumbing, HVAC, electrical, industrial chemicals, fasteners and hand tools. Buyer, seller and carrier work on the same platform, each from their own seat. There is no middleman; the buyer works with the seller directly. It is free for buyers.
 
-Jowi, the assistant inside Workis, turns what you need into a purchase list you can send out for quotes.
+JOWI: THE PLATFORM'S AI ASSISTANT
+Jowi is Workis's AI assistant. Write what you are looking for in your own words, or show a photo of the product; Jowi searches the live catalog and finds the right product with its variants. When quotes arrive, Jowi compares them and gives its recommendation with the reasons. The decision is always yours.
 
-FOR BUYERS
-• Ask Jowi in your own words, or with a photo of the product. Jowi finds matching products in the sellers' live catalogues and asks what it could not work out.
-• Collect products into a purchase list: choose the variant, the quantity and the unit.
-• Request quotes from the sellers on the list with one tap.
-• Compare the quotes side by side, line by line, with Jowi's recommendation next to them. The decision is always yours.
-• Award the quote and follow the order: confirmations, delivery and the correspondence with the seller and the carrier in one thread.
-• Follow your open invoices in the ledger.
+BUILD A LIST, REQUEST QUOTES
+Build your purchasing list item by item and request quotes from sellers in a few taps. Quotes arrive side by side: item, price, delivery time.
+
+ORDER AND DELIVERY
+The quote you approve becomes an order. You follow every step of the order, the delivery and the QR code on the shipping label from the app.
+
+DIRECT MESSAGING
+Buyer and seller write to each other with no one in between. The conversation stays beside the order and is never deleted; terms, objections and decisions remain in place.
 
 FOR SELLERS
-• Publish your catalogue from your own documents; review what was read before it goes live.
-• Update prices and discounts on the live catalogue.
-• Answer quote requests and follow your orders from the same app.
+Manage your catalog, prices and discount rates from your phone; see incoming requests and give your quote to the buyer directly.
 
-FOR CARRIERS
-• See the shipments assigned to you and write to both sides in the order's thread.
+FOR YOUR COMPANY
+Approvals, the current account and the calendar in one place.
 
-HOW IT WORKS
-• Companies join through an application that the Workis team reviews. There are no public profiles and no public feed.
-• No passwords: you sign in with a code sent to your e-mail address, or with a passkey. The app can be locked with your fingerprint or face.
-• Messages are exchanged only between the companies that are party to a quote request or an order.
-• The app takes no payment. Orders run on open account: the seller invoices the buyer directly.
-• Notifications are off until you turn them on.
-• Turkish and English.
+NO PASSWORD
+You sign in with a code sent to your e-mail; after that the app opens with your fingerprint or screen lock. Turkish and English.
 
-YOUR ACCOUNT
-You can delete your account inside the app at any time: Account › Security › Delete my account.
-
-Privacy: https://workis.ai/legal/privacy/
-Support: https://workis.ai/legal/support/
+Workis is for businesses. The app takes no payment and has no in-app purchases: orders run on open account, and the seller invoices the buyer directly.
