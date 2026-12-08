@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workis 90 saniyede</title>
+<meta name="claude:search" content="Workis tanıtım filminin oynatıcısı: kodla çizilmiş 90 saniyelik çizgi film. Oynat ve duraklat düğmesi, zaman çubuğu ve Türkçe ile İngilizce arasında dil seçimi var. Koyu zeminde kiremit renkli tek bir çizgi sahneden sahneye geçer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ground:#1f1c1a;--ink:#f4f0e8;--muted:#b3aaa0;--border:#463f3a;--kiremit:#e8703f}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--ground);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px}
+canvas{width:100%;max-width:1280px;aspect-ratio:16/9;height:auto;border:1px solid var(--border);border-radius:10px;background:#262220;display:block}
+.bar{width:100%;max-width:1280px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+button{font:500 15px "IBM Plex Sans",system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--border);border-radius:10px;padding:9px 16px;cursor:pointer}
+button#play{background:var(--kiremit);border-color:var(--kiremit);color:#1f1c1a;font-weight:600;min-width:104px}
+button[aria-pressed="true"]{border-color:var(--kiremit)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--kiremit)}
+#time{font:500 14px "IBM Plex Mono",ui-monospace,monospace;color:var(--muted);font-variant-numeric:tabular-nums;min-width:96px;text-align:right}
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080" aria-label="Workis 90 saniyede, çizgi film"></canvas>
+<div class="bar">
+  <button id="play" type="button">Oynat</button>
+  <input id="seek" type="range" min="0" max="90" step="0.01" value="0" aria-label="Zaman">
+  <span id="time">0:00 / 1:30</span>
+  <button id="tr" type="button" aria-pressed="true">Türkçe</button>
+  <button id="en" type="button" aria-pressed="false">English</button>
+</div>
+<script src="film.js"></script>
+<script>
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),seek=document.getElementById('seek'),play=document.getElementById('play'),time=document.getElementById('time');
+let t=0,lang='tr',playing=false,last=0;
+const mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function paint(){Film.render(cx,t,lang);seek.value=t;time.textContent=mm(t)+' / 1:30';}
+function tick(now){if(!playing)return;t+=(now-last)/1000;last=now;if(t>=Film.DUR){t=Film.DUR;playing=false;play.textContent='Baştan';}paint();if(playing)requestAnimationFrame(tick);}
+play.onclick=()=>{if(playing){playing=false;play.textContent='Oynat';return;}if(t>=Film.DUR)t=0;playing=true;play.textContent='Duraklat';last=performance.now();requestAnimationFrame(tick);};
+seek.oninput=()=>{t=+seek.value;paint();};
+for(const l of['tr','en'])document.getElementById(l).onclick=()=>{lang=l;document.getElementById('tr').setAttribute('aria-pressed',l==='tr');document.getElementById('en').setAttribute('aria-pressed',l==='en');paint();};
+window.frameAt=(s,l)=>{Film.render(cx,s,l||'tr');return cv.toDataURL('image/jpeg',0.95);};
+window.ready=Film.fonts().then(()=>{t=4;paint();return true;});
+</script>
+</body>
+</html>
