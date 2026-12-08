@@ -24,14 +24,18 @@ are the system's (no permission of the app's own).
 | App name | `workis` (both languages) |
 | Default language | Turkish (tr-TR); add English (en-US) |
 | Short / full description | `*/short-description.txt` (≤ 80) · `*/full-description.txt` (≤ 4000) |
-| Icon | `graphics/icon-512.png` |
-| Feature graphic | `graphics/feature-1024x500.png` |
+| Icon | `graphics/icon-512.png` — drawn by `graphics/build.py`: the launcher icon as a phone shows it |
+| Feature graphic | `graphics/feature-1024x500.png` — drawn by `graphics/build.py`: the `/workis` wordmark |
 | Phone screenshots | `graphics/phone/` — Android's own screens, 1080×2160 (Play refuses taller than 2:1), 2–8 per language |
 | Category | Business · app (not a game) |
 | Contact | e-mail `support@workis.ai` · website: leave empty (workis.ai is behind the holding screen) |
 | Privacy policy | `https://workis.ai/legal/privacy/` |
 | Countries | all, China excluded (as on iOS) |
 | Price | free, no in-app purchases, no ads |
+
+The icon and the feature graphic wear the installed app's colours (`res/values/colors.xml`: ground
+`ic_launcher_background`, slash `workis_kiremit_500`); when one of them changes, run
+`python store/play/graphics/build.py` and upload both again in the Play Console.
 
 Rules for the text and the images: no promise of blocked / secured payment (off in this version,
 ledgers 163 · 165); no "team seats" sentence while `WORKIS_TEAM_SEATS` is off; a real seller's
