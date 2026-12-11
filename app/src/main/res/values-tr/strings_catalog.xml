@@ -1812,6 +1812,8 @@
     <string name="web_fetch_start">Üreticinin sayfalarını getir</string>
     <string name="web_fetch_title">web\'de bulundu</string>
     <string name="web_resolve">Sayfayı bul</string>
+    <string name="web_site_field">yalnızca bu siteden (isteğe bağlı): firma.com.tr</string>
+    <string name="web_site_only">yalnızca bu siteden</string>
     <string name="web_title">Üreticinin web sayfası</string>
     <string name="web_url_field">Sayfa adresi</string>
     <string name="withdraw_confirm">Teklifler yayından kalkar ve aile incelemeye döner. Devam edilsin mi?</string>

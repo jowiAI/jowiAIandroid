@@ -131,6 +131,9 @@ class FamilyViewModel : ViewModel() {
     var name by mutableStateOf("")
     var description by mutableStateOf("")
     var webUrl by mutableStateOf("")
+    /** The server's `web.link` as last read (ledger 169): the field follows it only when it CHANGES,
+     *  so a re-read never writes over what is being typed. */
+    private var webLinkRead: String? = null
     var teach by mutableStateOf("")
     /** Set once the family is approved / rejected / withdrawn — the caller leaves. */
     var done by mutableStateOf(false)
@@ -146,7 +149,13 @@ class FamilyViewModel : ViewModel() {
         viewModelScope.launch {
             val (r, err) = partnerCall(lang) { Graph.api.catalogFamily(familyId, seller) }
             val fam = r?.let { decodeFamily(it) }
-            if (fam != null) { detail = fam; name = fam.name.orEmpty(); description = fam.description.orEmpty(); loadError = null }
+            if (fam != null) {
+                detail = fam; name = fam.name.orEmpty(); description = fam.description.orEmpty(); loadError = null
+                // the link a person wrote fills the field, so "Web'den getir" sends the same page again —
+                // an empty field would run the open search (ledger 169)
+                val link = fam.web?.link.orEmpty()
+                if (link != webLinkRead) { webLinkRead = link; webUrl = link }
+            }
             else loadError = err ?: jsonError(r) ?: ai.workis.jowi.data.statusMessage(-1, lang)
         }
     }
@@ -505,6 +514,13 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null) {
                             Icon(Icons.Filled.Delete, contentDescription = null, tint = if (vm.busy) colors.faint else colors.danger, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.web_clear), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = if (vm.busy) colors.faint else colors.danger)
+                        }
+                        Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+                    }
+                    // bound to one site (ledger 169): page, photos and data sheet came from it alone
+                    w?.site?.takeIf { it.isNotEmpty() }?.let { site ->
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            WorkisChip(ChipSpec(WorkisIcons.Lock, stringResource(R.string.web_site_only) + " · " + site, colors.muted))
                         }
                         Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
                     }

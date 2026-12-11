@@ -442,9 +442,34 @@ class CatalogViewModel : ViewModel() {
         }
     }
 
+    /**
+     * "Yalnızca bu siteden" per upload (ledger 169), kept here because the row is rebuilt on every
+     * poll: what the field holds, and which rows have READ the server's `site`. The field's value
+     * goes as `site` (trimmed, "" included — it takes the site off) only once that read answered;
+     * before it, and from a stalled run's "Sürdür", the key is left out so the upload's site stands.
+     * The app never parses the address; a 400 sentence lands on the note line.
+     */
+    val webSites = mutableStateMapOf<String, String>()
+    private val webSiteRead = mutableSetOf<String>()
+    private val webSiteAsking = mutableSetOf<String>()
+
     fun webFetch(ingestionId: String, resume: Boolean) = act {
-        val (r, err) = partnerCall(lang) { Graph.api.catalogIngestionWebStart(ingestionId, jsonBody("resume" to (if (resume) true else null)), seller) }
+        val site = if (!resume && ingestionId in webSiteRead) webSites[ingestionId].orEmpty().trim() else null
+        val (r, err) = partnerCall(lang) { Graph.api.catalogIngestionWebStart(ingestionId, jsonBody("resume" to (if (resume) true else null), "site" to site), seller) }
         (r != null && r.success != false) to (r?.error ?: err)
+    }
+
+    /** The field starts with the upload's `site` from `GET ingestions/{id}/web/` — read once per row (ledger 169). */
+    fun readWebSite(ingestionId: String) {
+        if (ingestionId in webSiteRead || !webSiteAsking.add(ingestionId)) return
+        viewModelScope.launch {
+            val (r, _) = partnerCall(lang) { Graph.api.catalogIngestionWeb(ingestionId, seller) }
+            webSiteAsking.remove(ingestionId)
+            if (r == null || r.success == false) return@launch   // unread: a later appearance may ask again
+            webSiteRead.add(ingestionId)
+            val s = r.site.orEmpty()
+            if (webSites[ingestionId].isNullOrEmpty() && s.isNotEmpty()) webSites[ingestionId] = s
+        }
     }
 
     /**
@@ -1731,8 +1756,33 @@ private fun IngestionRow(ing: CatalogIngestion, parent: CatalogIngestion?, vm: C
                     Text(stringResource(R.string.web_fetch_resume), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.clickable { ing.id?.let { vm.webFetch(it, resume = true) } })
                 }
             }
-        } else if (state == "review") {
-            Text(stringResource(R.string.web_fetch_start), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.clickable { ing.id?.let { vm.webFetch(it, resume = false) } })
+        }
+        // the bulk search and its one site (ledger 169): field + button on a document in review whose run is
+        // neither running nor stalled — also after a finished run, so the search can run again inside a site.
+        // A stalled run keeps its own "Sürdür" above, which leaves `site` out
+        val ingId = ing.id
+        if (state == "review" && ingId != null && wf?.status != "running" && wf?.status != "stalled") {
+            LaunchedEffect(ingId) { vm.readWebSite(ingId) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val siteText = vm.webSites[ingId].orEmpty()
+                androidx.compose.foundation.text.BasicTextField(
+                    value = siteText, onValueChange = { vm.webSites[ingId] = it }, singleLine = true,
+                    textStyle = TextStyle(fontFamily = WorkisSans, fontSize = 12.sp, color = colors.ink).readingStep(),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(colors.blue),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = KeyboardType.Uri, autoCorrectEnabled = false,
+                        capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.None, imeAction = ImeAction.Done,
+                    ),
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { inner ->
+                        Box {
+                            if (siteText.isEmpty()) Text(stringResource(R.string.web_site_field), fontSize = 12.sp, color = colors.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            inner()
+                        }
+                    },
+                )
+                Text(stringResource(R.string.web_fetch_start), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.clickable { vm.webFetch(ingId, resume = false) })
+            }
         }
         // the page map as a horizontal strip — each chip opens the source page
         val map = ing.pageMap.orEmpty()

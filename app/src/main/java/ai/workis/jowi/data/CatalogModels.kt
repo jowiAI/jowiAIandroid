@@ -176,6 +176,10 @@ data class CatalogWeb(
     val codesMatched: List<String>? = null,
     val table: List<List<String>>? = null,
     val datasheet: CatalogDatasheet? = null,
+    // ledger 169: `site` = the one site page, photos and data sheet came from; `link` = the
+    // PAGE link a person wrote (the link field starts with it). "" or absent when none.
+    val site: String? = null,
+    val link: String? = null,
 )
 
 object CatalogWebSerializer : KSerializer<CatalogWeb> {
@@ -208,6 +212,8 @@ object CatalogWebSerializer : KSerializer<CatalogWeb> {
             codesMatched = (o["codesMatched"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content },
             table = (o["table"] as? JsonArray)?.mapNotNull { row -> (row as? JsonArray)?.map { (it as? JsonPrimitive)?.content ?: it.toString() } },
             datasheet = datasheet(o["datasheet"]),
+            site = str("site"),
+            link = str("link"),
         )
     }
 
@@ -544,7 +550,8 @@ fun jsonError(o: JsonObject?): String? =
 data class CatalogWebProgressState(val status: String? = null, val total: Int? = null, val done: Int? = null, val found: Int? = null, val at: String? = null)
 
 @Serializable
-data class CatalogWebProgress(val success: Boolean? = null, val error: String? = null, val progress: CatalogWebProgressState? = null)
+data class CatalogWebProgress(val success: Boolean? = null, val error: String? = null, val progress: CatalogWebProgressState? = null,
+    val site: String? = null) // ledger 169: the upload's one site, "" when the search is open
 
 @Serializable
 data class CatalogTeachResult(val success: Boolean? = null, val error: String? = null, val count: Int? = null)

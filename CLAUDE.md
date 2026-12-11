@@ -200,6 +200,11 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   a danger row that asks first; `DELETE families/{id}/web/` → `cleared.message` (404: `error`) printed as sent in the note, then the
   family is read again. Group not found (ledger 156, `CatalogScreen.kt` review row): `workisGroup.found == false` → beige triangle +
   `group_not_found`, its own tap opens the group card; the fallback's `name` is never printed; found → "Workis grubu: name".
+- Web'den getir, one site (ledger 169): the preview's link field starts with `web.link` and follows it only when the read value CHANGES
+  (`webLinkRead`); `web.site` filled → a muted lock chip `web_site_only · site`. Upload row (`CatalogScreen.kt`): in `review` with a run
+  neither `running` nor `stalled`, a one-line site field beside "web'den görsel getir", filled once from `GET ingestions/{id}/web/` › `site`
+  (`webSites` / `readWebSite`, per id in the view model); the POST sends `site` = field trimmed ("" clears it) ONLY after that read
+  answered, else the key is left out; "Sürdür" stays `{resume: true}`. The app never parses the address; a 400's `error` is the note.
 - Unit label (ledger 167): `unitLabel` beside `unit` on the `ask/` answer, a need's `components[]` and history rows — the need card's
   row and the match title print `unitLabel ?: unit`; only `unit` ever goes back (createList, picks, list rows).
 - Jowi asks first (ledger 157): `POST ask/` may answer `kind: "ask"` — `askOptions` then `showAll` (muted) are drawn as the turn's

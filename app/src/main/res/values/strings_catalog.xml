@@ -1812,6 +1812,8 @@
     <string name="web_fetch_start">Fetch the maker\'s pages</string>
     <string name="web_fetch_title">Found on the web</string>
     <string name="web_resolve">Find the page</string>
+    <string name="web_site_field">only from this site (optional): firma.com.tr</string>
+    <string name="web_site_only">only from this site</string>
     <string name="web_title">Maker\'s web page</string>
     <string name="web_url_field">Page URL</string>
     <string name="withdraw_confirm">The offers are unpublished and the family returns to review. Continue?</string>
