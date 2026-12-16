@@ -381,7 +381,10 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
                                 Column(Modifier.weight(1f)) {
                                     Text(stringResource(R.string.catalog_helper_toggle), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink)
                                     Text(
-                                        if (granted) stringResource(R.string.catalog_helper_on) + (h.grantedAt?.let(WorkisClock::day)?.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: "")
+                                        // ledger 173: open with no day = nobody touched the switch — "açık — başlangıçta böyle gelir", no date
+                                        if (granted) h.grantedAt?.let(WorkisClock::day)?.takeIf { it.isNotEmpty() }
+                                            ?.let { stringResource(R.string.catalog_helper_on) + " · $it" }
+                                            ?: stringResource(R.string.catalog_helper_default)
                                         else stringResource(R.string.catalog_helper_off),
                                         fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp,
                                         color = if (granted) SuccessGreen else colors.faint,

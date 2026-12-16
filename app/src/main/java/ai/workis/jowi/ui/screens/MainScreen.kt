@@ -127,6 +127,16 @@ fun MainScreen() {
         else if (seat !is PartnerSeatState.Unknown) PushService.openScope.value = null
     }
 
+    // Jowi's order card (ledger 172) opens Siparişler or an order on the Pazar tab; MarketRoot
+    // opens the page and clears the value. Jowi draws those doors only while Pazar is a firm's.
+    val ordersReachable = partnerTab == MainTab.Market && seat is PartnerSeatState.Seat
+    val bookOpen by ai.workis.jowi.ui.screens.partner.OrderBookDoor.open.collectAsState()
+    LaunchedEffect(bookOpen, ordersReachable) {
+        if (bookOpen == null) return@LaunchedEffect
+        if (ordersReachable) { selected = MainTab.Market.name; userPicked = true }
+        else ai.workis.jowi.ui.screens.partner.OrderBookDoor.open.value = null
+    }
+
     // §10.2 — the paper opens once per launch when pending; Hesap keeps the reminder row
     val pending by Graph.auth.agreementPending.collectAsState()
     var showReaccept by rememberSaveable { mutableStateOf(false) }
@@ -205,7 +215,7 @@ fun MainScreen() {
                 MainTab.Account -> AccountScreen(onReaccept = { showReaccept = true }, onDeparture = { showDeparture = true })
                 // ledger 119: the buying seat's Jowi reads a photo — the server's word when it sends
                 // one (`workis.canAskPhoto`), else: not a console seat and not an expert
-                MainTab.Jowi -> JowiScreen(photo = side?.canAskPhoto ?: (!isCoordinator && !isExpert))
+                MainTab.Jowi -> JowiScreen(photo = side?.canAskPhoto ?: (!isCoordinator && !isExpert), ordersPage = ordersReachable)
             }
         }
     }

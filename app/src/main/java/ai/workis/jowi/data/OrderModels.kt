@@ -234,9 +234,18 @@ data class OrderQuoting(
     val badge: Int? = null,
 )
 
-/** `GET orders/` → `{orders[], quoting[]}`; `quoting` is absent on an older server, [] for a seat without a buyer side. */
+/**
+ * `GET orders/` → `{orders[], quoting[]}`; `quoting` is absent on an older server, [] for a seat without a buyer side.
+ * Ledger 172: the cards are every ACTIVE order and the newest 40 finished ones; `nActive` / `nDone` count them
+ * ALL (null on an older server — the cards are counted then).
+ */
 @Serializable
-data class PartnerOrders(val orders: List<PartnerOrder>? = null, val quoting: List<OrderQuoting>? = null)
+data class PartnerOrders(
+    val orders: List<PartnerOrder>? = null,
+    val quoting: List<OrderQuoting>? = null,
+    @Serializable(with = FlexInt::class) val nActive: Int? = null,
+    @Serializable(with = FlexInt::class) val nDone: Int? = null,
+)
 
 // ---------- the stage (`GET orders/{id}/stage/`, Django `order_seat.stage_for` + `serialize_job`, 2026-10-02)
 

@@ -21,12 +21,21 @@ class WorkspacesStore(private val api: WorkisApi) {
     private val _securedPaymentOff = MutableStateFlow<Boolean?>(null)
     val securedPaymentOff: StateFlow<Boolean?> = _securedPaymentOff
 
+    /**
+     * Ledger 172: `workis.canTrade` — false = a view seat, which is not offered "Tekrar al" (the
+     * server refuses it anyway). Unknown (not read yet, or the key absent) reads as true. Held in
+     * memory only and reset on sign-out, so one account's word never reaches the next.
+     */
+    private val _canTrade = MutableStateFlow(true)
+    val canTrade: StateFlow<Boolean> = _canTrade
+
     suspend fun refresh() {
         runCatching { api.workspaces() }.getOrNull()?.let {
             _value.value = it
             it.workis?.securedPaymentOff?.let { off -> _securedPaymentOff.value = off }
+            _canTrade.value = it.workis?.canTrade ?: true
         }
     }
 
-    fun clear() { _value.value = null; _securedPaymentOff.value = null }
+    fun clear() { _value.value = null; _securedPaymentOff.value = null; _canTrade.value = true }
 }

@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,6 +39,8 @@ import ai.workis.jowi.ui.theme.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,6 +64,7 @@ import ai.workis.jowi.data.CarrierOptions
 import ai.workis.jowi.data.DispatchBody
 import ai.workis.jowi.data.OrderReadyBody
 import ai.workis.jowi.data.OrderQuoting
+import ai.workis.jowi.data.OrderBookAsk
 import ai.workis.jowi.data.PartnerOrder
 import ai.workis.jowi.data.ReviewBody
 import ai.workis.jowi.data.ServiceLevelBody
@@ -110,15 +114,74 @@ class OrdersViewModel : ViewModel() {
         private set
     /** 0 Aktif · 1 Tamamlananlar — kept here so it survives a visit to the stage. */
     var segment by mutableStateOf(0)
+        private set
     private val lang get() = Graph.language.value
 
     val unreadTotal get() = orders.orEmpty().sumOf { it.unread ?: 0 }
 
+    /**
+     * Ledger 172: every order of the firm (`nActive` / `nDone`) — the cards stop at the newest 40
+     * finished ones. Null on an older server: the cards are counted.
+     */
+    var nActive by mutableStateOf<Int?>(null)
+        private set
+    var nDone by mutableStateOf<Int?>(null)
+        private set
+    /** The Panel's Siparişler count: the server's two counts together, else the cards. */
+    val orderCount: Int? get() = nActive?.let { a -> nDone?.let { d -> a + d } } ?: orders?.size
+
+    /** Tamamlananlar as rows (`orders/search/?tab=done`), and what a search found (no tab). */
+    val doneBook = OrderBookPager("done", viewModelScope)
+    val found = OrderBookPager(null, viewModelScope)
+    /** The search that stands — empty = the segments; anything in it = the found rows only. */
+    var ask by mutableStateOf(OrderBookAsk())
+        private set
+    /** The words in the field — sent only on submit, not per letter. */
+    var typed by mutableStateOf("")
+    /** Where the page stood when an order was opened from it — coming back keeps the place. */
+    var scrollAt = 0
+
+    fun selectSegment(i: Int) {
+        segment = i
+        if (i == 1 && !doneBook.loaded) doneBook.load(OrderBookAsk())
+    }
+
+    private fun standAsk(a: OrderBookAsk) {
+        ask = a
+        if (!a.isEmpty) found.load(a)
+    }
+
+    fun submitSearch() = standAsk(ask.copy(q = typed.trim()))
+
+    /** The field's own ✕ (or an emptied field) clears the words at once; letters alone send nothing. */
+    fun type(v: String) {
+        typed = v
+        if (v.isEmpty() && ask.q.isNotEmpty()) standAsk(ask.copy(q = ""))
+    }
+
+    /** Words typed and not yet sent go along with the filter. */
+    fun applyFilters(a: OrderBookAsk) = standAsk(a.copy(q = typed.trim()))
+
+    fun clearFilters() = standAsk(OrderBookAsk(q = ask.q))
+
+    /** The firms and the sides come with any search answer; with no search yet, ask once. */
+    fun readFilterChoices() { if (found.firms.isEmpty() && !found.loading) found.load(ask) }
+
+    /** Opened from the Panel: no search left standing from an earlier visit. */
+    fun fresh() { typed = ""; ask = OrderBookAsk(); scrollAt = 0 }
+
+    /** Opened from Jowi's "Siparişlerde göster": the query's five fields fill the search and the filters. */
+    fun openSearch(a: OrderBookAsk) { typed = a.q; scrollAt = 0; standAsk(a) }
+
     fun load() {
         viewModelScope.launch {
             val (r, err) = partnerCall(lang) { Graph.api.orders() }
-            if (r != null) { orders = r.orders.orEmpty(); quoting = r.quoting.orEmpty(); loadError = null } else if (orders == null) loadError = err
+            if (r != null) {
+                orders = r.orders.orEmpty(); quoting = r.quoting.orEmpty(); nActive = r.nActive; nDone = r.nDone; loadError = null
+            } else if (orders == null) loadError = err
         }
+        if (segment == 1) doneBook.load(OrderBookAsk())
+        if (!ask.isEmpty) found.load(ask)
     }
 
     /**
@@ -259,8 +322,15 @@ fun OrdersScreen(
     onList: (String) -> Unit = {},
     /** The card's "Cari" row: the order's `cariFirm` key as it came (ledger 112). */
     onCari: (String) -> Unit = {},
+    /** A row of Tamamlananlar or of a search opens its order's stage (ledger 172). */
+    onOrder: (String) -> Unit = {},
 ) {
     val colors = WorkisTheme.colors
+    val canTrade by Graph.workspaces.canTrade.collectAsState()
+    var buyAgain by remember { mutableStateOf<BuyAgainTarget?>(null) }
+    var showFilters by remember { mutableStateOf(false) }
+    val scroll = rememberScrollState(vm.scrollAt)
+    DisposableEffect(Unit) { onDispose { vm.scrollAt = scroll.value } }
     var reviewFor by remember { mutableStateOf<PartnerOrder?>(null) }
     var confirmFund by remember { mutableStateOf<PartnerOrder?>(null) }
     // ledger 71: the PSP's card page the fund door answered — closing it re-reads
@@ -274,12 +344,21 @@ fun OrdersScreen(
         if (vm.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
     }) {
         val orders = vm.orders
-        when {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+          // ledger 172: the search on top — sent on submit; the filters stay reachable beside it
+          OrderSearchRow(vm, onFilters = { vm.readFilterChoices(); showFilters = true })
+          if (!vm.ask.isEmpty) {
+            // a search or a filter stands: the segments and the quote strip leave
+            ChangesWatch("orders") { vm.load() }
+            NoteBand(vm.note)
+            FoundRows(vm, canTrade, onOrder) { buyAgain = it }
+            Spacer(Modifier.height(30.dp))
+          } else when {
             orders == null && vm.loadError != null -> Text(vm.loadError.orEmpty(), fontSize = 13.sp, color = colors.danger)
             orders == null -> Box(Modifier.fillMaxWidth().padding(top = 30.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Kiremit500)
             }
-            else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            else -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 // the other party moved an order (`changes/`, 2026-10-03), or a quote arrived on
                 // a list in the quote stage (the strip) — one watcher, one re-read
                 ChangesWatch("orders", "quotes") { vm.load() }
@@ -288,15 +367,16 @@ fun OrdersScreen(
                 if (orders.isEmpty()) Text(stringResource(R.string.orders_empty), fontSize = 14.sp, color = colors.muted, modifier = Modifier.padding(4.dp))
                 else {
                     // Aktif / Tamamlananlar — the split is the server's `done` (an older
-                    // server sends none: every order then reads as active)
+                    // server sends none: every order then reads as active); the counts are
+                    // `nActive` / `nDone` (ledger 172 — the cards stop at the newest 40 finished)
                     val doneCount = orders.count { it.done == true }
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                         listOf(
-                            stringResource(R.string.order_seg_active) + " (${orders.size - doneCount})",
-                            stringResource(R.string.order_seg_done) + " ($doneCount)",
+                            stringResource(R.string.order_seg_active) + " (${vm.nActive ?: (orders.size - doneCount)})",
+                            stringResource(R.string.order_seg_done) + " (${vm.nDone ?: doneCount})",
                         ).forEachIndexed { i, label ->
                             SegmentedButton(
-                                selected = vm.segment == i, onClick = { vm.segment = i },
+                                selected = vm.segment == i, onClick = { vm.selectSegment(i) },
                                 shape = SegmentedButtonDefaults.itemShape(index = i, count = 2),
                                 colors = SegmentedButtonDefaults.colors(
                                     activeContainerColor = colors.surface, activeContentColor = colors.ink,
@@ -306,13 +386,13 @@ fun OrdersScreen(
                         }
                     }
                 }
-                // the parts of one quote split by currency stand together (`split.orderIds`)
-                val shown = splitsTogether(orders.filter { (it.done == true) == (vm.segment == 1) })
-                if (orders.isNotEmpty() && shown.isEmpty()) {
-                    Text(
-                        stringResource(if (vm.segment == 1) R.string.order_done_empty else R.string.order_active_empty),
-                        fontSize = 14.sp, color = colors.muted, modifier = Modifier.padding(4.dp),
-                    )
+                // the parts of one quote split by currency stand together (`split.orderIds`);
+                // Tamamlananlar is a list of rows (ledger 172), "Aktif" keeps its cards
+                val shown = if (vm.segment == 1) emptyList() else splitsTogether(orders.filter { it.done != true })
+                if (orders.isNotEmpty() && vm.segment == 1) {
+                    OrderBookList(vm.doneBook, stringResource(R.string.order_done_empty), canTrade, onOrder) { buyAgain = it }
+                } else if (orders.isNotEmpty() && shown.isEmpty()) {
+                    Text(stringResource(R.string.order_active_empty), fontSize = 14.sp, color = colors.muted, modifier = Modifier.padding(4.dp))
                 }
                 shown.forEach { o ->
                     // "Bölüm 1/2 · EUR" over each part of a split quote
@@ -332,8 +412,11 @@ fun OrdersScreen(
                 }
                 Spacer(Modifier.height(30.dp))
             }
+          }
         }
     }
+    if (showFilters) OrderFilterSheet(vm.found, vm.ask, onApply = { vm.applyFilters(it) }) { showFilters = false }
+    buyAgain?.let { t -> BuyAgainSheet(t, onOpenList = onList) { buyAgain = null } }
     confirmFund?.let { o ->
         ConfirmDialog(stringResource(R.string.order_fund), fundQuestion(o), destructive = false, onDismiss = { confirmFund = null }) {
             o.id?.let { vm.fund(it, onPayPage = { u -> payPage = u }) }
@@ -344,6 +427,68 @@ fun OrdersScreen(
     cargoFor?.let { o -> CargoLevelSheet(o, vm) { cargoFor = null } }
     pdfDoor?.let { (title, url, file) -> PdfViewerDialog(title, url = url, fileName = file) { pdfDoor = null } }
     payPage?.let { u -> PaymentWebView(u) { payPage = null; vm.load() } }
+}
+
+/** The search field (sent on submit) and the filter button beside it — both stay while a search stands. */
+@Composable
+private fun OrderSearchRow(vm: OrdersViewModel, onFilters: () -> Unit) {
+    val colors = WorkisTheme.colors
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.OutlinedTextField(
+            value = vm.typed, onValueChange = { vm.type(it) }, singleLine = true,
+            placeholder = { Text(stringResource(R.string.ob_search_prompt), color = colors.faint, fontSize = 14.sp, maxLines = 1) },
+            leadingIcon = { Icon(WorkisIcons.Search, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp)) },
+            trailingIcon = {
+                if (vm.found.loading && !vm.ask.isEmpty) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.faint)
+                else if (vm.typed.isNotEmpty()) Icon(
+                    Icons.Filled.Close, contentDescription = stringResource(R.string.ob_clear), tint = colors.faint,
+                    modifier = Modifier.size(18.dp).clickable { vm.type("") },
+                )
+            },
+            shape = RoundedCornerShape(30.dp),
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border,
+                focusedTextColor = colors.ink, unfocusedTextColor = colors.ink, cursorColor = Kiremit500,
+            ),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { vm.submitSearch(); focus.clearFocus() }),
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(6.dp))
+        val on = vm.ask.hasFilters
+        androidx.compose.material3.IconButton(onClick = onFilters) {
+            Box {
+                Icon(WorkisIcons.Filter, contentDescription = stringResource(R.string.ob_filters), tint = if (on) colors.accentText else colors.muted, modifier = Modifier.size(24.dp))
+                // a filter in force: a dot beside the icon, and the "clear filter" line under the count
+                if (on) Box(Modifier.align(Alignment.TopEnd).size(7.dp).background(Kiremit500, CircleShape))
+            }
+        }
+    }
+}
+
+/** What a search found: one line with the count (by `mode`), the rows, "clear filter" while one stands. */
+@Composable
+private fun FoundRows(vm: OrdersViewModel, canTrade: Boolean, onOrder: (String) -> Unit, onBuyAgain: (BuyAgainTarget) -> Unit) {
+    val colors = WorkisTheme.colors
+    val book = vm.found
+    val clear = @Composable {
+        Text(
+            stringResource(R.string.clear_filter), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText,
+            modifier = Modifier.clickable { vm.clearFilters() }.padding(horizontal = 4.dp, vertical = 4.dp),
+        )
+    }
+    if (book.loaded && book.error == null && book.rows.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                WorkisMoney.count(book.total) + " " + stringResource(if (book.mode == "items") R.string.ob_found_items else R.string.ob_found_orders),
+                fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            if (vm.ask.hasFilters) clear()
+        }
+    }
+    OrderBookList(book, stringResource(R.string.ob_nothing), canTrade, onOrder, onBuyAgain)
+    if (vm.ask.hasFilters && book.loaded && book.rows.isEmpty()) clear()
 }
 
 /**

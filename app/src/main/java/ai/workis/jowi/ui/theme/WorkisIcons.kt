@@ -711,4 +711,38 @@ object WorkisIcons {
             moveTo(7f, 8f); arcToRelative(1.2f, 1.2f, 0f, true, false, 2.4f, 0f); arcToRelative(1.2f, 1.2f, 0f, true, false, -2.4f, 0f)
         }
     }
+
+    /** SF "line.3.horizontal.decrease.circle" — the order search's filters (ledger 172). */
+    val Filter: ImageVector = stroked("Filter") {
+        path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(3.5f, 12f); arcToRelative(8.5f, 8.5f, 0f, true, false, 17f, 0f); arcToRelative(8.5f, 8.5f, 0f, true, false, -17f, 0f)
+            moveTo(8f, 9f); lineTo(16f, 9f); moveTo(9.5f, 12f); lineTo(14.5f, 12f); moveTo(11f, 15f); lineTo(13f, 15f)
+        }
+    }
+
+    /** SF "checkmark.circle" — an order completed. */
+    val CheckCircle: ImageVector = stroked("CheckCircle") {
+        path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(3.5f, 12f); arcToRelative(8.5f, 8.5f, 0f, true, false, 17f, 0f); arcToRelative(8.5f, 8.5f, 0f, true, false, -17f, 0f)
+            moveTo(8f, 12.5f); lineTo(10.8f, 15.2f); lineTo(16f, 9.5f)
+        }
+    }
+
+    /** SF "minus.circle" — "idare eder". */
+    val MinusCircle: ImageVector = stroked("MinusCircle") {
+        path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(3.5f, 12f); arcToRelative(8.5f, 8.5f, 0f, true, false, 17f, 0f); arcToRelative(8.5f, 8.5f, 0f, true, false, -17f, 0f)
+            moveTo(8f, 12f); lineTo(16f, 12f)
+        }
+    }
+
+    /** SF "hand.thumbsup" — ThumbsDown upside down. */
+    val ThumbsUp: ImageVector = stroked("ThumbsUp") {
+        path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(7f, 20f); lineTo(16.5f, 20f); lineTo(16.5f, 10f); lineTo(12.5f, 3.5f)
+            quadTo(10f, 4f, 10.5f, 7f); lineTo(11f, 10f); lineTo(5.5f, 10f)
+            quadTo(3.5f, 10f, 4f, 12f); lineTo(5f, 18f); quadTo(5.3f, 20f, 7f, 20f); close()
+            moveTo(16.5f, 20f); lineTo(20f, 20f); lineTo(20f, 10f); lineTo(16.5f, 10f)
+        }
+    }
 }

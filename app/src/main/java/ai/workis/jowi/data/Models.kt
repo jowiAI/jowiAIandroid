@@ -578,6 +578,8 @@ data class AskResponse(
     val recall: String? = null,
     val components: List<AskNeedComponent>? = null,
     val questionsLeft: Int? = null,
+    /** Ledger 172: `kind: "orders"` — the earlier purchases Jowi found; a malformed block reads null. */
+    @Serializable(with = AskOrdersTolerant::class) val orders: AskOrders? = null,
 ) {
     /** A match's clarifying sentence; null when `question` is a need's object. */
     val question: String? get() = askQuestionText(questionRaw)
@@ -770,6 +772,8 @@ data class AskLine(
      *  once it was — its sentence, printed as it came (Türkiye time). `refreshedAt` is not drawn. */
     val canRematch: Boolean? = null,
     val refreshedWords: String? = null,
+    /** Ledger 172: `kind: "orders"` — the same card as the live answer's. */
+    @Serializable(with = AskOrdersTolerant::class) val orders: AskOrders? = null,
 ) {
     val question: String? get() = askQuestionText(questionRaw)
 

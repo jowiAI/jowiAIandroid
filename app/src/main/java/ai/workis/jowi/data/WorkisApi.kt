@@ -328,6 +328,29 @@ interface WorkisApi {
     @GET("workis/orders/")
     suspend fun orders(): PartnerOrders
 
+    /**
+     * Ledger 172: every order of the firm as rows, 30 a page. An empty field is passed as null and
+     * left out of the address; a search or a filter sends no `tab`. Days are "yyyy-MM-dd".
+     */
+    @GET("workis/orders/search/")
+    suspend fun ordersSearch(
+        @Query("q") q: String? = null,
+        @Query("firm") firm: String? = null,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null,
+        @Query("role") role: String? = null,
+        @Query("tab") tab: String? = null,
+        @Query("offset") offset: Int? = null,
+    ): OrderBookPage
+
+    /** "Tekrar al" — `line` null = the whole order. */
+    @GET("workis/orders/{id}/buy-again/")
+    suspend fun buyAgainOffer(@Path("id") id: String, @Query("line") line: String? = null): BuyAgainOffer
+
+    /** `{rows[{lineId, qty}], into | newTitle}` → the list the rows went to; refusal `{code, error}`. */
+    @POST("workis/orders/{id}/buy-again/")
+    suspend fun buyAgain(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): BuyAgainResult
+
     /** The buyer escrows the total — only while the card says `canFund`. */
     @POST("workis/orders/{id}/fund/")
     suspend fun orderFund(@Path("id") id: String): OrderFundResult

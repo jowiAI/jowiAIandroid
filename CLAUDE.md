@@ -224,6 +224,23 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `workisGroup.id`.
 - Unit label (ledger 167): `unitLabel` beside `unit` on the `ask/` answer, a need's `components[]` and history rows — the need card's
   row and the match title print `unitLabel ?: unit`; only `unit` ever goes back (createList, picks, list rows).
+- Earlier orders (ledger 172, `ui/screens/partner/OrderBook.kt` + `data/OrderBookModels.kt`): Siparişler's segment counts and the
+  Panel's Siparişler count are `nActive` / `nDone` (Panel = their sum; absent → the cards). "Aktif" keeps its cards, "Tamamlananlar" is
+  rows of `orders/search/?tab=done` (`OrderBookPager`, `nextOffset`, deduplicated by order id + item id, an answer to an older question
+  dropped, the same question re-reads as many rows as were open). The search field is sent on SUBMIT; a search or a filter sends NO `tab`
+  (Retrofit `@Query`, null = left out) and the segments and the quote strip leave while it stands; the filter button stays beside the
+  field. Days are the picked calendar day, "yyyy-MM-dd", UTC both ways through the DatePicker. A row is a LINE when `item` is present —
+  `mode` is the server's word; role word only when not the buyer; state / satisfaction icon + word; a carrier row draws no amount; money
+  as sent in `order.currency`, never summed or converted. "Tekrar al" (`BuyAgainSheet`) only on `role == "buyer"` rows (`?line=` on a
+  line) and on a finished order's stage for the buyer, never while `Graph.workspaces.canTrade` is false (in memory, true until read,
+  reset on sign-out). The sheet: ticks as sent, `onSale: false` said before ticking, the old price information only, `needsChoice` /
+  `mode: "ask"` = nothing chosen and the button waits, exactly one of `into` / `newTitle`, `qty` as a string, the server's `message` +
+  "Listeyi aç" after, never twice. Jowi `kind: "orders"` (live and history, `AskOrdersTolerant`): the answer cut at its first "\n- "
+  only when `rows` is not empty, ≤3 rows, "n kez" when `times > 1`, "Tekrar al" on `canBuyAgain`; a row and "Siparişlerde göster"
+  (`query` null → none) go through `OrderBookDoor` to the Pazar tab (MainScreen switches, MarketRoot opens and clears) and are drawn
+  ONLY while Pazar is a firm's — no dead door on a console / expert / seatless reader.
+- Catalogue open by default (ledger 173): `company/` › `catalogHelper.granted` with `grantedAt: null` reads `catalog_helper_default`
+  (no date); the console partner row's `catalogHelper.byDefault == true` prints `catalog_helper_by_default`, never `since`.
 - Jowi asks first (ledger 157): `POST ask/` may answer `kind: "ask"` — `askOptions` then `showAll` (muted) are drawn as the turn's
   `JowiOptions` (no stamp under it, even with no options); a tap sends `{q, use?, all: true}`. The `match` that follows carries `use`
   (`AskMatch.use`, kept across history re-reads) and the ticks leave with `item` + `use` + `all: true`. Without `use` nothing changes.

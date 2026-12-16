@@ -59,6 +59,8 @@ import ai.workis.jowi.data.AskLine
 import ai.workis.jowi.ui.screens.expert.NoteBand
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -286,6 +288,8 @@ data class JowiLine(
     /** The amount read with the item ("20", "çift") — goes back with "Listeye ekle" (ledger 127). */
     val sourceQty: String? = null,
     val sourceUnit: String? = null,
+    /** The earlier purchases Jowi found (`kind: "orders"`, ledger 172) — live answer and history row alike. */
+    val orders: ai.workis.jowi.data.AskOrders? = null,
 )
 
 /** The row's text for a photo sent without words — the server logs the same mark; it is never printed. */
@@ -313,6 +317,11 @@ class JowiViewModel : ViewModel() {
 
     /** A chat-born list opened from the thread — the native list detail as a cover. */
     var openList by mutableStateOf<String?>(null)
+
+    /** "Tekrar al" on an order card (ledger 172): the sheet over the thread; "Listeyi aç" → [openList]. */
+    var buyAgain by mutableStateOf<ai.workis.jowi.ui.screens.partner.BuyAgainTarget?>(null)
+    /** The reader has a Siparişler page (Pazar is a firm's): the card's order doors are drawn only then. */
+    var ordersPage by mutableStateOf(false)
 
     /** Bumped whenever something lands at the BOTTOM — older pages prepend and must not scroll. */
     var scrollTick by mutableStateOf(0)
@@ -463,6 +472,7 @@ class JowiViewModel : ViewModel() {
                 canRematch = match != null && l.canRematch == true,
                 imageKey = l.imageKey?.takeIf { isUser && it.isNotEmpty() },
                 act = l.act?.takeIf { isUser && it.isNotEmpty() },
+                orders = l.orders?.takeIf { !isUser },
             )
             // a reply under a photo question answers THAT photo; what the live answer carried
             // beyond its text is the row's when the server sends it, else this session's
@@ -1012,6 +1022,7 @@ class JowiViewModel : ViewModel() {
                     canSource = r.canSource == true,
                     sourceQty = r.qty, sourceUnit = r.unit,
                     suggestions = r.suggestions.orEmpty(),
+                    orders = r.orders,
                 )
                 r.photoKey?.takeIf { it.isNotEmpty() }?.let { k ->
                     if (photo != null) lines.indexOfFirst { it.id == userId }.takeIf { it >= 0 }?.let { u -> lines[u] = lines[u].copy(imageKey = k) }
@@ -1197,8 +1208,12 @@ class JowiViewModel : ViewModel() {
 
 @OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun JowiScreen(photo: Boolean = false, vm: JowiViewModel = viewModel()) {
+fun JowiScreen(photo: Boolean = false, ordersPage: Boolean = false, vm: JowiViewModel = viewModel()) {
     val colors = WorkisTheme.colors
+    SideEffect { vm.ordersPage = ordersPage }
+    vm.buyAgain?.let { t ->
+        ai.workis.jowi.ui.screens.partner.BuyAgainSheet(t, onOpenList = { vm.openList = it }) { vm.buyAgain = null }
+    }
     // the list's "Cari" row (ledger 112): the account with that firm over the list, back = the list
     var cariFirm by rememberSaveable { mutableStateOf<String?>(null) }
     cariFirm?.let { firm ->
@@ -1680,7 +1695,10 @@ private fun ReplyBubble(line: JowiLine, vm: JowiViewModel, onFocusAsk: () -> Uni
                     // the server writes **bold**, numbered steps, bullets and (on a
                     // long answer) a title line — the md_lite grammar (2026-09-27);
                     // never the asterisks (2026-09-17)
-                    AnswerText(line.text, color = colors.ink, fontSize = 15.sp, lineHeight = 22.sp)
+                    // an order answer repeats its rows as "- …" lines: the card draws those (ledger 172)
+                    val orders = line.orders?.takeIf { !it.rows.isNullOrEmpty() }
+                    AnswerText(if (orders != null) ai.workis.jowi.data.AskOrders.head(line.text) else line.text, color = colors.ink, fontSize = 15.sp, lineHeight = 22.sp)
+                    orders?.let { OrdersFound(it, vm) }
                     line.need?.let { NeedCard(it, line, vm) }
                     line.match?.takeIf { it.sellers.isNotEmpty() || it.products.isNotEmpty() }?.let { MatchCard(it, line, vm) }
                     // an identification answer's catalogue products (ledger 119): a tap ASKS for
@@ -1898,6 +1916,41 @@ private fun ClarifyCapsule(label: String, tint: androidx.compose.ui.graphics.Col
             Spacer(Modifier.width(5.dp))
         }
         Text(label, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 0.5.sp, color = tint)
+    }
+}
+
+/**
+ * The earlier purchases Jowi found (ledger 172), at most three: a row opens its order, "Tekrar al"
+ * under it (`canBuyAgain` — the server's word — and `canTrade`), and the whole finding on
+ * Siparişler with the query filled in (`query` null → no button). Without a Siparişler page (a
+ * console, an expert, a seatless account) the rows are read only — no door that leads nowhere.
+ */
+@Composable
+private fun OrdersFound(o: ai.workis.jowi.data.AskOrders, vm: JowiViewModel) {
+    val colors = WorkisTheme.colors
+    val canTrade by Graph.workspaces.canTrade.collectAsState()
+    val door = ai.workis.jowi.ui.screens.partner.OrderBookDoor.open
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        o.rows.orEmpty().take(3).forEach { r ->
+            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+            ai.workis.jowi.ui.screens.partner.OrderBookRowView(
+                r,
+                if (vm.ordersPage) Modifier.clickable { door.value = ai.workis.jowi.ui.screens.partner.OrderBookOpen.Stage(r.orderId) } else Modifier,
+            )
+            if (r.canBuyAgain == true && canTrade) {
+                ai.workis.jowi.ui.screens.partner.BuyAgainDoor {
+                    vm.buyAgain = ai.workis.jowi.ui.screens.partner.BuyAgainTarget(r.orderId, r.item?.id?.takeIf { it.isNotEmpty() })
+                }
+            }
+        }
+        val ask = o.ask
+        if (ask != null && vm.ordersPage) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+            ai.workis.jowi.ui.screens.partner.OrderDoorRow(
+                WorkisIcons.DocText,
+                stringResource(R.string.ob_show_in_orders) + " (" + ai.workis.jowi.data.WorkisMoney.count(o.total ?: o.rows.orEmpty().size) + ")",
+            ) { door.value = ai.workis.jowi.ui.screens.partner.OrderBookOpen.Search(ask) }
+        }
     }
 }
 

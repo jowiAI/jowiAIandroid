@@ -595,7 +595,12 @@ data class CatalogHelper(
 
 /** console/partners/ rows: the helper grant, when the seller opened its catalogue. */
 @Serializable
-data class PartnerCatalogHelper(val lead: String? = null, val since: String? = null)
+data class PartnerCatalogHelper(
+    val lead: String? = null,
+    val since: String? = null,
+    /** Ledger 173: open because nobody closed it — `since` is then the firm's own day, not a permission's, and is not printed. */
+    @Serializable(with = FlexBool::class) val byDefault: Boolean? = null,
+)
 
 /** The step after a technical answer (2026-09-15): the purchasable thing in the pool or a gap. */
 @Serializable

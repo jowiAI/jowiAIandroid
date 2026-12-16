@@ -32,6 +32,7 @@ import ai.workis.jowi.ui.theme.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,8 +126,12 @@ fun OrderStageScreen(
     onThread: (PartnerOrder) -> Unit,
     onContract: (PartnerOrder) -> Unit,
     onCari: (String) -> Unit = {},
+    /** "Listeyi aç" after "Tekrar al" (ledger 172). */
+    onOpenList: (String) -> Unit = {},
 ) {
     val vm: OrderStageViewModel = viewModel(key = "stage-$orderId")
+    val canTrade by ai.workis.jowi.Graph.workspaces.canTrade.collectAsState()
+    var buyAgain by remember { mutableStateOf<BuyAgainTarget?>(null) }
     val colors = WorkisTheme.colors
     var confirmFund by remember { mutableStateOf(false) }
     // ledger 71: the PSP's card page the fund door answered — closing it re-reads
@@ -218,6 +223,10 @@ fun OrderStageScreen(
                     o.cariFirm?.takeIf { it.isNotEmpty() }?.let { firm ->
                         OrderDoorRow(WorkisIcons.CreditCard, stringResource(R.string.cari_title)) { onCari(firm) }
                     }
+                    // a finished order can be bought again, as on the list (ledger 172)
+                    if (o.done == true && o.role == "buyer" && canTrade && !o.id.isNullOrEmpty()) {
+                        BuyAgainDoor { buyAgain = BuyAgainTarget(o.id) }
+                    }
                 }
                 Spacer(Modifier.height(30.dp))
             }
@@ -238,6 +247,7 @@ fun OrderStageScreen(
         ) { j.invoiceId?.let { doors.payInvoice(it, after) } }
     }
     payPage?.let { u -> PaymentWebView(u) { payPage = null; doors.load(); vm.load(orderId) } }
+    buyAgain?.let { t -> BuyAgainSheet(t, onOpenList = onOpenList) { buyAgain = null } }
     lineConfirm?.let { l ->
         // on open account nothing is released — the invoice simply runs
         ConfirmDialog(

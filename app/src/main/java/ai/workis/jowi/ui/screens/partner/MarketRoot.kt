@@ -117,6 +117,16 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         }?.let { dest = it }
         PushService.openScope.value = null
     }
+    // Jowi's order card (ledger 172): "Siparişlerde göster" opens Siparişler with the query filled
+    // in, a row opens its order — MainScreen has already switched to this tab
+    val bookOpen by OrderBookDoor.open.collectAsState()
+    LaunchedEffect(bookOpen) {
+        when (val o = bookOpen ?: return@LaunchedEffect) {
+            is OrderBookOpen.Search -> { ordersVm.openSearch(o.ask); dest = MarketDest.Orders }
+            is OrderBookOpen.Stage -> dest = MarketDest.Stage(o.orderId, MarketDest.Home)
+        }
+        OrderBookDoor.open.value = null
+    }
     BackHandler(enabled = dest != MarketDest.Home) {
         dest = when (val d = dest) {
             is MarketDest.ListDetail -> d.back
@@ -131,7 +141,11 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         }
     }
     when (val d = dest) {
-        MarketDest.Home -> MarketHome(listsVm, quotesVm, catalogVm, ordersVm, approvalsVm, badgesVm, cargoVm, deskVm, onAskJowi) { dest = it }
+        MarketDest.Home -> MarketHome(listsVm, quotesVm, catalogVm, ordersVm, approvalsVm, badgesVm, cargoVm, deskVm, onAskJowi) {
+            // Siparişler from the Panel starts without an earlier visit's search (ledger 172)
+            if (it == MarketDest.Orders) ordersVm.fresh()
+            dest = it
+        }
         is MarketDest.Ledger -> LedgerScreen(ledgerVm, d.firm, onBack = { dest = d.back })
         MarketDest.Calendar -> CalendarScreen(calendarVm, onBack = { dest = MarketDest.Home })
         MarketDest.Cargo -> CarrierScreen(cargoVm, onBack = { dest = MarketDest.Home }, onRuns = { dest = MarketDest.CargoRuns })
@@ -144,6 +158,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             onStage = { o -> o.id?.let { dest = MarketDest.Stage(it, MarketDest.Orders) } },
             onList = { dest = MarketDest.ListDetail(it, back = MarketDest.Orders) },
             onCari = { dest = MarketDest.Ledger(it, MarketDest.Orders) },
+            onOrder = { dest = MarketDest.Stage(it, MarketDest.Orders) },
         )
         is MarketDest.Stage -> OrderStageScreen(
             d.orderId,
@@ -153,6 +168,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             onThread = { o -> o.id?.let { dest = MarketDest.Thread(ThreadDoor.Order(it), d) } },
             onContract = { o -> o.id?.let { dest = MarketDest.Contract(it, d, o.role) } },
             onCari = { dest = MarketDest.Ledger(it, d) },
+            onOpenList = { dest = MarketDest.ListDetail(it, back = d) },
         )
         MarketDest.Approvals -> ApprovalsScreen(
             approvalsVm,
@@ -274,7 +290,8 @@ private fun MarketHome(
             val rows = mineRows(orders, ordersVm.quoting, quotesVm.invitations, c.isBuyer, c.isSeller)
             val footer = buildList {
                 add(DeskCount(nApprovals, stringResource(R.string.panel_approvals_word)))
-                add(DeskCount(orders?.size ?: 0, stringResource(R.string.orders_unit)))
+                // every order of the firm (ledger 172: nActive + nDone — the cards stop at 40 finished)
+                add(DeskCount(ordersVm.orderCount ?: 0, stringResource(R.string.orders_unit)))
                 if (c.isBuyer) add(DeskCount(lists?.size ?: 0, stringResource(R.string.lists_unit)))
                 if (c.isSeller) {
                     add(DeskCount(openInv ?: 0, stringResource(R.string.panel_quote_requests_word)))
@@ -305,7 +322,7 @@ private fun MarketHome(
                 if (nApprovals > 0) add(DeskDoor(stringResource(R.string.approvals_title), WorkisIcons.Checklist, nApprovals, null, MarketDest.Approvals))
                 if (c.isSeller) add(DeskDoor(stringResource(R.string.quotes_title), WorkisIcons.Sparkle, openInv, newLine(badgesVm.page("quotes")), MarketDest.Quotes))
                 if (c.isCarrier) add(DeskDoor(stringResource(R.string.cargo_title), WorkisIcons.Truck, cargoVm.board?.jobs?.size, newLine(badgesVm.page("kargo")), MarketDest.Cargo))
-                add(DeskDoor(stringResource(R.string.orders_screen_title), WorkisIcons.DocText, orders?.size, unread.takeIf { it > 0 }?.let { "$it $unreadWord" }, MarketDest.Orders))
+                add(DeskDoor(stringResource(R.string.orders_screen_title), WorkisIcons.DocText, ordersVm.orderCount, unread.takeIf { it > 0 }?.let { "$it $unreadWord" }, MarketDest.Orders))
                 if (c.isBuyer) add(DeskDoor(stringResource(R.string.panel_lists_door), WorkisIcons.Tray, lists?.size, newLine(badgesVm.page("lists")), MarketDest.Lists))
                 if (c.isSeller) add(DeskDoor(stringResource(R.string.catalog_title), WorkisIcons.ShippingBox, catalogVm.page?.counts?.proposed, null, MarketDest.Catalog))
                 // every partner seat: the money it owes / is owed, and its commitments by day

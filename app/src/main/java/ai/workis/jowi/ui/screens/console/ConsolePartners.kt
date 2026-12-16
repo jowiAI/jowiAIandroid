@@ -138,7 +138,11 @@ fun ConsolePartnersScreen(vm: ConsoleViewModel, initialSeat: String = "partner")
                             Icon(WorkisIcons.PersonKey, contentDescription = null, tint = colors.faint, modifier = Modifier.size(12.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                stringResource(R.string.catalog_helper_tag) + ": $lead" + (p.catalogHelper.since?.let(WorkisClock::day)?.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
+                                stringResource(R.string.catalog_helper_tag) + ": $lead" + (
+                                    // ledger 173: open by default → "varsayılan", never the firm's own day
+                                    if (p.catalogHelper.byDefault == true) " · " + stringResource(R.string.catalog_helper_by_default)
+                                    else p.catalogHelper.since?.let(WorkisClock::day)?.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""
+                                ),
                                 fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint, maxLines = 2,
                             )
                         }
