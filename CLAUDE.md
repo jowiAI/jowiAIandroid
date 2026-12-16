@@ -59,6 +59,10 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   offline) gives the intro, five cards and the 12-page story; `how` opens `StorySheet` (ui/screens/), the other four POST
   `apply/ask/ {card, lang, vk}`; a free question there carries `surface: "home"`; a story-page question `story: <id>`.
   `vk` = `Graph.visitorKey` (one UUID per install, never tied to an account). Content is the server's, never in strings.
+- Film button (ledger 170): `apply/ask/` › `film` is taken only when it starts with `https://youtu.be/` (`filmAddress`, StorySheet.kt) →
+  ONE `FilmWatchRow` (`film_watch`, `WorkisIcons.PlayCircle`, the story offer's look, under it when both stand) on the login's thread and
+  under a story-page answer; a plain ACTION_VIEW opens the address as sent (YouTube app or browser), never `openInApp()`. The app builds
+  and stores no address; the threads are in memory only. `stores` is not read.
 - Lists (ledger 63): the title renames in the bar only while `draft`/`quoting` (`POST lists/{id}/rename/ {title}`; 400/409 sentence =
   the screen note, title falls back). Seller labels are drawn AS THE SERVER SENDS them — a virtual seller already carries "/ NAME",
   never prepend anything for `verified == false`; `virtualInvites[].name` is raw, draw "/ " + name. A row with no `candidates` shows
@@ -205,6 +209,19 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   neither `running` nor `stalled`, a one-line site field beside "web'den görsel getir", filled once from `GET ingestions/{id}/web/` › `site`
   (`webSites` / `readWebSite`, per id in the view model); the POST sends `site` = field trimmed ("" clears it) ONLY after that read
   answered, else the key is left out; "Sürdür" stays `{resume: true}`. The app never parses the address; a 400's `error` is the note.
+- No product without a group (ledger 171): `approve/` goes through `approveCatalogFamily` (CatalogScreen.kt — `refusalFromBody`, the
+  body read once) → a 409 `code: "group"` prints `error` on the preview's note AND opens the group card with it as a beige line on top
+  (`notice`), Jowi's picks under it; a choice only saves (cell `category`), publishing again is the reader's press; another refusal is
+  only its sentence. The card's last section `group_leave` (accent text) + `group_leave_note` is drawn only for a WAITING family (`onLeave`,
+  preview when not live + Ürünler's card, never Gruplar): card closes, `cell/ {category: "none"}`, only then `approve/` (`FamilyGroupDoor.leave`,
+  busy-guarded; its 409 never reopens the card). `families/{id}/` has no `workisGroup`: the review row hands `FamilyGroupSeed {name, missing}`
+  through `MarketDest.Family` / `ConsoleDest.Family` (chosen on the row, else the found name; `found == false` → `missing`, the fallback's
+  name never handed over). The preview's group value: chosen here (green) → `group_choose` (beige) when missing → the row's name → "Jowi:
+  first". The card's search: the console's `groups` when read and not empty, else `group-suggestions/` › `groups[]`.
+  A seller's own seat (`FamilyGroupDoor.sellerSeat` = no `seller` param) never draws "Yeni grup" whatever the rights; its no-pick line is
+  `group_no_fit_seller`, its empty search `group_no_match_seller` (the console keeps `groups_no_*_product`, Gruplar its heading sentences).
+  Every sector's "Genel" is in the search (told apart by the sector line) and a tap ALWAYS posts its id — never "already chosen" by
+  `workisGroup.id`.
 - Unit label (ledger 167): `unitLabel` beside `unit` on the `ask/` answer, a need's `components[]` and history rows — the need card's
   row and the match title print `unitLabel ?: unit`; only `unit` ever goes back (createList, picks, list rows).
 - Jowi asks first (ledger 157): `POST ask/` may answer `kind: "ask"` — `askOptions` then `showAll` (muted) are drawn as the turn's

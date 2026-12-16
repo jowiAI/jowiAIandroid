@@ -662,9 +662,15 @@
     <string name="families_word">families</string>
     <string name="family_live">Live</string>
     <string name="family_proposed">Awaiting review</string>
+    <string name="film_watch">Watch the film · 90 s</string>
     <string name="filter_document">Document</string>
     <string name="fix_or_resend">Fix the address or send again</string>
     <string name="goods_total_ex_vat">Goods total (excl. VAT)</string>
+    <string name="group_choose">Choose a group</string>
+    <string name="group_leave">No group fits — publish like this</string>
+    <string name="group_leave_note">It goes live in Genel; Workis opens the group and moves it there.</string>
+    <string name="group_no_fit_seller">Jowi found no fitting group — search, or publish it like this.</string>
+    <string name="group_no_match_seller">No group matches — you can publish it like this.</string>
     <string name="group_not_found">No group found — choose a group</string>
     <string name="groups_add">Add a Workis group</string>
     <string name="groups_all_word">all</string>

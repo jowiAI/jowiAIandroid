@@ -662,9 +662,15 @@
     <string name="families_word">aile</string>
     <string name="family_live">Yayında</string>
     <string name="family_proposed">İnceleme bekliyor</string>
+    <string name="film_watch">Filmi izleyin · 90 sn</string>
     <string name="filter_document">Belge</string>
     <string name="fix_or_resend">Adresi düzelt ya da yeniden gönder</string>
     <string name="goods_total_ex_vat">Ürünler toplamı (KDV hariç)</string>
+    <string name="group_choose">Grup seçin</string>
+    <string name="group_leave">Uygun grup yok, böyle yayınla</string>
+    <string name="group_leave_note">Ürün Genel grubunda yayına girer; Workis uygun grubu açınca oraya taşınır.</string>
+    <string name="group_no_fit_seller">Jowi uygun grup bulamadı — arayın ya da ürünü böyle yayınlayın.</string>
+    <string name="group_no_match_seller">Eşleşen grup yok — ürünü böyle yayınlayabilirsiniz.</string>
     <string name="group_not_found">Grup bulunamadı — grup seçin</string>
     <string name="groups_add">Workis grubu ekle</string>
     <string name="groups_all_word">tümü</string>

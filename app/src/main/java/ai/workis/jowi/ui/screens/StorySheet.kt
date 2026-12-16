@@ -1,9 +1,13 @@
 package ai.workis.jowi.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,12 +48,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import ai.workis.jowi.Graph
 import ai.workis.jowi.R
 import ai.workis.jowi.data.ApiResult
@@ -77,7 +83,7 @@ import java.util.Locale
 // rises as a sheet; the pages are sequential steps of ONE task, so they page horizontally.
 // A question typed on a page goes to the public door with `story: <page id>`.
 
-private data class StoryTurn(val q: String, val a: String)
+private data class StoryTurn(val q: String, val a: String, val film: String? = null)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,7 +114,7 @@ fun StorySheet(story: PublicStory, startAt: String? = null, onClose: () -> Unit)
                 )
             }
             val a = (r as? ApiResult.Ok)?.value?.text?.takeIf { it.isNotBlank() } ?: fail
-            threads[page.id] = (threads[page.id] ?: emptyList()) + StoryTurn(q, a)
+            threads[page.id] = (threads[page.id] ?: emptyList()) + StoryTurn(q, a, filmAddress((r as? ApiResult.Ok)?.value?.film))
             asking.remove(page.id)
         }
     }
@@ -263,6 +269,7 @@ private fun StoryPage(
             ) {
                 Text(turn.q, fontFamily = WorkisSans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.accentText)
                 AnswerText(turn.a, color = colors.ink, fontSize = 15.sp, lineHeight = 21.sp)
+                turn.film?.let { Spacer(Modifier.height(4.dp)); FilmWatchRow(it) }
             }
         }
         if (asking) {
@@ -329,5 +336,42 @@ private fun StoryFrame(url: String) {
                 .clip(shape)
                 .border(1.dp, colors.border, shape),
         )
+    }
+}
+
+/**
+ * Ledger 170: `film` on a public `apply/ask/` answer is taken only when it starts with
+ * `https://youtu.be/` — the address as sent; the app never builds, changes or stores one.
+ */
+internal fun filmAddress(raw: String?): String? = raw?.takeIf { it.startsWith("https://youtu.be/") }
+
+/**
+ * "Filmi izleyin · 90 sn" under a public Jowi answer (ledger 170) — the story offer's look, under it
+ * when both stand. A plain ACTION_VIEW: the YouTube app when installed, else the browser.
+ */
+@Composable
+internal fun FilmWatchRow(url: String) {
+    val colors = WorkisTheme.colors
+    val context = LocalContext.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .background(colors.surface, CircleShape)
+            .border(1.dp, colors.border, CircleShape)
+            .clip(CircleShape)
+            .clickable { openFilm(context, url) }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Icon(WorkisIcons.PlayCircle, contentDescription = null, tint = colors.ink, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.film_watch), fontFamily = WorkisSans, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.ink)
+    }
+}
+
+private fun openFilm(context: Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        // no app on the device opens a web address — nothing to do
     }
 }

@@ -80,7 +80,7 @@ sealed interface ConsoleDest {
     /** Ürünler (Phase C, 2026-09-16): the seller picker, then a seller's catalogue with `?seller=`. */
     data object CatalogSellers : ConsoleDest
     data class Catalog(val seller: String, val name: String?) : ConsoleDest
-    data class Family(val seller: String, val name: String?, val id: String) : ConsoleDest
+    data class Family(val seller: String, val name: String?, val id: String, val group: ai.workis.jowi.ui.screens.partner.FamilyGroupSeed = ai.workis.jowi.ui.screens.partner.FamilyGroupSeed()) : ConsoleDest
     /** Gruplar (ledger 62): the Workis groups page, roles 3 | 4. */
     data object Groups : ConsoleDest
     /** Kargo (ledger 114): the network's control tower, page key `cargo`. */
@@ -169,9 +169,9 @@ fun ConsoleRoot(vm: ConsoleViewModel = viewModel()) {
         is ConsoleDest.Catalog -> {
             val catalogVm: ai.workis.jowi.ui.screens.partner.CatalogViewModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "console-catalog-${d.seller}")
             catalogVm.seller = d.seller
-            ai.workis.jowi.ui.screens.partner.CatalogScreen(catalogVm, onBack = { dest = ConsoleDest.CatalogSellers }, onOpenFamily = { dest = ConsoleDest.Family(d.seller, d.name, it) })
+            ai.workis.jowi.ui.screens.partner.CatalogScreen(catalogVm, onBack = { dest = ConsoleDest.CatalogSellers }, onOpenFamily = { id, group -> dest = ConsoleDest.Family(d.seller, d.name, id, group) })
         }
-        is ConsoleDest.Family -> ai.workis.jowi.ui.screens.partner.FamilyScreen(d.id, onBack = { dest = ConsoleDest.Catalog(d.seller, d.name) }, seller = d.seller)
+        is ConsoleDest.Family -> ai.workis.jowi.ui.screens.partner.FamilyScreen(d.id, onBack = { dest = ConsoleDest.Catalog(d.seller, d.name) }, seller = d.seller, group = d.group)
         ConsoleDest.Groups -> {
             val groupsVm: GroupsViewModel = viewModel()
             ConsoleSub(stringResource(R.string.groups_title), { dest = ConsoleDest.Home }, trailing = { GroupsTitleActions(groupsVm) }) {

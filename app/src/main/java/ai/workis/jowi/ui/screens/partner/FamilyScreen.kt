@@ -113,6 +113,13 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
 
 /**
+ * The review row's Workis group handed to the preview (ledger 171) — `GET families/{id}/` carries none.
+ * [name] = the group chosen on the row or the server's found group (never a fallback's); [missing] =
+ * `workisGroup.found == false` and nothing chosen. A place with no row passes the empty seed.
+ */
+data class FamilyGroupSeed(val name: String? = null, val missing: Boolean = false)
+
+/**
  * Family preview — one proposed / approved family: photo, editable name and
  * description (cell-exit → `cell/`), rows, specs, the maker's web page, the
  * gallery, what Jowi learned, teach; the ONE tinted action approves (or
@@ -187,6 +194,25 @@ class FamilyViewModel : ViewModel() {
 
     /** The group card (ledger 65) — the same door as Ürünler's rows, with this screen's own read of `?family=`. */
     val groupDoor = FamilyGroupDoor(viewModelScope) { seller }
+    var showGroupCard by mutableStateOf(false)
+    /** Ledger 171: why the card opened by itself (the 409 `group` sentence), its beige line. */
+    var groupNotice by mutableStateOf<String?>(null)
+        private set
+    /** No group found ("Grup seçin", never the fallback's name) — from the row, or a 409 `group`. */
+    var groupMissing by mutableStateOf(false)
+        private set
+    /** The review row's group name — the detail carries none. */
+    var rowGroupName by mutableStateOf<String?>(null)
+        private set
+
+    /** The row's value, every time the screen is entered (ledger 171). */
+    fun seedGroup(seed: FamilyGroupSeed) { rowGroupName = seed.name; groupMissing = seed.missing }
+
+    fun openGroupCard(notice: String? = null) {
+        groupNotice = notice
+        groupDoor.open(id)
+        showGroupCard = true
+    }
 
     /** A card's choice → the review cell (the answer re-renders the family); the band says what happened. */
     fun chooseGroup(choice: ai.workis.jowi.data.GroupCardChoice, movedText: String, onClosed: () -> Unit) =
@@ -203,7 +229,34 @@ class FamilyViewModel : ViewModel() {
         }
     }
 
-    fun approve() = simple({ Graph.api.catalogFamilyApprove(id, seller) }, leave = true)
+    /** Ledger 171: a 409 `code: "group"` prints its sentence AND opens the group card with it; a choice
+     *  only saves — publishing again is the reader's own press. Any other refusal is only its sentence. */
+    fun approve() {
+        if (busy || groupDoor.busy) return
+        busy = true; note = null
+        viewModelScope.launch {
+            val (ok, said, code) = approveCatalogFamily(id, seller, lang)
+            busy = false
+            if (ok) { done = true; return@launch }
+            note = said
+            if (code == "group") { groupMissing = true; openGroupCard(said) }
+        }
+    }
+
+    /** "Uygun grup yok, böyle yayınla" (ledger 171): the card is already closed; category `none`, then
+     *  approve/ at once — a success leaves like a publish, a refusal of either is the note. */
+    fun publishWithoutGroup() {
+        if (busy || groupDoor.busy) return
+        busy = true; note = null
+        groupDoor.leave(id, post = {
+            val (r, err) = partnerCall(lang) { Graph.api.catalogFamilyCell(id, jsonBody("field" to "category", "value" to "none"), seller) }
+            val fam = r?.let { decodeFamily(it) }
+            if (fam != null) { detail = fam; null } else (jsonError(r) ?: err ?: "")
+        }) { ok, msg ->
+            busy = false
+            if (ok) done = true else note = msg
+        }
+    }
     fun reject() = simple({ Graph.api.catalogFamilyReject(id, seller) }, leave = true)
     fun withdraw() = simple({ Graph.api.catalogFamilyWithdraw(id, seller) }, leave = true)
 
@@ -296,12 +349,13 @@ fun normalizedJpeg(bytes: ByteArray): ByteArray? {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null) {
+fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, group: FamilyGroupSeed = FamilyGroupSeed()) {
     val vm: FamilyViewModel = viewModel(key = "family-$familyId-${seller ?: ""}")
     val colors = WorkisTheme.colors
     val context = LocalContext.current
     val lang by Graph.language.collectAsState()
     LaunchedEffect(familyId, seller) { vm.load(familyId, seller) }
+    LaunchedEffect(familyId, group) { vm.seedGroup(group) }
     LaunchedEffect(vm.done) { if (vm.done) onBack() }
     var confirm by remember { mutableStateOf<String?>(null) } // approve | reject | withdraw | webClear
     var editVariant by remember { mutableStateOf<CatalogVariant?>(null) }
@@ -309,7 +363,6 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null) {
     var fullImage by remember { mutableStateOf<String?>(null) }
     var openMedia by remember { mutableStateOf<CatalogMedia?>(null) }
     var showAddVideo by remember { mutableStateOf(false) }
-    var showGroupCard by remember { mutableStateOf(false) }
     val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@rememberLauncherForActivityResult
@@ -403,20 +456,24 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null) {
                     FormRow(stringResource(R.string.description_field), vm.description, { vm.description = it }, { vm.commitDescription() }, vm.tick == "description", stacked = true, minLines = 1, maxLines = 6)
                     if (!isLive) {
                         // the web's group button: the one card — Jowi's three, a new group, the search (ledger 65).
-                        // The family carries no Workis group yet, so the row names the one chosen here, or Jowi's first.
+                        // The detail carries no Workis group, so the review row's comes along (ledger 171): the group
+                        // chosen here (green), else "Grup seçin" when none was found (beige), else the row's, else Jowi's first.
                         LaunchedEffect(familyId) { vm.groupDoor.loadOne(familyId) }
                         val chosenGroup = vm.groupDoor.chosen[familyId]
                         val firstPick = vm.groupDoor.picks?.get(familyId)?.firstOrNull()?.name?.takeIf { it.isNotEmpty() }
                         val jowiFirstHint = stringResource(R.string.groups_jowi_first)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().clickable { vm.groupDoor.open(familyId); showGroupCard = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth().clickable { vm.openGroupCard() }.padding(horizontal = 14.dp, vertical = 12.dp),
                         ) {
                             Icon(WorkisIcons.Grid, contentDescription = null, tint = colors.ink, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.groups_word), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.ink)
                             Spacer(Modifier.width(8.dp))
+                            val rowGroup = vm.rowGroupName?.takeIf { it.isNotEmpty() }
                             if (chosenGroup != null) Text(chosenGroup, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = SuccessGreen, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                            else if (vm.groupMissing) Text(stringResource(R.string.group_choose), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.beige, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                            else if (rowGroup != null) Text(rowGroup, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
                             else if (firstPick != null) Text(
                                 "Jowi: $firstPick", fontSize = 12.sp, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
                                 modifier = Modifier.weight(1f).semantics { contentDescription = "Jowi: $firstPick · $jowiFirstHint" },
@@ -620,7 +677,7 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null) {
         }
     }
     if (showAddRow) VariantSheet(vm, null) { showAddRow = false }
-    if (showGroupCard && d != null) {
+    if (vm.showGroupCard && d != null) {
         val moved = stringResource(R.string.groups_moved)
         GroupCardSheet(
             title = d.name.orEmpty(),
@@ -628,8 +685,12 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null) {
             canMakeNew = vm.groupDoor.canMakeNew, targets = vm.groupDoor.targets,
             suggestedName = d.category?.takeIf { it.isNotBlank() && it != "—" } ?: d.name.orEmpty(),
             homeSectorSlug = null, groups = vm.groupDoor.groups, busy = vm.groupDoor.busy,
-            onChoose = { choice -> vm.chooseGroup(choice, moved) { showGroupCard = false } },
-            onDismiss = { showGroupCard = false },
+            onChoose = { choice -> vm.chooseGroup(choice, moved) { vm.showGroupCard = false } },
+            onDismiss = { vm.showGroupCard = false },
+            notice = vm.groupNotice,
+            // a waiting family only (ledger 171)
+            onLeave = if (isLive) null else ({ vm.showGroupCard = false; vm.publishWithoutGroup() }),
+            sellerSeat = vm.groupDoor.sellerSeat,
         )
     }
     editVariant?.let { v -> VariantSheet(vm, v) { editVariant = null } }

@@ -55,7 +55,7 @@ sealed interface MarketDest {
     data object Quotes : MarketDest
     data class Compose(val invitationId: String) : MarketDest
     data object Catalog : MarketDest
-    data class Family(val id: String) : MarketDest
+    data class Family(val id: String, val group: FamilyGroupSeed = FamilyGroupSeed()) : MarketDest
     data object Orders : MarketDest
     /** One order's stage (`orders/{id}/stage/`) — opened from the card's title row. */
     data class Stage(val orderId: String, val back: MarketDest) : MarketDest
@@ -165,8 +165,8 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             onContract = { id, seat -> dest = MarketDest.Contract(id, MarketDest.Thread(d.door, d.back), seat) },
         )
         is MarketDest.Contract -> OrderContractScreen(d.orderId, d.seat, onBack = { dest = d.back })
-        MarketDest.Catalog -> CatalogScreen(catalogVm, onBack = { dest = MarketDest.Home }, onOpenFamily = { dest = MarketDest.Family(it) })
-        is MarketDest.Family -> FamilyScreen(d.id, onBack = { dest = MarketDest.Catalog; catalogVm.load() })
+        MarketDest.Catalog -> CatalogScreen(catalogVm, onBack = { dest = MarketDest.Home }, onOpenFamily = { id, group -> dest = MarketDest.Family(id, group) })
+        is MarketDest.Family -> FamilyScreen(d.id, onBack = { dest = MarketDest.Catalog; catalogVm.load() }, group = d.group)
         MarketDest.Lists -> ConsoleSub(stringResource(R.string.lists_title), { dest = MarketDest.Home }, trailing = { ListsMenu(listsVm) }) {
             ListsScreen(listsVm) { dest = MarketDest.ListDetail(it) }
         }

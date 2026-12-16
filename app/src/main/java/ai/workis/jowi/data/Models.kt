@@ -191,6 +191,9 @@ data class ApplyAskResponse(
     val options: List<AskOption>? = null,
     /** True on a free "how does it work" question: draw the story offer under the answer. */
     val offerStory: Boolean = false,
+    /** Ledger 170: the 90-second film's address on a free question that asks for a video, else "".
+     *  Only a `https://youtu.be/` value is drawn (`filmAddress`). `stores` (always `{}` here) is not read. */
+    val film: String? = null,
 )
 
 @Serializable

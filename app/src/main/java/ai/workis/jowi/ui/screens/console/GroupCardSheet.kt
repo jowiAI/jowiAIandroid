@@ -72,6 +72,12 @@ import java.util.Locale
  * letters, 40 rows at most). [forProduct] only switches the "no fit" / "no match" wording. Nothing
  * here posts: the card calls [onChoose] and the CALLER posts and closes the sheet; [busy] disables
  * every choice while a post is out.
+ * Ledger 171: [notice] = the server's sentence when publishing was refused (`code: "group"`), a beige
+ * line on top; [onLeave] = "Uygun grup yok, böyle yayınla" as the last section — a WAITING family
+ * only, null = not drawn (never on Gruplar's headings). The caller closes the card and posts.
+ * [sellerSeat] = a seller's own seat (no `seller` param): it cannot make a group, so "New group" is never
+ * drawn and the sentences never ask for one (`group_no_fit_seller` / `group_no_match_seller`). Every sector's
+ * "Genel" stays in the search, told apart by its sector line, and a tap always chooses its id.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,6 +94,9 @@ fun GroupCardSheet(
     busy: Boolean,
     onChoose: (GroupCardChoice) -> Unit,
     onDismiss: () -> Unit,
+    notice: String? = null,
+    onLeave: (() -> Unit)? = null,
+    sellerSeat: Boolean = false,
 ) {
     val colors = WorkisTheme.colors
     val lang by Graph.language.collectAsState()
@@ -107,6 +116,18 @@ fun GroupCardSheet(
             Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.ink)
             Spacer(Modifier.height(16.dp))
 
+            // why the card opened by itself (ledger 171): the refusal's sentence, beige on its band
+            if (!notice.isNullOrBlank()) {
+                Text(
+                    notice, fontSize = 13.sp, lineHeight = 18.sp, color = colors.beige,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.beigeBg, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+                Spacer(Modifier.height(18.dp))
+            }
+
             // 1. Jowi suggests
             if (picks != null || reading) {
                 CardEyebrow(stringResource(R.string.groups_jowi_suggests), locale)
@@ -118,7 +139,13 @@ fun GroupCardSheet(
                             Text(stringResource(R.string.groups_reading), fontSize = 13.sp, color = colors.muted)
                         }
                         picks.isEmpty() -> Text(
-                            stringResource(if (forProduct) R.string.groups_no_fit_product else R.string.groups_no_fit_heading),
+                            stringResource(
+                                when {
+                                    !forProduct -> R.string.groups_no_fit_heading
+                                    sellerSeat -> R.string.group_no_fit_seller
+                                    else -> R.string.groups_no_fit_product
+                                },
+                            ),
                             fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, modifier = Modifier.padding(vertical = 8.dp),
                         )
                         else -> {
@@ -139,7 +166,7 @@ fun GroupCardSheet(
             }
 
             // 2. New group
-            val drawNew = canMakeNew && targets.isNotEmpty()
+            val drawNew = !sellerSeat && canMakeNew && targets.isNotEmpty()
             if (drawNew) {
                 NewGroupSection(targets, suggestedName, homeSectorSlug, busy, locale, onChoose)
                 Spacer(Modifier.height(18.dp))
@@ -161,7 +188,13 @@ fun GroupCardSheet(
                     Spacer(Modifier.height(8.dp))
                     if (matches.isEmpty()) {
                         Text(
-                            stringResource(if (forProduct) R.string.groups_no_match_product else R.string.groups_no_match_heading),
+                            stringResource(
+                                when {
+                                    !forProduct -> R.string.groups_no_match_heading
+                                    sellerSeat -> R.string.group_no_match_seller
+                                    else -> R.string.groups_no_match_product
+                                },
+                            ),
                             fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
                         )
                     } else CardBox {
@@ -181,6 +214,25 @@ fun GroupCardSheet(
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
                     )
                 }
+            }
+
+            // 4. No group fits (ledger 171): the product goes live in Genel and Workis owes it a group
+            if (onLeave != null) {
+                Spacer(Modifier.height(18.dp))
+                CardBox {
+                    Text(
+                        stringResource(R.string.group_leave), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .clickable(enabled = !busy, onClick = onLeave)
+                            .padding(vertical = 12.dp),
+                    )
+                }
+                Text(
+                    stringResource(R.string.group_leave_note), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
+                )
             }
             Spacer(Modifier.height(30.dp))
         }

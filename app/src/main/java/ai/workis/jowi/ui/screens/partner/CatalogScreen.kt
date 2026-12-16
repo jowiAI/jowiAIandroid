@@ -569,7 +569,35 @@ class CatalogViewModel : ViewModel() {
             note = msg
             if (ok) load()
         }
+
+    /** "Uygun grup yok, böyle yayınla" from a row's card (ledger 171): the card is closed by the caller;
+     *  category `none`, then approve/ — the sentence is the band, a success re-reads the page. */
+    fun leaveGroup(familyId: String) =
+        groupDoor.leave(familyId, post = {
+            val (r, err) = partnerCall(lang) { Graph.api.catalogFamilyCell(familyId, jsonBody("field" to "category", "value" to "none"), seller) }
+            if (r != null && decodeFamily(r) != null) null else (jsonError(r) ?: err ?: "")
+        }) { ok, msg ->
+            note = msg
+            if (ok) load()
+        }
 }
+
+/**
+ * `POST families/{id}/approve/` → (published, the server's sentence, `code`). Ledger 171: a 409 with
+ * `code: "group"` = no group found or chosen, nothing written; the error body is read once here.
+ */
+suspend fun approveCatalogFamily(id: String, seller: String?, lang: String): Triple<Boolean, String?, String?> =
+    try {
+        val r = Graph.api.catalogFamilyApprove(id, seller)
+        Triple(r.success, if (r.success) r.message else r.error ?: r.message, null)
+    } catch (e: retrofit2.HttpException) {
+        val (said, code) = ai.workis.jowi.data.refusalFromBody(e, lang)
+        Triple(false, said, code)
+    } catch (e: java.io.IOException) {
+        Triple(false, ai.workis.jowi.data.statusMessage(null, lang), null)
+    } catch (e: Exception) {
+        Triple(false, ai.workis.jowi.data.statusMessage(-1, lang), null)
+    }
 
 /**
  * The one group card's state on Ürünler's waiting families (ledger 65; iOS
@@ -597,12 +625,15 @@ class FamilyGroupDoor(private val scope: CoroutineScope, private val sellerOf: (
     private val lang get() = Graph.language.value
 
     private val isConsole get() = sellerOf() != null
+    /** A seller's own seat (ledger 171): never makes a group — the card draws no "New group" and its own sentences. */
+    val sellerSeat get() = !isConsole
     val canMakeNew get() = isConsole && rights?.canWrite == true
     val targets: List<GroupTarget> get() = if (isConsole) rights?.targets.orEmpty() else emptyList()
-    /** The search's list: the seller door's groups, then the console's (deduped by id). */
+    /** The search's list (ledger 171): the console's when it was read and is not empty, else the
+     *  groups the suggestions carry — a seller's seat cannot read the console's. */
     val groups: List<GroupListRow> get() {
         val console = if (isConsole) rights?.groups.orEmpty() else emptyList()
-        return (sellerGroups + console).distinctBy { it.id ?: "${it.sectorSlug}/${it.name}" }
+        return console.ifEmpty { sellerGroups }
     }
     fun reading(familyId: String) = picks?.get(familyId) == null && (readingAll || familyId in inFlight)
 
@@ -674,6 +705,23 @@ class FamilyGroupDoor(private val scope: CoroutineScope, private val sellerOf: (
             val err = post(groupId)
             busy = false
             if (err == null) { chosen[familyId] = name; done(true, movedText) } else done(false, err.ifEmpty { null })
+        }
+    }
+
+    /**
+     * "Uygun grup yok, böyle yayınla" (ledger 171): `post()` writes category `none` (→ the error
+     * sentence, or null) and ONLY when that was written approve/ goes at once. `done(published,
+     * sentence)`; a 409 `group` here only prints its sentence — the card is not opened again.
+     */
+    fun leave(familyId: String, post: suspend () -> String?, done: (Boolean, String?) -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val err = post()
+            if (err != null) { busy = false; done(false, err.ifEmpty { null }); return@launch }
+            val (ok, said, _) = approveCatalogFamily(familyId, sellerOf(), lang)
+            busy = false
+            done(ok, said)
         }
     }
 
@@ -764,7 +812,7 @@ fun AttrLines(rows: List<CatalogAttr>) {
 // MARK: - Ürünler
 
 @Composable
-fun CatalogScreen(vm: CatalogViewModel, onBack: () -> Unit, onOpenFamily: (String) -> Unit) {
+fun CatalogScreen(vm: CatalogViewModel, onBack: () -> Unit, onOpenFamily: (String, FamilyGroupSeed) -> Unit) {
     val colors = WorkisTheme.colors
     var segment by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { vm.load() }
@@ -925,7 +973,7 @@ private fun SwipeRow(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily: (String) -> Unit) {
+private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily: (String, FamilyGroupSeed) -> Unit) {
     val colors = WorkisTheme.colors
     var rejectTarget by remember { mutableStateOf<CatalogFamilyRow?>(null) }
     var cardFamily by remember { mutableStateOf<CatalogFamilyRow?>(null) }
@@ -934,6 +982,15 @@ private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily
     val hasWaiting = page.families.orEmpty().isNotEmpty()
     LaunchedEffect(hasWaiting) { if (hasWaiting) door.loadAll() }
     val openCard: (CatalogFamilyRow) -> Unit = { f -> f.id?.let { door.open(it); cardFamily = f } }
+    // the detail carries no Workis group (ledger 171): the row's goes along — the group chosen here, else
+    // the server's; `found == false` = "Grup seçin" there and the fallback's name is never handed over
+    val openFamily: (CatalogFamilyRow) -> Unit = { f ->
+        f.id?.let { id ->
+            val chosen = door.chosen[id]
+            val missing = chosen == null && f.workisGroup?.found == false
+            onOpenFamily(id, FamilyGroupSeed(name = chosen ?: f.workisGroup?.name?.takeIf { !missing }, missing = missing))
+        }
+    }
     val groupsWord = stringResource(R.string.groups_word)
     val jowiFirstHint = stringResource(R.string.groups_jowi_first)
     // Two filters that COMBINE (ledger 19) — chips, not tabs: the list groups by
@@ -972,7 +1029,7 @@ private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily
                     Row(
                         verticalAlignment = Alignment.Top,
                         modifier = Modifier.fillMaxWidth().background(colors.surface)
-                            .combinedClickable(onClick = { f.id?.let(onOpenFamily) }, onLongClick = { openCard(f) }, onLongClickLabel = groupsWord)
+                            .combinedClickable(onClick = { openFamily(f) }, onLongClick = { openCard(f) }, onLongClickLabel = groupsWord)
                             .padding(vertical = 8.dp),
                     ) {
                         AuthImage(catalogImageUrl(f.img, "thumb", vm.seller), Modifier.size(44.dp))
@@ -1052,6 +1109,9 @@ private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily
             homeSectorSlug = null, groups = door.groups, busy = door.busy,
             onChoose = { choice -> vm.chooseGroup(id, choice, moved) { cardFamily = null } },
             onDismiss = { cardFamily = null },
+            // every row here is a waiting family (ledger 171)
+            onLeave = { cardFamily = null; vm.leaveGroup(id) },
+            sellerSeat = door.sellerSeat,
         )
     }
 }

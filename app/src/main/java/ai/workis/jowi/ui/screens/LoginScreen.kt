@@ -652,6 +652,8 @@ private data class PublicTurn(
     val picked: Boolean = false,
     /** the server's "shall I open it up a little?" — a free "how" question only */
     val offerStory: Boolean = false,
+    /** the film's address when the question asked for a video (ledger 170) */
+    val film: String? = null,
 )
 
 /**
@@ -703,6 +705,7 @@ private fun PublicAskContent() {
                     a = r.value.text?.takeIf { it.isNotBlank() } ?: fail,
                     options = r.value.options?.takeIf { it.isNotEmpty() },
                     offerStory = offerAllowed && r.value.offerStory,
+                    film = filmAddress(r.value.film),
                 )
                 is ApiResult.Err -> askError = r.message
             }
@@ -794,6 +797,11 @@ private fun PublicAskContent() {
                     if (turn.offerStory && story != null) {
                         Spacer(Modifier.height(4.dp))
                         StoryOfferRow { storyOpen = true }
+                    }
+                    // the answer's text names this button, so it is never skipped (ledger 170)
+                    turn.film?.let {
+                        Spacer(Modifier.height(4.dp))
+                        FilmWatchRow(it)
                     }
                 }
             }
