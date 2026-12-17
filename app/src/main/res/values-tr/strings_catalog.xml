@@ -78,6 +78,7 @@
     <string name="ap_warranty">Garanti talepleri</string>
     <string name="ap_window_ends">itiraz süresi biter</string>
     <string name="ap_with_coordinator">koordinatörde</string>
+    <string name="app_pre_check">Ön inceleme</string>
     <string name="appearance">Görünüm</string>
     <string name="appearance_dark">Koyu</string>
     <string name="appearance_light">Açık</string>
@@ -924,6 +925,14 @@
     <string name="more_expensive_word">daha pahalı</string>
     <string name="msg_word">mesaj</string>
     <string name="my_agreement">Sözleşmem</string>
+    <string name="my_agreements_earlier">Önceki sürümler</string>
+    <string name="my_agreements_earlier_one">önceki sürüm</string>
+    <string name="my_agreements_empty">Henüz kabul edilmiş bir sözleşme yok.</string>
+    <string name="my_agreements_in_force">yürürlükte</string>
+    <string name="my_agreements_note">Firmanızın Workis\'te kabul ettiği sözleşmeler. Her biri imzalı kopyasıyla açılır.</string>
+    <string name="my_agreements_open">İmzalı kopyayı aç (PDF)</string>
+    <string name="my_agreements_title">Sözleşmelerim</string>
+    <string name="my_agreements_waits">yeni sürüm kabulünüzü bekliyor</string>
     <string name="name_visibility_title">Ad görünürlüğü</string>
     <string name="need_answer_placeholder">Ya da cevabınızı yazın</string>
     <string name="need_build">Listeyi kur</string>

@@ -78,6 +78,7 @@
     <string name="ap_warranty">Warranty claims</string>
     <string name="ap_window_ends">objection window ends</string>
     <string name="ap_with_coordinator">with the coordinator</string>
+    <string name="app_pre_check">Pre-check</string>
     <string name="appearance">Appearance</string>
     <string name="appearance_dark">Dark</string>
     <string name="appearance_light">Light</string>
@@ -924,6 +925,14 @@
     <string name="more_expensive_word">more expensive</string>
     <string name="msg_word">messages</string>
     <string name="my_agreement">My agreement</string>
+    <string name="my_agreements_earlier">Earlier versions</string>
+    <string name="my_agreements_earlier_one">earlier version</string>
+    <string name="my_agreements_empty">No agreement accepted yet.</string>
+    <string name="my_agreements_in_force">in force</string>
+    <string name="my_agreements_note">The agreements your firm accepted on Workis. Each opens as the signed copy.</string>
+    <string name="my_agreements_open">Open the signed copy (PDF)</string>
+    <string name="my_agreements_title">My agreements</string>
+    <string name="my_agreements_waits">a newer version waits for your acceptance</string>
     <string name="name_visibility_title">Name visibility</string>
     <string name="need_answer_placeholder">Or type your answer</string>
     <string name="need_build">Build the list</string>

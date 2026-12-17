@@ -40,6 +40,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ai.workis.jowi.Graph
 import ai.workis.jowi.R
 import ai.workis.jowi.data.GeoProvince
+import ai.workis.jowi.data.MyAgreement
+import ai.workis.jowi.data.WORKIS_ORIGIN
+import ai.workis.jowi.data.absoluteWorkisUrl
+import ai.workis.jowi.data.serverSentence
 import ai.workis.jowi.data.PartnerCompany
 import ai.workis.jowi.data.PartnerSeatState
 import ai.workis.jowi.data.ScreenContext
@@ -83,6 +88,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -338,7 +345,7 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
             val helper = c.catalogHelper?.takeIf { it.available == true }
             if (leadLine != null || relatedFirms.isNotEmpty() || helper != null) {
                 Column {
-                    FormSection(stringResource(R.string.permissions_title).uppercase()) {
+                    FormSection(stringResource(R.string.permissions_title).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
                         if (leadLine != null && lead != null) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                                 Icon(Icons.Filled.Place, contentDescription = null, tint = colors.muted, modifier = Modifier.size(16.dp))
@@ -402,7 +409,7 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
             }
             // autonomy (moved here from the Firma page)
             Column {
-                FormSection(stringResource(R.string.autonomy_title).uppercase()) {
+                FormSection(stringResource(R.string.autonomy_title).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
                     SwitchRow(stringResource(R.string.auto_outward), vm.outward, vm.tick == "outwardRoutine") { vm.toggle("outwardRoutine", it) }
                     SwitchRow(stringResource(R.string.auto_reorder), vm.reorder, vm.tick == "autoReorder") { vm.toggle("autoReorder", it) }
                     // ledger 163: nothing is blocked while the secured payment is off — the switch has no subject
@@ -434,7 +441,7 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
         c.sellerSetup?.let { SellingSection(it, vm) } ?: BankSection(c, vm)
         // address — cell-exit autosave
         Column {
-            FormSection(stringResource(R.string.company_title).uppercase()) {
+            FormSection(stringResource(R.string.company_title).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
                 FormRow(stringResource(R.string.company_short_name), f["shortName"].orEmpty(), { vm.edit("shortName", it) }, { vm.commit("shortName") }, vm.tick == "shortName")
                 FormRow(stringResource(R.string.company_address), f["fullAddress"].orEmpty(), { vm.edit("fullAddress", it) }, { vm.commit("fullAddress") }, vm.tick == "fullAddress", stacked = true, minLines = 1, maxLines = 4)
                 PickerFormRow(stringResource(R.string.company_city), f["city"].orEmpty(), vm.provinces.mapNotNull { it.name }, vm.tick == "city") { vm.setCity(it) }
@@ -453,7 +460,7 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
             }
         }
         // tax plate
-        FormSection(stringResource(R.string.tax_plate_title).uppercase()) {
+        FormSection(stringResource(R.string.tax_plate_title).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                 if (c.hasTaxFile == true) Text("🔍 " + stringResource(R.string.tax_plate_view), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.clickable { showTax = true; vm.openTax() })
                 else Text(stringResource(R.string.tax_plate_missing), fontSize = 13.sp, color = colors.faint)
@@ -465,6 +472,8 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
                 }
             }
         }
+        // Sözleşmelerim (ledger 174) — the page's last section, Firma bilgileri only
+        MyAgreementsSection(c.company?.id.orEmpty())
     }
 
     vm.doubted?.let { d ->
@@ -531,7 +540,7 @@ private fun SellingSection(setup: SellerSetup, vm: CompanyViewModel) {
     val server = setup.tariff.orEmpty()
     val options = setup.options.orEmpty().filter { !it.key.isNullOrEmpty() }
     Column {
-        FormSection(stringResource(R.string.selling_title).uppercase()) {
+        FormSection(stringResource(R.string.selling_title).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
             if (setup.owed.orEmpty().isNotEmpty()) {
                 Text(stringResource(R.string.selling_owed), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
                 Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
@@ -627,7 +636,7 @@ private fun BankSection(c: PartnerCompany, vm: CompanyViewModel) {
     val colors = WorkisTheme.colors
     val saved = c.bankAccount?.iban?.takeIf { it.isNotEmpty() }
     Column {
-        FormSection(stringResource(R.string.bank_account_title).uppercase()) {
+        FormSection(stringResource(R.string.bank_account_title).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.payout_label), fontSize = 14.sp, color = colors.muted)
                 Spacer(Modifier.weight(1f))
@@ -658,5 +667,127 @@ private fun SetupButton(title: String, enabled: Boolean, busy: Boolean, tick: Bo
         Spacer(Modifier.weight(1f))
         if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.accentText)
         else if (tick) Text("✓", color = SuccessGreen, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Ledger 174: what a token-auth `pdfUrl` may be fetched from — the Workis host over https, nothing else. */
+private fun workisPdfAddress(path: String?): String? {
+    val raw = path?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val url = absoluteWorkisUrl(raw).toHttpUrlOrNull() ?: return null
+    val home = WORKIS_ORIGIN.toHttpUrl()
+    return url.toString().takeIf { url.isHttps && url.host == home.host }
+}
+
+/**
+ * Sözleşmelerim (ledger 174, Django 2026-12-14): the agreements the firm accepted, from
+ * `GET company/agreements/`. Only `latest` rows stand open; the rest sit in a folded "Önceki
+ * sürümler (n)". The state is held in this composition only and keyed on the firm — nothing of it
+ * outlives the page or reaches another account. The signed copy is fetched with the token (Workis
+ * host only) and shown inside the app.
+ */
+@Composable
+private fun MyAgreementsSection(companyId: String) {
+    val colors = WorkisTheme.colors
+    val scope = rememberCoroutineScope()
+    var rows by remember(companyId) { mutableStateOf<List<MyAgreement>?>(null) }
+    var readError by remember(companyId) { mutableStateOf<String?>(null) }
+    var earlierOpen by remember(companyId) { mutableStateOf(false) }
+    var busyId by remember(companyId) { mutableStateOf<String?>(null) }
+    var pdfNote by remember(companyId) { mutableStateOf<String?>(null) }
+    var pdf by remember(companyId) { mutableStateOf<Pair<String, ByteArray>?>(null) }
+    val loadFail = stringResource(R.string.contract_load_fail)
+    LaunchedEffect(companyId) {
+        val lang = Graph.language.value
+        val (r, err) = partnerCall(lang) { Graph.api.companyAgreements() }
+        if (r != null && r.success != false) { rows = r.agreements.orEmpty(); readError = null }
+        else if (rows == null) readError = r?.error?.takeIf { it.isNotEmpty() } ?: err ?: ai.workis.jowi.data.statusMessage(-1, lang)
+    }
+    fun open(a: MyAgreement, address: String) {
+        if (busyId != null) return
+        busyId = a.id ?: address; pdfNote = null
+        scope.launch {
+            var sentence: String? = null
+            val bytes = runCatching { withContext(Dispatchers.IO) { Graph.api.download(address).use { it.bytes() } } }
+                .onFailure { e -> if (e is retrofit2.HttpException) sentence = serverSentence(e) }
+                .getOrNull()
+            if (bytes != null && looksLikePdf(bytes)) pdf = a.title.orEmpty() to bytes
+            else pdfNote = sentence ?: loadFail
+            busyId = null
+        }
+    }
+    @Composable
+    fun row(a: MyAgreement) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                listOfNotNull(a.title?.takeIf { it.isNotEmpty() }, a.version?.takeIf { it.isNotEmpty() }?.let { "v$it" }).joinToString(" · "),
+                fontSize = 15.sp, fontWeight = FontWeight.Medium, color = colors.ink,
+            )
+            val accepted = listOfNotNull(a.acceptedAt?.let(WorkisClock::stamp), a.signer).filter { it.isNotEmpty() }.joinToString(" · ")
+            if (accepted.isNotEmpty()) Text(accepted, fontSize = 12.sp, color = colors.muted)
+            // the state: icon AND word, never colour alone
+            val (word, icon, tint) = when {
+                !a.isLatest -> Triple(stringResource(R.string.my_agreements_earlier_one), WorkisIcons.Clock, colors.muted)
+                a.isCurrent -> Triple(stringResource(R.string.my_agreements_in_force), WorkisIcons.CheckCircle, SuccessGreen)
+                else -> Triple(stringResource(R.string.my_agreements_waits), WorkisIcons.Warning, colors.beige)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(word, fontSize = 12.sp, color = tint)
+            }
+            workisPdfAddress(a.pdfUrl)?.let { address ->
+                val mine = busyId != null && busyId == (a.id ?: address)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 4.dp).clickable(enabled = busyId == null) { open(a, address) },
+                ) {
+                    if (mine) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = colors.accentText)
+                    else Icon(WorkisIcons.DocText, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.my_agreements_open), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
+                }
+            }
+        }
+    }
+    @Composable
+    fun hairline() = Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+
+    Column {
+        FormSection(stringResource(R.string.my_agreements_title).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
+            val list = rows
+            when {
+                list == null && readError != null ->
+                    Text(readError.orEmpty(), fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+                list == null ->
+                    Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = colors.muted)
+                    }
+                list.isEmpty() ->
+                    Text(stringResource(R.string.my_agreements_empty), fontSize = 13.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+                else -> {
+                    val latest = list.filter { it.isLatest }
+                    val earlier = list.filter { !it.isLatest }
+                    latest.forEachIndexed { i, a -> if (i > 0) hairline(); row(a) }
+                    if (earlier.isNotEmpty()) {
+                        if (latest.isNotEmpty()) hairline()
+                        Row(
+                            Modifier.fillMaxWidth().clickable { earlierOpen = !earlierOpen }.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.my_agreements_earlier) + " (${earlier.size})", fontSize = 14.sp, color = colors.ink, modifier = Modifier.weight(1f))
+                            Text(if (earlierOpen) "⌃" else "⌄", color = colors.faint)
+                        }
+                        if (earlierOpen) earlier.forEach { a -> hairline(); row(a) }
+                    }
+                }
+            }
+        }
+        pdfNote?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) }
+        if (rows?.isNotEmpty() == true) {
+            Text(stringResource(R.string.my_agreements_note), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
+        }
+    }
+    pdf?.let { (title, bytes) ->
+        PdfViewerDialog(title.ifEmpty { stringResource(R.string.my_agreements_title) }, data = bytes, fileName = "sozlesme-imzali.pdf") { pdf = null }
     }
 }

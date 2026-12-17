@@ -52,6 +52,7 @@ import ai.workis.jowi.ui.theme.PaperInk
 import ai.workis.jowi.Graph
 import ai.workis.jowi.R
 import ai.workis.jowi.data.ApiResult
+import ai.workis.jowi.data.AppReview
 import ai.workis.jowi.data.ApplicationDetail
 import ai.workis.jowi.data.ApplicationRow
 import ai.workis.jowi.data.UpdateFieldBody
@@ -69,6 +70,7 @@ import ai.workis.jowi.ui.theme.BeigeBg
 import ai.workis.jowi.ui.theme.Kiremit400
 import ai.workis.jowi.ui.theme.OnKiremitFill
 import ai.workis.jowi.ui.theme.SuccessGreen
+import ai.workis.jowi.ui.theme.WorkisIcons
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +89,14 @@ import retrofit2.HttpException
 class AppDetailViewModel : ViewModel() {
     var detail by mutableStateOf<ApplicationDetail?>(null)
         private set
+    /**
+     * The pre-check (ledger 174), apart from `detail`: after a saved field it is read again and ONLY
+     * this is replaced — the form, the dirty set, the saved short name stay as they are.
+     */
+    var review by mutableStateOf<AppReview?>(null)
+        private set
+    /** Every read that may set `review` takes a number; only the newest one's answer lands. */
+    private var reviewSeq = 0
     var loadError by mutableStateOf<String?>(null)
         private set
     var actionNote by mutableStateOf<String?>(null)
@@ -116,11 +126,13 @@ class AppDetailViewModel : ViewModel() {
     fun load(row: ApplicationRow? = null) {
         val appId = id ?: return
         loadError = null
+        val seq = ++reviewSeq
         viewModelScope.launch {
             when (val r = safeCall(Graph.language.value) { Graph.api.applicationDetail(appId) }) {
                 is ApiResult.Ok -> {
                     val d = r.value
                     detail = d
+                    if (seq == reviewSeq) review = d.review
                     savedShortName = d.shortName
                     emailInForce = d.email ?: row?.email ?: ""
                     // seeding isn't a user edit — nothing goes dirty
@@ -167,6 +179,8 @@ class AppDetailViewModel : ViewModel() {
                     actionNote = r.message
                 } else if (r.success) {
                     if (field == "shortName") savedShortName = value
+                    // a corrected field may settle what the pre-check asked for
+                    rereadReview()
                     tickJob?.cancel()
                     tickField = field
                     tickJob = launch {
@@ -181,6 +195,20 @@ class AppDetailViewModel : ViewModel() {
             } catch (e: Exception) {
                 actionNote = statusMessage(null, lang)
             }
+        }
+    }
+
+    /**
+     * Ledger 174: the detail read again after a saved field, and ONLY its `review` taken — never
+     * `load()`, which re-seeds the form under the reader's fingers. A failed read changes nothing;
+     * an older read landing after a newer one is dropped.
+     */
+    private fun rereadReview() {
+        val appId = id ?: return
+        val seq = ++reviewSeq
+        viewModelScope.launch {
+            val r = safeCall(Graph.language.value) { Graph.api.applicationDetail(appId) }
+            if (r is ApiResult.Ok && seq == reviewSeq) review = r.value.review
         }
     }
 
@@ -245,6 +273,7 @@ fun ApplicationDetailScreen(console: ConsoleViewModel, row: ApplicationRow, onBa
 
             when {
                 detail != null -> {
+                    ReviewCard(vm.review)
                     FieldsCard(vm, fields, editable = detail.canEdit ?: true)
                     AgreementCard(vm, detail)
                     PriorQuestionsCard(detail)
@@ -386,6 +415,45 @@ private fun FieldsCard(vm: AppDetailViewModel, fields: Map<String, String>, edit
         row("entityType", R.string.f_entity_type)
         row("address", R.string.f_address, multiline = true)
         row("catalogFormats", R.string.f_catalog_formats)
+    }
+}
+
+/** Ledger 174: the server's pre-check on top — the eyebrow, the chip, the notes as sent. */
+@Composable
+private fun ReviewCard(review: AppReview?) {
+    val r = review?.takeIf { !it.label.isNullOrEmpty() } ?: return
+    val colors = WorkisTheme.colors
+    EvidenceCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionEyebrow(R.string.app_pre_check)
+            AppReviewChip(r)
+        }
+        r.notes.forEach { Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink) }
+    }
+}
+
+/**
+ * `review.label` as a chip (ledger 174) — icon and word together: ready / active green, desk beige,
+ * anything else muted. No label → nothing. The state is only the colour key; the word is the server's.
+ */
+@Composable
+fun AppReviewChip(review: AppReview?) {
+    val label = review?.label?.takeIf { it.isNotEmpty() } ?: return
+    val colors = WorkisTheme.colors
+    val (icon, tint) = when (review.state) {
+        "ready", "active" -> WorkisIcons.CheckCircle to SuccessGreen
+        "desk" -> WorkisIcons.Warning to Beige
+        else -> WorkisIcons.MinusCircle to colors.muted
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .border(1.dp, tint.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = tint)
     }
 }
 

@@ -114,6 +114,11 @@ private fun ApplicationCard(row: ApplicationRow, onOpen: () -> Unit, actions: @C
                 Text(it, fontFamily = WorkisMono, fontSize = 11.sp, color = colors.faint)
             }
         }
+        // ledger 174: the server's pre-check, as sent (nothing drawn without a label)
+        if (!row.review?.label.isNullOrEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            AppReviewChip(row.review)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             row.confidence?.let {
                 Text(

@@ -652,7 +652,8 @@ private fun OrderCard(
                 }
             }
         }
-        // the virtual supplier's lines — "I received it" per line
+        // the virtual supplier's lines (an off-platform order's, buyer only) — "Teslim aldım" per
+        // line, drawn ONLY while the server opens it (`canReceive`, ledger 174); `received` draws the tick
         o.vlines.orEmpty().forEach { l ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                 Text(
@@ -661,7 +662,7 @@ private fun OrderCard(
                 )
                 if (l.received == true) {
                     Text("✓", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SuccessGreen)
-                } else {
+                } else if (l.canReceive == true) {
                     Text(
                         stringResource(R.string.order_line_received), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.accentText,
                         modifier = Modifier.clickable(enabled = !vm.busy) { l.id?.let { vm.lineReceived(it) } },

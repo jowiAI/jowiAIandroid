@@ -311,6 +311,10 @@ interface WorkisApi {
     @GET("workis/company/tax-file/")
     suspend fun companyTaxFile(): retrofit2.Response<okhttp3.ResponseBody>
 
+    /** Ledger 174 (Django 2026-12-14): "Sözleşmelerim" — the firm's acceptances, newest first. `pdfUrl` goes through `download`. */
+    @GET("workis/company/agreements/")
+    suspend fun companyAgreements(): MyAgreements
+
     @Multipart
     @POST("workis/company/tax-file/")
     suspend fun companyTaxFileUpload(@Part file: okhttp3.MultipartBody.Part, @Part keep: okhttp3.MultipartBody.Part? = null): SimpleResult

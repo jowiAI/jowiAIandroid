@@ -10,6 +10,8 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 // Console payloads — every field nullable (optional-decode discipline:
@@ -221,6 +223,27 @@ data class JowiAnsweredLane(
     val rows: List<JowiAnsweredRow>? = null,
 )
 
+/**
+ * Ledger 174 (Django 2026-12-12, `app_review.py`): an application's pre-check — `state`
+ * ready | desk | active | closed, `label` and `notes[]` already in words. Drawn as sent; the app
+ * derives no verdict.
+ */
+data class AppReview(val state: String?, val label: String?, val notes: List<String>)
+
+/** A malformed `review` must never sink the list or the page: anything but an object reads null,
+ *  a non-string field reads empty, a note that is not a string is skipped. */
+object AppReviewTolerant : KSerializer<AppReview?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("AppReview", PrimitiveKind.STRING)
+    private fun text(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content?.trim()?.ifEmpty { null }
+    override fun deserialize(decoder: Decoder): AppReview? {
+        val json = decoder as? JsonDecoder ?: return null
+        val o = json.decodeJsonElement() as? JsonObject ?: return null
+        val notes = (o["notes"] as? JsonArray).orEmpty().mapNotNull { text(it) }
+        return AppReview(text(o["state"]), text(o["label"]), notes)
+    }
+    override fun serialize(encoder: Encoder, value: AppReview?) = encoder.encodeNull()
+}
+
 @Serializable
 data class ApplicationRow(
     @Serializable(with = FlexString::class) val applicationId: String? = null,
@@ -237,6 +260,7 @@ data class ApplicationRow(
     val appliedAt: String? = null,
     val openChats: Int? = null,
     val openQuestions: Int? = null,
+    @Serializable(with = AppReviewTolerant::class) val review: AppReview? = null,
 )
 
 @Serializable
@@ -275,6 +299,7 @@ data class ApplicationDetail(
     val hasTaxFile: Boolean? = null,
     val agreement: AgreementAcceptance? = null,
     val priorQuestions: List<PriorQuestion>? = null,
+    @Serializable(with = AppReviewTolerant::class) val review: AppReview? = null,
 ) {
     val resolvedId: String? get() = applicationId ?: id
     val resolvedAppliedAt: String? get() = appliedAt ?: createdAt

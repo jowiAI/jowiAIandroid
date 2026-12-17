@@ -1449,3 +1449,33 @@ object WorkisClock {
         return if (i > 0 && t.length >= i + 6) t.substring(i + 1, i + 6) else ""
     }
 }
+
+/**
+ * Ledger 174 (Django 2026-12-14, `my_agreements.py`): one acceptance of the firm. `latest` = the
+ * firm's newest acceptance of that agreement (an absent one reads true); `current` = the version in
+ * force is the one this acceptance signed. `pdfUrl` is a token-auth path — fetched by the app and
+ * shown inside it, never handed to a browser.
+ */
+@Serializable
+data class MyAgreement(
+    @Serializable(with = FlexString::class) val id: String? = null,
+    val key: String? = null,
+    val title: String? = null,
+    @Serializable(with = FlexString::class) val version: String? = null,
+    val acceptedAt: String? = null,
+    val signer: String? = null,
+    val kind: String? = null,
+    @Serializable(with = FlexBool::class) val current: Boolean? = null,
+    @Serializable(with = FlexBool::class) val latest: Boolean? = null,
+    val pdfUrl: String? = null,
+) {
+    val isLatest get() = latest ?: true
+    val isCurrent get() = current == true
+}
+
+@Serializable
+data class MyAgreements(
+    val success: Boolean? = null,
+    val error: String? = null,
+    val agreements: List<MyAgreement>? = null,
+)

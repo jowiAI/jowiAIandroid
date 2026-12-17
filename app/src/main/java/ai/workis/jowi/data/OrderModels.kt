@@ -20,7 +20,14 @@ data class OrderVLine(
     @Serializable(with = FlexString::class) val id: String? = null,
     val label: String? = null,
     val qty: Double? = null,
+    /** Only the "teslim alındı" tick — the press is never derived from it. */
     val received: Boolean? = null,
+    /**
+     * Ledger 174 (Django 2026-11-19): the press is open — the server's word. A one-off sale's line
+     * stays false until the amount is blocked, false again once received, always false on a view
+     * seat. Absent = not drawn.
+     */
+    val canReceive: Boolean? = null,
 )
 
 @Serializable

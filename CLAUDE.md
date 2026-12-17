@@ -248,6 +248,15 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   "lead"`; `applications/{id}/update/` answering 202 on `email` = nothing changed yet (a confirmation link went out) — the field goes
   back to the address in force, `message` is shown, no tick. Jowi's fixed answer (`source: "rule"`, no `surface`) draws no stamp; no
   field that changes the address is ever opened.
+- Ledger 174: Sözleşmelerim = the LAST section of Firma bilgileri (`CompanySections.kt` `MyAgreementsSection`, Company mode only) from
+  `GET company/agreements/` — only `latest` rows open (an absent `latest` reads true): title · v{version}, time · signer, then
+  `my_agreements_in_force` (`current`) | `my_agreements_waits`, icon + word; the rest folded in "Önceki sürümler (n)" (`earlier_one`).
+  Loading · failed read (its sentence) · empty are three states; the state lives in the composition keyed on the firm. `pdfUrl`
+  goes through `download` ONLY when it resolves to https on the Workis host (the shared interceptor puts the token on every host),
+  busy-guarded, a non-PDF/failed fetch = a sentence, shown in `PdfViewerDialog`. Pre-check: `review {state, label, notes}` on
+  `ApplicationRow` / `ApplicationDetail` (`AppReviewTolerant`) → `AppReviewChip` (ready/active green · desk beige · else muted) on the
+  console row and a card on top of the application page; after a SAVED field `rereadReview()` replaces only `review` (never
+  `load()`, newest read wins, a failure changes nothing). `vlines[]` "Teslim aldım" only on `canReceive == true`; `received` = the tick.
 - Knowledge (Bilgi) is ONE screen behind a seat: `ExpertKnowledgeScreen(seat = Expert | Console)` with
   `KnowledgeViewModel` (expert/* vs console/* doors; console adds semantic search, author tags, pairs).
 - Expert slice 2: `ExpertEarnings.kt` (door = the Panel's "Bu ay" card) and `ExpertAccountSections.kt`
