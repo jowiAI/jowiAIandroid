@@ -255,7 +255,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `GET cargo/transport/` on its own (a failed/404 read changes nothing) and draws "Taşıma talepleri" ABOVE the open jobs only when
   `requests` is not empty. The form (`TransportQuoteSheet`): `exclusiveNote` on top as sent, vehicles and currencies ONLY from the
   answer, an earlier quote fills price · currency · both vehicles · note · `combinedTotal`, a leg's note goes back while its vehicle is
-  unchanged; price/total leave as `WorkisMoney.wire` text; Send waits for a price and a vehicle, busy-guarded; a refusal's sentence
+  unchanged; price/total leave as `WorkisMoney.wire` text, read back under each as "Gönderilecek tutar" (ledger 179, `TransportAnswer.readBack`); Send waits for a price and a vehicle, busy-guarded; a refusal's sentence
   stays in the form, `closed` / `not_found` close it, the sentence is the screen's note, the list is re-read. `mate` → the total field
   + `transport_together_ask`, `transport_days` only with both days. Order stage `job.kind == "transport"` (`OrderJobTolerant`, a bad job
   never sinks the stage): quotes in the server's order, `canAccept` → asked first, then `transport/{requestId}/quotes/{id}/accept/` and

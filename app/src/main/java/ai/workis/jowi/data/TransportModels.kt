@@ -141,6 +141,14 @@ data class TransportAnswer(
     }
 
     companion object {
+        /**
+         * The amount as it will be read (ledger 179), for the eye before "Gönder": one mark is the decimal mark, so
+         * "1.250" goes as 1,25. Rounded to the cent half up, as the server keeps it. null = nothing typed, or not a number.
+         */
+        fun readBack(typed: String, currency: String?): String? =
+            WorkisMoney.wire(typed).toBigDecimalOrNull()
+                ?.let { WorkisMoney.text(it.setScale(2, java.math.RoundingMode.HALF_UP).toDouble(), currency) }
+
         fun of(r: TransportRequest, currencies: List<String>): TransportAnswer {
             val q = r.quote
             val legs = q?.legs.orEmpty()

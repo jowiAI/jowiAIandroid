@@ -1822,6 +1822,7 @@
     <string name="transport_together">İkisinin toplamı</string>
     <string name="transport_together_ask">Kabul edilmiş %1$s işinizle aynı güzergâh (%2$s). İkisini birlikte taşırsanız iki işin TOPLAM bedelini yazın.</string>
     <string name="transport_together_title">İki iş birlikte (isteğe bağlı)</string>
+    <string name="transport_will_send">Gönderilecek tutar</string>
     <string name="try_sample">Örnek projeyle dene</string>
     <string name="unbind_action">Seçimi kaldır</string>
     <string name="uncovered_group">Tedarikçi aranan kalemler</string>

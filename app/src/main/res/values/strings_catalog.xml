@@ -1822,6 +1822,7 @@
     <string name="transport_together">Total for both</string>
     <string name="transport_together_ask">Same route as your accepted job %1$s (%2$s). If you carry both together, write the TOTAL for the two.</string>
     <string name="transport_together_title">Both jobs together (optional)</string>
+    <string name="transport_will_send">Amount to be sent</string>
     <string name="try_sample">Try the example project</string>
     <string name="unbind_action">Clear selection</string>
     <string name="uncovered_group">Items being sourced</string>

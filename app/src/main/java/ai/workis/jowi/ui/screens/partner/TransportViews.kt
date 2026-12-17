@@ -178,6 +178,21 @@ private fun KeyPickerRow(label: String, value: String, options: List<Pair<String
     }
 }
 
+/** "Gönderilecek tutar · 1,25 TRY + KDV" (ledger 179) under a typed amount; nothing while it is empty or not a number. */
+@Composable
+private fun ReadBackRow(typed: String, currency: String?) {
+    val amount = TransportAnswer.readBack(typed, currency) ?: return
+    val colors = WorkisTheme.colors
+    Box {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.transport_will_send), fontSize = 14.sp, color = colors.muted, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            Text("$amount + ${stringResource(R.string.vat_word)}", fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
+        }
+        Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border).align(Alignment.BottomStart))
+    }
+}
+
 /**
  * The carrier's answer to one request (a sheet). `exclusiveNote` on top as sent; price, currency
  * (`currencies`), vehicle and an optional second one (`vehicles`), note; with a `mate`, the two
@@ -217,6 +232,7 @@ fun TransportQuoteSheet(r: TransportRequest, board: TransportBoard, onClose: () 
                 KeyPickerRow(stringResource(R.string.currency_field), answer.currency, currencies.map { it to it }, !busy) {
                     answer = answer.copy(currency = it)
                 }
+                ReadBackRow(answer.price, answer.currency)
                 KeyPickerRow(
                     stringResource(R.string.cargo_plan_vehicle),
                     if (answer.vehicle.isEmpty()) stringResource(R.string.transport_choose) else vehicleWords(answer.vehicle),
@@ -242,6 +258,7 @@ fun TransportQuoteSheet(r: TransportRequest, board: TransportBoard, onClose: () 
                         answer.combined, { answer = answer.copy(combined = it) }, {}, false,
                         placeholder = "—", keyboardType = KeyboardType.Decimal, mono = true,
                     )
+                    ReadBackRow(answer.combined, m.currency)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
                     // %1$s = the accepted job's number, %2$s = its price on its own
