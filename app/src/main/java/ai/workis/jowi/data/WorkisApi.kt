@@ -985,6 +985,19 @@ interface WorkisApi {
     @GET("workis/cargo/")
     suspend fun cargoBoard(): CargoBoard
 
+    /** Ledger 176: the transport requests this carrier was asked to price (empty while the switch is off). */
+    @GET("workis/cargo/transport/")
+    suspend fun cargoTransport(): TransportBoard
+
+    /** `{price, currency, legs[{vehicle, note?}], note?, combinedTotal?}`; sent again while open it replaces the
+     *  earlier quote. Refusals `{error, code}`: price · currency · vehicle · combined (400), closed (409), not_found (404). */
+    @POST("workis/cargo/transport/{id}/quote/")
+    suspend fun cargoTransportQuote(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): TransportQuoteResult
+
+    /** The buyer accepts one transport quote (order stage `job.kind == "transport"`); 409 `closed` once chosen. */
+    @POST("workis/transport/{requestId}/quotes/{quoteId}/accept/")
+    suspend fun transportQuoteAccept(@Path("requestId") requestId: String, @Path("quoteId") quoteId: String): SimpleResult
+
     /** First accept wins — 409 carries the server's "somebody was faster". */
     @POST("workis/cargo/jobs/{orderId}/accept/")
     suspend fun cargoAccept(@Path("orderId") orderId: String): CargoActionResult

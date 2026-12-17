@@ -73,6 +73,8 @@ import ai.workis.jowi.data.CargoJob
 import ai.workis.jowi.data.CargoParty
 import ai.workis.jowi.data.CargoShipment
 import ai.workis.jowi.data.CargoStatusBody
+import ai.workis.jowi.data.TransportBoard
+import ai.workis.jowi.data.TransportRequest
 import ai.workis.jowi.data.WORKIS_BASE_URL
 import ai.workis.jowi.data.WorkisMoney
 import ai.workis.jowi.data.partnerCall
@@ -120,10 +122,43 @@ class CargoViewModel : ViewModel() {
         private set
     var highlightTick by mutableIntStateOf(0)
         private set
+    /** Ledger 176: the transport requests to price — its own read; a failed one keeps what stands. */
+    var transport by mutableStateOf<TransportBoard?>(null)
+        private set
     private val lang get() = Graph.language.value
 
     fun load() {
         viewModelScope.launch { fetch() }
+        viewModelScope.launch { fetchTransport() }
+    }
+
+    /** A 404 (an older server), a refusal or a shape the app cannot read: nothing changes, the jobs stand. */
+    private suspend fun fetchTransport() {
+        val (r, _) = partnerCall(lang) { Graph.api.cargoTransport() }
+        if (r != null) transport = r
+    }
+
+    /**
+     * The carrier's quote → null when the form may close, else the refusal's sentence for the form.
+     * `closed` / `not_found` close the form too: their sentence goes on the screen and the list is read again.
+     */
+    suspend fun sendTransportQuote(r: TransportRequest, body: kotlinx.serialization.json.JsonObject): String? {
+        val (closes, said) = try {
+            val res = Graph.api.cargoTransportQuote(r.id, body)
+            if (res.success == false) false to (res.error ?: "") else true to res.message
+        } catch (e: retrofit2.HttpException) {
+            // the body is read once: the sentence and its code together
+            val (sentence, code) = ai.workis.jowi.data.refusalFromBody(e, lang)
+            (code == "closed" || code == "not_found") to sentence
+        } catch (_: java.io.IOException) {
+            false to ai.workis.jowi.data.statusMessage(null, lang)
+        } catch (_: Exception) {
+            false to ai.workis.jowi.data.statusMessage(-1, lang)
+        }
+        if (!closes) return said ?: ""
+        note = said
+        fetchTransport()
+        return null
     }
 
     fun refresh() { refreshing = true; load() }
@@ -142,6 +177,7 @@ class CargoViewModel : ViewModel() {
             busy = false
             note = msg
             fetch()
+            fetchTransport()
         }
     }
 
@@ -317,6 +353,7 @@ private fun stamp(s: String?): String? {
 /** The screen's rows in order — the scan's scroll finds its shipment by index. */
 private sealed interface CargoRow {
     data object Note : CargoRow
+    data class Transport(val request: TransportRequest) : CargoRow
     data class Header(val text: Int) : CargoRow
     data class Empty(val text: Int) : CargoRow
     data class Job(val job: CargoJob) : CargoRow
@@ -337,6 +374,8 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit) {
     val unavailable = stringResource(R.string.cargo_camera_unavailable)
     // the pickup sheet (ledger 89): the row's `scan` step opens it empty, the toolbar scan with the code it read
     var pickupTarget by remember { mutableStateOf<CargoShipment?>(null) }
+    // ledger 176: the transport request whose quote form is open
+    var quoteFor by remember { mutableStateOf<TransportRequest?>(null) }
     // Google's code scanner draws its own camera UI — the app asks no camera permission
     val startScan = { scanLabel(context, onUnavailable = { vm.note = unavailable }, onRead = vm::scan) }
     val perform: (String, CargoShipment) -> Unit = { key, sh ->
@@ -372,6 +411,12 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit) {
             else -> {
                 val rows = buildList {
                     add(CargoRow.Note)
+                    // ledger 176: requests to price stand ABOVE the open jobs; empty while the switch is off
+                    val asked = vm.transport?.requests.orEmpty()
+                    if (asked.isNotEmpty()) {
+                        add(CargoRow.Header(R.string.transport_title))
+                        asked.forEach { add(CargoRow.Transport(it)) }
+                    }
                     add(CargoRow.Header(R.string.cargo_jobs_header))
                     val jobs = board.jobs.orEmpty()
                     if (jobs.isEmpty()) add(CargoRow.Empty(R.string.cargo_jobs_empty)) else jobs.forEach { add(CargoRow.Job(it)) }
@@ -390,6 +435,7 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit) {
                         items(rows) { row ->
                             when (row) {
                                 CargoRow.Note -> NoteBand(vm.note)
+                                is CargoRow.Transport -> TransportRequestCard(row.request, enabled = !vm.busy) { quoteFor = row.request }
                                 is CargoRow.Header -> Eyebrow(stringResource(row.text).uppercase())
                                 is CargoRow.Empty -> Text(stringResource(row.text), fontSize = 13.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                                 is CargoRow.Job -> JobCard(row.job, vm) { dispatchFor = row.job }
@@ -416,6 +462,10 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit) {
     }
     vm.pickupRead?.let { (sh, read) ->
         PickupSheet(sh.number.orEmpty(), pickupCompany(sh), readCode = read, onClose = { vm.pickupRead = null }) { code, via -> vm.pickup(sh, code, via) }
+    }
+    val transport = vm.transport
+    quoteFor?.let { r ->
+        if (transport != null) TransportQuoteSheet(r, transport, onClose = { quoteFor = null }) { body -> vm.sendTransportQuote(r, body) }
     }
     labelFor?.let { sh ->
         PdfViewerDialog(

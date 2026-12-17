@@ -1,0 +1,225 @@
+package ai.workis.jowi.data
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * Transport quoted per job by the carriers (ledger 176, Django `services/transport.py`, note
+ * 2026-12-14_tasima_teklifi). The carrier reads the requests it was asked — places, items and
+ * quantities, never a price of the goods — and answers with its own price and vehicle(s); the
+ * buyer accepts one quote on the order stage. While the server's switch is off every list here is
+ * empty and nothing is drawn. MONEY HERE IS A JSON NUMBER (`WorkisMoney.text`).
+ */
+
+@Serializable
+data class TransportBoard(
+    @Serializable(with = TransportRequestsTolerant::class) val requests: List<TransportRequest>? = null,
+    /** The form's options — the app keeps no vehicle list of its own. */
+    @Serializable(with = TransportVehiclesTolerant::class) val vehicles: List<TransportVehicle>? = null,
+    @Serializable(with = StringsTolerant::class) val currencies: List<String>? = null,
+    /** Printed above the form as sent. */
+    val exclusiveNote: String? = null,
+)
+
+@Serializable
+data class TransportVehicle(
+    @Serializable(with = FlexString::class) val key: String? = null,
+    val label: String? = null,
+    val measures: String? = null,
+)
+
+@Serializable
+data class TransportLine(
+    val name: String? = null,
+    @Serializable(with = FlexDouble::class) val qty: Double? = null,
+    val unit: String? = null,
+)
+
+@Serializable
+data class TransportPlace(
+    val name: String? = null,
+    val city: String? = null,
+    val district: String? = null,
+    val street: String? = null,
+    @Serializable(with = TransportLinesTolerant::class) val lines: List<TransportLine>? = null,
+)
+
+@Serializable
+data class TransportLeg(@Serializable(with = FlexString::class) val vehicle: String? = null, val note: String? = null)
+
+/** The carrier's OWN quote on a request. */
+@Serializable
+data class TransportOwnQuote(
+    @Serializable(with = FlexDouble::class) val price: Double? = null,
+    val currency: String? = null,
+    val priceWords: String? = null,
+    val legs: List<TransportLeg>? = null,
+    val vehicles: String? = null,
+    @Serializable(with = FlexDouble::class) val combinedTotal: Double? = null,
+    val note: String? = null,
+    val status: String? = null,
+)
+
+/** A job this carrier already holds on the same route: it may say what the two cost together. */
+@Serializable
+data class TransportMate(
+    val number: String? = null,
+    val currency: String? = null,
+    val aloneWords: String? = null,
+    /** The mate's delivery day and this request's — both, or the days line is not drawn. */
+    val day: String? = null,
+    val myDay: String? = null,
+)
+
+@Serializable
+data class TransportRequest(
+    @Serializable(with = FlexString::class) val id: String = "",
+    val number: String? = null,
+    val status: String? = null, // open | accepted
+    val dueAt: String? = null,
+    val route: String? = null,
+    val pickups: List<TransportPlace>? = null,
+    val dropoff: TransportPlace? = null,
+    val quote: TransportOwnQuote? = null,
+    val mate: TransportMate? = null,
+) {
+    val isOpen get() = status == "open"
+}
+
+/** `POST cargo/transport/{id}/quote/` → `{success, id}`; refusals `{error, code}` are read off the error body. */
+@Serializable
+data class TransportQuoteResult(val success: Boolean? = null, val message: String? = null, val error: String? = null)
+
+/**
+ * What the carrier's form sends, as typed. Numbers go as the wire's text ("1250.50"); the server
+ * judges them. An earlier quote fills every field, the second vehicle and `combinedTotal` included.
+ */
+data class TransportAnswer(
+    val price: String = "",
+    val currency: String = "",
+    val vehicle: String = "",
+    val vehicle2: String = "",
+    val note: String = "",
+    val combined: String = "",
+) {
+    val ready: Boolean get() = WorkisMoney.wire(price).isNotEmpty() && vehicle.isNotEmpty()
+
+    /** `{price, currency, legs[{vehicle, note?}], note, combinedTotal?}` — the iOS body, key for key. */
+    fun body(r: TransportRequest): JsonObject {
+        val old = r.quote?.legs.orEmpty()
+        val legs = buildJsonArray {
+            listOf(vehicle, vehicle2).forEachIndexed { i, v ->
+                if (v.isEmpty()) return@forEachIndexed
+                add(buildJsonObject {
+                    put("vehicle", v)
+                    // a note a leg already carries is kept while its vehicle stays the same
+                    val n = old.getOrNull(i)?.takeIf { it.vehicle == v }?.note
+                    if (!n.isNullOrEmpty()) put("note", n)
+                })
+            }
+        }
+        val c = WorkisMoney.wire(combined)
+        return buildJsonObject {
+            put("price", WorkisMoney.wire(price))
+            put("currency", currency)
+            put("legs", legs)
+            put("note", note.trim())
+            if (r.mate != null && c.isNotEmpty()) put("combinedTotal", c)
+        }
+    }
+
+    companion object {
+        fun of(r: TransportRequest, currencies: List<String>): TransportAnswer {
+            val q = r.quote
+            val legs = q?.legs.orEmpty()
+            return TransportAnswer(
+                price = WorkisMoney.field(q?.price),
+                currency = q?.currency?.takeIf { it.isNotEmpty() } ?: r.mate?.currency?.takeIf { it.isNotEmpty() } ?: currencies.firstOrNull().orEmpty(),
+                vehicle = legs.firstOrNull()?.vehicle.orEmpty(),
+                vehicle2 = legs.getOrNull(1)?.vehicle.orEmpty(),
+                note = q?.note.orEmpty(),
+                combined = WorkisMoney.field(q?.combinedTotal),
+            )
+        }
+    }
+}
+
+/** One carrier's price for this buyer's transport; `priceWords` is what the buyer PAYS. */
+@Serializable
+data class TransportOffer(
+    @Serializable(with = FlexString::class) val id: String = "",
+    val carrier: String? = null,
+    val vehicles: String? = null,
+    @Serializable(with = FlexDouble::class) val price: Double? = null,
+    val currency: String? = null,
+    val priceWords: String? = null,
+    val combined: Boolean? = null,
+    val aloneWords: String? = null,
+    val note: String? = null,
+    val canAccept: Boolean? = null,
+)
+
+// ---------- tolerant readers: one bad row drops alone, the screen stands
+
+private inline fun <T> tolerantRows(decoder: Decoder, one: (JsonDecoder, kotlinx.serialization.json.JsonElement) -> T?): List<T>? {
+    val json = decoder as? JsonDecoder ?: return null
+    val arr = json.decodeJsonElement() as? JsonArray ?: return null
+    return arr.mapNotNull { runCatching { one(json, it) }.getOrNull() }
+}
+
+object TransportRequestsTolerant : KSerializer<List<TransportRequest>?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("TransportRequests", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): List<TransportRequest>? = tolerantRows(decoder) { j, el ->
+        j.json.decodeFromJsonElement(TransportRequest.serializer(), el).takeIf { it.id.isNotEmpty() }
+    }
+    override fun serialize(encoder: Encoder, value: List<TransportRequest>?) = encoder.encodeNull()
+}
+
+object TransportVehiclesTolerant : KSerializer<List<TransportVehicle>?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("TransportVehicles", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): List<TransportVehicle>? = tolerantRows(decoder) { j, el ->
+        j.json.decodeFromJsonElement(TransportVehicle.serializer(), el).takeIf { !it.key.isNullOrEmpty() }
+    }
+    override fun serialize(encoder: Encoder, value: List<TransportVehicle>?) = encoder.encodeNull()
+}
+
+object TransportLinesTolerant : KSerializer<List<TransportLine>?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("TransportLines", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): List<TransportLine>? = tolerantRows(decoder) { j, el ->
+        j.json.decodeFromJsonElement(TransportLine.serializer(), el)
+    }
+    override fun serialize(encoder: Encoder, value: List<TransportLine>?) = encoder.encodeNull()
+}
+
+object TransportOffersTolerant : KSerializer<List<TransportOffer>?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("TransportOffers", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): List<TransportOffer>? = tolerantRows(decoder) { j, el ->
+        j.json.decodeFromJsonElement(TransportOffer.serializer(), el).takeIf { it.id.isNotEmpty() }
+    }
+    override fun serialize(encoder: Encoder, value: List<TransportOffer>?) = encoder.encodeNull()
+}
+
+/** The stage's `job`: anything but a readable object reads as null — an unknown or malformed job never sinks the stage. */
+object OrderJobTolerant : KSerializer<OrderJob?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("OrderJob", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): OrderJob? {
+        val json = decoder as? JsonDecoder ?: return null
+        val el = json.decodeJsonElement() as? JsonObject ?: return null
+        return runCatching { json.json.decodeFromJsonElement(OrderJob.serializer(), el) }.getOrNull()
+            // the kind alone still says which step this is
+            ?: (el["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.let { OrderJob(kind = it.content) }
+    }
+    override fun serialize(encoder: Encoder, value: OrderJob?) = encoder.encodeNull()
+}

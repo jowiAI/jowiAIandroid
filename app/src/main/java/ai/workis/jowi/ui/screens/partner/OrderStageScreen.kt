@@ -63,6 +63,7 @@ import ai.workis.jowi.data.OrderJobLine
 import ai.workis.jowi.data.OrderNext
 import ai.workis.jowi.data.OrderStep
 import ai.workis.jowi.data.PartnerOrder
+import ai.workis.jowi.data.TransportOffer
 import ai.workis.jowi.data.WorkisMoney
 import ai.workis.jowi.data.partnerCall
 import ai.workis.jowi.data.shortDate
@@ -108,6 +109,26 @@ class OrderStageViewModel : ViewModel() {
     fun satisfaction(lineId: String, value: String, note: String, reason: String?) =
         ticks.post(viewModelScope, lineId, value, note, reason)
 
+    /** Ledger 176: the buyer's transport acceptance is in flight. */
+    var busy by mutableStateOf(false)
+        private set
+
+    /**
+     * The buyer accepts one transport quote; it becomes the order's cargo term. Accepted or refused
+     * (409 `closed`), the sentence is the note and the stage is read again — the server alone knows
+     * where the order stands now.
+     */
+    fun acceptTransport(orderId: String, requestId: String, quoteId: String) {
+        if (busy || requestId.isEmpty() || quoteId.isEmpty()) return
+        busy = true; note = null
+        viewModelScope.launch {
+            val (r, err) = partnerCall(Graph.language.value) { Graph.api.transportQuoteAccept(requestId, quoteId) }
+            busy = false
+            note = if (r?.success == false) r.error ?: err else r?.message ?: err
+            load(orderId)
+        }
+    }
+
     fun load(id: String) {
         viewModelScope.launch {
             val (r, err) = partnerCall(Graph.language.value) { Graph.api.orderStage(id) }
@@ -143,13 +164,15 @@ fun OrderStageScreen(
     // the line whose "Teslim ettim" waits for the confirmation (2026-10-05)
     var lineMark by remember { mutableStateOf<OrderJobLine?>(null) }
     var objectionFor by remember { mutableStateOf<OrderJobLine?>(null) }
+    // the transport quote whose acceptance waits for the confirmation (ledger 176)
+    var transportAsk by remember { mutableStateOf<TransportOffer?>(null) }
     LaunchedEffect(orderId) { ai.workis.jowi.data.ScreenContext.setPage("orders"); vm.load(orderId) }
     /** A door's answer: the sentence is this screen's note; a yes re-reads the stage. */
     val after: (Boolean, String?) -> Unit = { ok, msg -> vm.note = msg; if (ok) vm.load(orderId) }
     val o = vm.order
 
     ConsoleSub(o?.po?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.order_stage_title), onBack, trailing = {
-        if (doors.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
+        if (doors.busy || vm.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
     }) {
         when {
             o == null && vm.loadError != null -> Text(vm.loadError.orEmpty(), fontSize = 13.sp, color = colors.danger)
@@ -175,7 +198,7 @@ fun OrderStageScreen(
                 val job = o.job
                 val jobView: @Composable (OrderJob) -> Unit = { j ->
                     JobView(
-                        j, o, busy = doors.busy,
+                        j, o, busy = doors.busy || vm.busy,
                         onTerms = { onThread(o) },
                         onContract = { onContract(o) },
                         onFund = { confirmFund = true },
@@ -185,6 +208,7 @@ fun OrderStageScreen(
                         onMarkLine = { lineMark = it },
                         onObject = { objectionFor = it },
                         onWithdraw = { l -> l.id?.let { doors.lineObjectionWithdraw(it, after) } },
+                        onAcceptTransport = { transportAsk = it },
                     )
                 }
                 // the job sits under the live step; with none marked live, it leads
@@ -268,6 +292,11 @@ fun OrderStageScreen(
             destructive = false,
             onDismiss = { lineMark = null },
         ) { l.id?.let { doors.lineMarkDelivered(it, after) } }
+    }
+    transportAsk?.let { q ->
+        ConfirmDialog(stringResource(R.string.transport_accept), transportAcceptQuestion(q), destructive = false, onDismiss = { transportAsk = null }) {
+            vm.order?.job?.requestId?.let { vm.acceptTransport(orderId, it, q.id) }
+        }
     }
     objectionFor?.let { l ->
         ObjectionSheet(onSend = { reason -> l.id?.let { doors.lineObjection(it, reason, after) } }) { objectionFor = null }
@@ -403,6 +432,7 @@ private fun JobView(
     onMarkLine: (OrderJobLine) -> Unit,
     onObject: (OrderJobLine) -> Unit,
     onWithdraw: (OrderJobLine) -> Unit,
+    onAcceptTransport: (TransportOffer) -> Unit,
 ) {
     val colors = WorkisTheme.colors
     when (job.kind) {
@@ -429,6 +459,8 @@ private fun JobView(
             }
             OrderDoorRow(WorkisIcons.ShippingBox, stringResource(R.string.order_ready_action), enabled = !busy, onClick = onReady)
         }
+        // the carriers' quotes for this buyer's transport (ledger 176)
+        "transport" -> TransportOffers(job, busy, onAcceptTransport)
         "lines" -> job.lines.orEmpty().forEach { l -> LineJob(l, busy, onConfirmLine, onMarkLine, onObject, onWithdraw) }
         // the invoice's facts. Read-only for `collect` (there is no collect door in the app);
         // `pay` (ledger 91) adds its button under them — an open objection holds it, and the

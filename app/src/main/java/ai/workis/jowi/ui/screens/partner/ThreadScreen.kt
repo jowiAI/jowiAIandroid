@@ -108,6 +108,7 @@ import ai.workis.jowi.data.WorkisMoney
 import ai.workis.jowi.data.jsonBody
 import ai.workis.jowi.data.partnerCall
 import ai.workis.jowi.data.shortDate
+import ai.workis.jowi.data.valueBool
 import ai.workis.jowi.data.valueInt
 import ai.workis.jowi.data.valueText
 import ai.workis.jowi.ui.components.FormRow
@@ -1374,8 +1375,10 @@ private fun TermChoiceSheet(term: OrderTerm, choices: TermChoices?, vm: ThreadVi
     var picking by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
     val failWord = stringResource(R.string.st_error)
+    // ledger 176: the fee is the carrier's accepted quote — no tariff level and no payer; the server refuses a level here
+    val quoted = key == "cargo" && term.valueBool("quoted") == true
     val canSave = !vm.busy && when (key) {
-        "cargo" -> cargoMode == "satici_teslim" || level.isNotEmpty()
+        "cargo" -> cargoMode == "satici_teslim" || (level.isNotEmpty() && !quoted)
         "payment" -> payMode == "escrow" || days.toIntOrNull() in 1..365
         else -> true
     }
@@ -1434,7 +1437,9 @@ private fun TermChoiceSheet(term: OrderTerm, choices: TermChoices?, vm: ThreadVi
                             cargoMode,
                         ) { cargoMode = it }
                     }
-                    if (cargoMode == "workis_kargo") {
+                    if (cargoMode == "workis_kargo" && quoted) {
+                        Text(stringResource(R.string.transport_term_quoted), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
+                    } else if (cargoMode == "workis_kargo") {
                         FormSection(stringResource(R.string.cargo_levels_header)) {
                             levels.forEach { l ->
                                 val code = l.code.orEmpty()

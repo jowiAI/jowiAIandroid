@@ -227,6 +227,16 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   preview, only when the detail carries `service`: a tap posts `cell/ {field: "service", value: <bool>}`, the answer is drawn, a refusal is
   the note and the choice stays the server's (no local state). A live product only adds `kind_service` to its brand/code line. Order stage:
   `canMark && service` → `line_mark_service` / `line_mark_service_confirm` (no payWords variant), same door. Units come from the server.
+- Transport quoted per job (ledger 176, `data/TransportModels.kt` + `ui/screens/partner/TransportViews.kt`): Kargo reads
+  `GET cargo/transport/` on its own (a failed/404 read changes nothing) and draws "Taşıma talepleri" ABOVE the open jobs only when
+  `requests` is not empty. The form (`TransportQuoteSheet`): `exclusiveNote` on top as sent, vehicles and currencies ONLY from the
+  answer, an earlier quote fills price · currency · both vehicles · note · `combinedTotal`, a leg's note goes back while its vehicle is
+  unchanged; price/total leave as `WorkisMoney.wire` text; Send waits for a price and a vehicle, busy-guarded; a refusal's sentence
+  stays in the form, `closed` / `not_found` close it, the sentence is the screen's note, the list is re-read. `mate` → the total field
+  + `transport_together_ask`, `transport_days` only with both days. Order stage `job.kind == "transport"` (`OrderJobTolerant`, a bad job
+  never sinks the stage): quotes in the server's order, `canAccept` → asked first, then `transport/{requestId}/quotes/{id}/accept/` and
+  the stage re-read whatever the answer. Cargo term `value.quoted == true` → no level, no payer, `transport_term_quoted`; only
+  "Satıcı teslim eder" can still be saved.
 - Unit label (ledger 167): `unitLabel` beside `unit` on the `ask/` answer, a need's `components[]` and history rows — the need card's
   row and the match title print `unitLabel ?: unit`; only `unit` ever goes back (createList, picks, list rows).
 - Earlier orders (ledger 172, `ui/screens/partner/OrderBook.kt` + `data/OrderBookModels.kt`): Siparişler's segment counts and the

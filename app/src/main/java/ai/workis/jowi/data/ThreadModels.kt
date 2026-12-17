@@ -74,3 +74,6 @@ fun OrderTerm.valueText(field: String): String? =
     ((value as? JsonObject)?.get(field) as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }
 
 fun OrderTerm.valueInt(field: String): Int? = valueText(field)?.toDoubleOrNull()?.toInt()
+
+/** A flag of the value (`true` / `false`, or "true" as a string); anything else null. Cargo's `quoted` (ledger 176). */
+fun OrderTerm.valueBool(field: String): Boolean? = valueText(field)?.toBooleanStrictOrNull()

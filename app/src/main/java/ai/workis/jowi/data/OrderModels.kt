@@ -214,7 +214,7 @@ data class PartnerOrder(
     val next: OrderNext? = null,
     val steps: List<OrderStep>? = null,
     /** What the live step asks of this seat — `orders/{id}/stage/` only, never on the list. */
-    val job: OrderJob? = null,
+    @Serializable(with = OrderJobTolerant::class) val job: OrderJob? = null,
     /** 2026-10-29 (ledger 79): the buyer's note to the seller (both seats) and the buyer's own decision
      *  as recorded at the award (buyer seat only; empty for the seller and the carrier). Never edited. */
     val sellerNote: String? = null,
@@ -279,7 +279,13 @@ data class OrderJobLine(
 /** The live step's job — one shape for every `kind`; the unused fields stay null. */
 @Serializable
 data class OrderJob(
-    val kind: String? = null, // terms | contract | fund | ready | lines | collect | pay (the buyer pays a deferred invoice on Workis, ledger 91)
+    val kind: String? = null, // terms | contract | fund | ready | lines | collect | pay (the buyer pays a deferred invoice on Workis, ledger 91) | transport (ledger 176)
+    // transport — the carriers' quotes for the buyer, in the server's order (cheapest first); `number` below
+    @Serializable(with = FlexString::class) val requestId: String? = null,
+    val route: String? = null,
+    val dueAt: String? = null,
+    @Serializable(with = FlexInt::class) val asked: Int? = null,
+    @Serializable(with = TransportOffersTolerant::class) val quotes: List<TransportOffer>? = null,
     // terms — `current` is the term KEY; the card's `terms.current` names it
     val current: String? = null,
     val i: Int? = null,
