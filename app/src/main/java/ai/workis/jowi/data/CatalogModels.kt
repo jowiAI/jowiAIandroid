@@ -469,6 +469,8 @@ data class CatalogFamilyDetail(
     val category: String? = null,
     val status: String? = null,
     @Serializable(with = FlexString::class) val productId: String? = null,
+    /** Goods or a service (ledger 175) — cell field `service`; null = an older server, no choice drawn. */
+    val service: Boolean? = null,
     val specAttrs: List<CatalogSpecAttr>? = null,
     val variants: List<CatalogVariant>? = null,
     val knowledge: List<CatalogKnowledge>? = null,

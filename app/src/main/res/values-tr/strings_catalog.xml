@@ -828,9 +828,13 @@
     <string name="kind_catalog">Katalog</string>
     <string name="kind_certificate">Sertifika</string>
     <string name="kind_flyer">Broşür</string>
+    <string name="kind_goods">Mal</string>
+    <string name="kind_label">Mal ya da hizmet</string>
     <string name="kind_manual">Kılavuz</string>
     <string name="kind_mixed">Karma</string>
     <string name="kind_price_list">Fiyat listesi</string>
+    <string name="kind_service">Hizmet</string>
+    <string name="kind_service_hint">Hizmet (kurulum, söküm, montaj, danışmanlık…) kargoya verilmez.</string>
     <string name="kind_spare_parts">Yedek parça listesi</string>
     <string name="knowledge_title">Jowi\'nin öğrendikleri</string>
     <string name="label_field">Etiket</string>
@@ -848,6 +852,8 @@
     <string name="line_mark_delivered">Teslim ettim</string>
     <string name="line_mark_delivered_confirm">Ardından alıcı onaylar ve aşama tutarı serbest bırakılır.</string>
     <string name="line_mark_delivered_confirm_open">Fatura açık hesaba yazılır ve alıcının 24 saatlik inceleme süresi başlar.</string>
+    <string name="line_mark_service">Hizmet verildi</string>
+    <string name="line_mark_service_confirm">Bu hizmet verildi olarak bildirilsin mi? Alıcıdan onay istenecek.</string>
     <string name="link_hint">Kod yerine e-postadaki bağlantıya dokunman da yeterli.</string>
     <string name="list_archive">Arşivle</string>
     <string name="list_copy_as_draft">Bu listeden yeni taslak</string>

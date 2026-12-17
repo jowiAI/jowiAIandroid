@@ -189,6 +189,8 @@ class FamilyViewModel : ViewModel() {
     fun answerClash(value: String) {
         viewModelScope.launch { if (cell(jsonBody("field" to "brandClash", "value" to value)) == null) load(id, seller) }
     }
+    /** Goods or a service (ledger 175): a JSON boolean through the cell door; a refusal is the note, the choice stays the server's. */
+    fun setService(value: Boolean) { if (!busy) viewModelScope.launch { cell(jsonBody("field" to "service", "value" to value)) } }
     fun deleteRow(code: String) { viewModelScope.launch { cell(jsonBody("field" to "delete", "code" to code)) } }
     fun deleteSpec(key: String) { viewModelScope.launch { cell(jsonBody("field" to "specDel", "key" to key)) } }
 
@@ -440,7 +442,9 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, g
                                 StatusPill(stringResource(if (isLive) R.string.family_live else R.string.family_proposed), if (isLive) SuccessGreen else Beige)
                                 if (d.imageQuality == "low" || d.imageQuality == "page") photoChip(null, d.imageQuality)?.let { WorkisChip(it) }
                             }
-                            Text(listOfNotNull(d.brand?.takeIf { it.isNotEmpty() }, d.code?.takeIf { it.isNotEmpty() }).joinToString("  "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
+                            // a published service only says so (ledger 175); it is changed while the product waits
+                            val serviceWord = if (isLive && d.service == true) stringResource(R.string.kind_service) else null
+                            Text(listOfNotNull(d.brand?.takeIf { it.isNotEmpty() }, d.code?.takeIf { it.isNotEmpty() }, serviceWord).joinToString("  "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable(enabled = !vm.busy) { photoPicker.launch(arrayOf("image/*")) }) {
                                 Icon(WorkisIcons.Camera, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -455,6 +459,13 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, g
                     FormRow(stringResource(R.string.product_name), vm.name, { vm.name = it }, { vm.commitName() }, vm.tick == "name", stacked = true, maxLines = 3)
                     FormRow(stringResource(R.string.description_field), vm.description, { vm.description = it }, { vm.commitDescription() }, vm.tick == "description", stacked = true, minLines = 1, maxLines = 6)
                     if (!isLive) {
+                        // goods or a service (ledger 175): the server's value, a tap posts the cell and the answer is drawn
+                        d.service?.let { service ->
+                            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                KindPicker(service, enabled = !vm.busy) { vm.setService(it) }
+                            }
+                            Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+                        }
                         // the web's group button: the one card — Jowi's three, a new group, the search (ledger 65).
                         // The detail carries no Workis group, so the review row's comes along (ledger 171): the group
                         // chosen here (green), else "Grup seçin" when none was found (beige), else the row's, else Jowi's first.

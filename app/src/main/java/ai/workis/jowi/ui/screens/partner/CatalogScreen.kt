@@ -539,9 +539,10 @@ class CatalogViewModel : ViewModel() {
     }
 
     /** → the error sentence, or null when created. */
-    suspend fun createFamily(name: String, brand: String, category: String): String? {
+    suspend fun createFamily(name: String, brand: String, category: String, service: Boolean = false): String? {
         val (r, err) = partnerCall(lang) {
-            Graph.api.catalogFamilyCreate(jsonBody("name" to name, "brand" to brand.ifBlank { null }, "category" to category.ifBlank { null }), seller)
+            // `service` only for a service (ledger 175): not said = goods — jsonBody drops the null
+            Graph.api.catalogFamilyCreate(jsonBody("name" to name, "brand" to brand.ifBlank { null }, "category" to category.ifBlank { null }, "service" to (if (service) true else null)), seller)
         }
         if (r == null) return err
         val e = jsonError(r)
@@ -2012,6 +2013,29 @@ private fun SheetRowsTable(p: CatalogSheetPage) {
     }
 }
 
+/** Goods or a service (ledger 175) — "Yeni ürün" and a waiting product's preview. The caller owns the value:
+ *  on the preview it is the server's, a tap only posts; the hint stands while a service is chosen. */
+@Composable
+internal fun KindPicker(service: Boolean, enabled: Boolean, onPick: (Boolean) -> Unit) {
+    val colors = WorkisTheme.colors
+    val kindLabel = stringResource(R.string.kind_label)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().semantics { contentDescription = kindLabel }) {
+            listOf(false to R.string.kind_goods, true to R.string.kind_service).forEachIndexed { i, (v, label) ->
+                SegmentedButton(
+                    selected = service == v,
+                    // the standing choice posts nothing
+                    onClick = { if (v != service) onPick(v) },
+                    enabled = enabled,
+                    shape = SegmentedButtonDefaults.itemShape(index = i, count = 2),
+                    colors = SegmentedButtonDefaults.colors(activeContainerColor = colors.surface, activeContentColor = colors.ink, inactiveContainerColor = colors.canvas, inactiveContentColor = colors.muted),
+                ) { Text(stringResource(label), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+        }
+        if (service) Text(stringResource(R.string.kind_service_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun NewProductSheet(vm: CatalogViewModel, onClose: () -> Unit) {
@@ -2020,6 +2044,7 @@ private fun NewProductSheet(vm: CatalogViewModel, onClose: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var brand by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
+    var service by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
     ModalBottomSheet(onDismissRequest = onClose, containerColor = colors.surface) {
@@ -2030,12 +2055,13 @@ private fun NewProductSheet(vm: CatalogViewModel, onClose: () -> Unit) {
                 else TextButton(enabled = name.isNotBlank(), onClick = {
                     scope.launch {
                         busy = true
-                        val e = vm.createFamily(name.trim(), brand, category)
+                        val e = vm.createFamily(name.trim(), brand, category, service)
                         busy = false
                         if (e == null) onClose() else errorText = e
                     }
                 }) { Text(stringResource(R.string.create), color = if (name.isBlank()) colors.faint else colors.accentText, fontWeight = FontWeight.SemiBold) }
             }
+            KindPicker(service, enabled = !busy) { service = it }
             FormSection(null) {
                 FormRow("", name, { name = it }, {}, false, placeholder = stringResource(R.string.product_name), stacked = true)
                 FormRow("", brand, { brand = it }, {}, false, placeholder = stringResource(R.string.brand_field), stacked = true)

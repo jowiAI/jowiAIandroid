@@ -258,10 +258,13 @@ fun OrderStageScreen(
         ) { l.id?.let { doors.lineConfirm(it, onAsk = { a -> vm.ask = a }, onResult = after) } }
     }
     lineMark?.let { l ->
-        // the seller's hand-over mark: the server's `message` (or its refusal) becomes the note
+        // the seller's hand-over mark: the server's `message` (or its refusal) becomes the note;
+        // a service is "given" (ledger 175) — its question names no money, so no payWords variant
+        val service = l.service == true
         ConfirmDialog(
-            stringResource(R.string.line_mark_delivered),
-            payWords(R.string.line_mark_delivered_confirm, R.string.line_mark_delivered_confirm_open),
+            stringResource(if (service) R.string.line_mark_service else R.string.line_mark_delivered),
+            if (service) stringResource(R.string.line_mark_service_confirm)
+            else payWords(R.string.line_mark_delivered_confirm, R.string.line_mark_delivered_confirm_open),
             destructive = false,
             onDismiss = { lineMark = null },
         ) { l.id?.let { doors.lineMarkDelivered(it, after) } }
@@ -483,7 +486,7 @@ private fun LineJob(
         if (l.canMark == true || l.canConfirm == true || l.canObject == true || l.canWithdraw == true) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 // the seller's hand-over mark (`orders/lines/{id}/delivered/`) — the buyer confirms after it
-                if (l.canMark == true) LineAction(stringResource(R.string.line_mark_delivered), colors.accentText, !busy) { onMark(l) }
+                if (l.canMark == true) LineAction(stringResource(if (l.service == true) R.string.line_mark_service else R.string.line_mark_delivered), colors.accentText, !busy) { onMark(l) }
                 if (l.canConfirm == true) LineAction(stringResource(R.string.ap_confirm_delivery), colors.accentText, !busy) { onConfirm(l) }
                 if (l.canObject == true) LineAction(stringResource(R.string.ap_object), colors.danger, !busy) { onObject(l) }
                 if (l.canWithdraw == true) LineAction(stringResource(R.string.ap_object_withdraw), colors.accentText, !busy) { onWithdraw(l) }

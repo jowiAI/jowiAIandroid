@@ -828,9 +828,13 @@
     <string name="kind_catalog">Catalogue</string>
     <string name="kind_certificate">Certificate</string>
     <string name="kind_flyer">Flyer</string>
+    <string name="kind_goods">Goods</string>
+    <string name="kind_label">Goods or service</string>
     <string name="kind_manual">Manual</string>
     <string name="kind_mixed">Mixed</string>
     <string name="kind_price_list">Price list</string>
+    <string name="kind_service">Service</string>
+    <string name="kind_service_hint">A service (installation, dismantling, assembly, consultancy…) is not shipped.</string>
     <string name="kind_spare_parts">Spare parts list</string>
     <string name="knowledge_title">What Jowi learns</string>
     <string name="label_field">Label</string>
@@ -848,6 +852,8 @@
     <string name="line_mark_delivered">I delivered it</string>
     <string name="line_mark_delivered_confirm">The buyer then confirms, and the stage amount is released.</string>
     <string name="line_mark_delivered_confirm_open">The invoice is written to the open account and the buyer\'s 24-hour review begins.</string>
+    <string name="line_mark_service">Service given</string>
+    <string name="line_mark_service_confirm">Report this service as given? The buyer will be asked to confirm.</string>
     <string name="link_hint">Tapping the link in the e-mail works too.</string>
     <string name="list_archive">Archive</string>
     <string name="list_copy_as_draft">New draft from this list</string>

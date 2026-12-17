@@ -222,6 +222,11 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `group_no_fit_seller`, its empty search `group_no_match_seller` (the console keeps `groups_no_*_product`, Gruplar its heading sentences).
   Every sector's "Genel" is in the search (told apart by the sector line) and a tap ALWAYS posts its id — never "already chosen" by
   `workisGroup.id`.
+- Goods or a service (ledger 175): `KindPicker` (CatalogScreen.kt, `kind_goods` / `kind_service`, `kind_service_hint` while a service)
+  on "Yeni ürün" — `service: true` sent ONLY for a service, goods leaves the key out — and above the group row of a WAITING product's
+  preview, only when the detail carries `service`: a tap posts `cell/ {field: "service", value: <bool>}`, the answer is drawn, a refusal is
+  the note and the choice stays the server's (no local state). A live product only adds `kind_service` to its brand/code line. Order stage:
+  `canMark && service` → `line_mark_service` / `line_mark_service_confirm` (no payWords variant), same door. Units come from the server.
 - Unit label (ledger 167): `unitLabel` beside `unit` on the `ask/` answer, a need's `components[]` and history rows — the need card's
   row and the match title print `unitLabel ?: unit`; only `unit` ever goes back (createList, picks, list rows).
 - Earlier orders (ledger 172, `ui/screens/partner/OrderBook.kt` + `data/OrderBookModels.kt`): Siparişler's segment counts and the

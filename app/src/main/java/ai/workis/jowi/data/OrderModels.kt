@@ -269,6 +269,8 @@ data class OrderJobLine(
     val note: String? = null,
     val openAccount: Boolean? = null,
     val canMark: Boolean? = null,
+    /** A service is "given", not delivered (ledger 175) — same door, other words. */
+    val service: Boolean? = null,
     val canConfirm: Boolean? = null,
     val canObject: Boolean? = null,
     val canWithdraw: Boolean? = null,
