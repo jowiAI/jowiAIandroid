@@ -313,6 +313,9 @@ data class CatalogWorkisGroup(
     @Serializable(with = FlexString::class) val id: String? = null,
     val name: String? = null,
     @Serializable(with = FlexBool::class) val found: Boolean? = null,
+    /** The group the seller PROPOSED (ledger 177) while the family still lands in Genel — a name, not a group:
+     *  drawn "<name> · onay bekliyor" in the group's place. Empty = none. */
+    val draft: String? = null,
 )
 
 @Serializable
@@ -373,16 +376,38 @@ data class CatalogBand(
     val mainGroupId: String? = null,
     val mainSector: String? = null,
     val mainParent: String? = null,
+    /** The group the seller proposed for a product still in Genel (ledger 177); null / "" = none. */
+    val groupDraft: String? = null,
     val web: String? = null,
     val webPasted: Boolean? = null,
     val webImages: Int? = null,
     val src: List<CatalogSrcPair> = emptyList(),
+    /** This device's own handle (ledger 178): every decoded band gets a new one; a band redrawn in place keeps
+     *  the one it replaced, and with it its open state and rows. Never sent. */
+    val uid: Long = 0,
 ) {
     /** The `rows/?src=` argument: `productId:familyId` pairs, comma-joined (familyId may be empty). */
     val srcQuery: String get() = src.joinToString(",") { "${it.productId.orEmpty()}:${it.familyId.orEmpty()}" }
-    /** The band's key while slices arrive and after a reload (tree order may shift, the ids do not). */
-    val key: String get() = "${productId.orEmpty()}|${familyId.orEmpty()}|${srcQuery}"
+    /** One band = one (group, family) pair (ledger 178) — how a redrawn band finds the one that stands, and how
+     *  an open band is found again after a full read. A band cut over two slices shares it; `uid` tells them apart. */
+    val key: String get() = "${group.orEmpty()}\u001F${family.orEmpty()}"
+    /** The product has no Workis group of its own (ledger 177): it stands in the sector's fallback `Genel` (the one
+     *  group that keeps its name) — or in none. */
+    val inGenel: Boolean get() = mainGroup.orEmpty() in GENEL_NAMES
+    /** The band's products, once each, in `src` order (`productId` when `src` is empty). */
+    val productIds: List<String>
+        get() {
+            val seen = HashSet<String>()
+            return (if (src.isEmpty()) listOf(productId) else src.map { it.productId })
+                .filterNotNull().filter { it.isNotEmpty() && seen.add(it) }
+        }
+
+    private companion object { val GENEL_NAMES = setOf("", "—", "Genel") }
 }
+
+private val bandUids = java.util.concurrent.atomic.AtomicLong(0)
+/** A fresh device handle for a decoded band. */
+fun nextBandUid(): Long = bandUids.incrementAndGet()
 
 data class CatalogSrcPair(val productId: String? = null, val familyId: String? = null)
 
@@ -399,10 +424,12 @@ object CatalogBandSerializer : KSerializer<CatalogBand> {
             img = t("img"), imgQuality = t("imgQuality"), imgSrc = t("imgSrc"),
             tier = t("tier"), groupHint = t("groupHint"),
             mainGroup = t("mainGroup"), mainGroupId = t("mainGroupId"), mainSector = t("mainSector"), mainParent = t("mainParent"),
+            groupDraft = t("groupDraft"),
             web = t("web"), webPasted = flexBool(o["webPasted"]), webImages = flexInt(o["webImages"]),
             src = (o["src"] as? JsonArray).orEmpty().mapNotNull { e ->
                 (e as? JsonObject)?.let { CatalogSrcPair(flexText(it["productId"]), flexText(it["familyId"])) }
             },
+            uid = nextBandUid(),
         )
     }
     override fun serialize(encoder: Encoder, value: CatalogBand) = encoder.encodeString(value.key)

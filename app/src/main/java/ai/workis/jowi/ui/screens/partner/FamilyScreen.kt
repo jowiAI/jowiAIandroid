@@ -94,6 +94,7 @@ import ai.workis.jowi.ui.components.FormSection
 import ai.workis.jowi.ui.components.openInApp
 import ai.workis.jowi.ui.screens.console.ConsoleSub
 import ai.workis.jowi.ui.screens.console.GroupCardSheet
+import ai.workis.jowi.ui.screens.console.GroupPropose
 import ai.workis.jowi.ui.screens.expert.NoteBand
 import ai.workis.jowi.ui.theme.Beige
 import ai.workis.jowi.ui.theme.Kiremit400
@@ -116,8 +117,9 @@ import java.io.ByteArrayOutputStream
  * The review row's Workis group handed to the preview (ledger 171) — `GET families/{id}/` carries none.
  * [name] = the group chosen on the row or the server's found group (never a fallback's); [missing] =
  * `workisGroup.found == false` and nothing chosen. A place with no row passes the empty seed.
+ * Ledger 177: [draft] = `workisGroup.draft`, the group the seller proposed (a name, waiting).
  */
-data class FamilyGroupSeed(val name: String? = null, val missing: Boolean = false)
+data class FamilyGroupSeed(val name: String? = null, val missing: Boolean = false, val draft: String? = null)
 
 /**
  * Family preview — one proposed / approved family: photo, editable name and
@@ -207,8 +209,19 @@ class FamilyViewModel : ViewModel() {
     var rowGroupName by mutableStateOf<String?>(null)
         private set
 
+    /** The group the seller proposed (ledger 177) — from the row, or written here. */
+    var groupDraft by mutableStateOf<String?>(null)
+        private set
+
     /** The row's value, every time the screen is entered (ledger 171). */
-    fun seedGroup(seed: FamilyGroupSeed) { rowGroupName = seed.name; groupMissing = seed.missing }
+    fun seedGroup(seed: FamilyGroupSeed) { rowGroupName = seed.name; groupMissing = seed.missing; groupDraft = seed.draft }
+
+    /** "Öner ve yayınla" (ledger 177): the name on the family, then approve/ — a success leaves like a publish; a
+     *  refused publish is the note and the written proposal stays (drawn in the group's place). */
+    fun proposeGroup(sendLabel: String): GroupPropose? =
+        groupDoor.proposeFamily(id, sendLabel, written = { groupDraft = it }) { ok, msg ->
+            if (ok) done = true else note = msg
+        }
 
     fun openGroupCard(notice: String? = null) {
         groupNotice = notice
@@ -483,6 +496,7 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, g
                             Spacer(Modifier.width(8.dp))
                             val rowGroup = vm.rowGroupName?.takeIf { it.isNotEmpty() }
                             if (chosenGroup != null) Text(chosenGroup, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = SuccessGreen, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                            else if (!vm.groupDraft.isNullOrEmpty()) Text("${vm.groupDraft} · ${stringResource(R.string.group_waiting)}", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.beige, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
                             else if (vm.groupMissing) Text(stringResource(R.string.group_choose), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.beige, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
                             else if (rowGroup != null) Text(rowGroup, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
                             else if (firstPick != null) Text(
@@ -702,6 +716,8 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, g
             // a waiting family only (ledger 171)
             onLeave = if (isLive) null else ({ vm.showGroupCard = false; vm.publishWithoutGroup() }),
             sellerSeat = vm.groupDoor.sellerSeat,
+            // a waiting family only (ledger 177): a live product's proposal is the live catalogue's band card
+            propose = if (isLive) null else vm.proposeGroup(stringResource(R.string.group_propose_publish)),
         )
     }
     editVariant?.let { v -> VariantSheet(vm, v) { editVariant = null } }

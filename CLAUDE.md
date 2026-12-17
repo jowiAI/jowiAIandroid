@@ -227,6 +227,30 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   preview, only when the detail carries `service`: a tap posts `cell/ {field: "service", value: <bool>}`, the answer is drawn, a refusal is
   the note and the choice stays the server's (no local state). A live product only adds `kind_service` to its brand/code line. Order stage:
   `canMark && service` → `line_mark_service` / `line_mark_service_confirm` (no payWords variant), same door. Units come from the server.
+- A seller proposes the missing group (ledger 177, `data/GroupDraftModels.kt`, `GroupCardSheet` `ProposeSection`, `FamilyGroupDoor`
+  `proposeFamily` / `proposeProducts`): the card's "Uygun grup yok, yeni grup önerin" stands above "böyle yayınla" only while
+  `FamilyGroupDoor.mayPropose` (a seller's own seat, or a console seat whose rights say `canWrite: false`). Opened, it asks
+  `group-suggestions/?new=1&family=|product=` once (failure/empty = only the box), sends from 3 trimmed letters, busy-guarded, the sheet
+  not dismissable while sending. Waiting family: cell `{field: "groupDraft", value, sure?}`, and approve/ ONLY when that was written (a
+  refused publish = its sentence, the proposal stays). Live band: `products/{id}/group-draft/ {name, sure?}` on each product, the first
+  answer judges. A refusal is read ONCE (`refusalBody` → `groupProposeRefusal`): sentence + `groups` rows (a tap = the normal choose
+  path) + "Benimki farklı, yine de öner" only for `group_similar` (the one place `sure: true` is sent); typing clears it.
+  `workisGroup.draft` (review row, `FamilyGroupSeed.draft` → preview) and `bands[].groupDraft` draw "<name> · onay bekliyor"
+  (`GroupWaitingLine`, hourglass, beige) in the group's place. A live band with `inGenel` (`mainGroup` "", "—", "Genel") gets
+  `BandGroupRow` under it → `LiveGroupCard`: a choice posts `bands/move/ {productIds, groupId}` (`leftShared > 0` → `group_left_shared`).
+  Gruplar: `drafts` (from `console/groups/drafts/` on appear, also `headings/`) — the tree tab's door row, the second tab for a seat
+  that may write OR where a proposal waits (a reader's tab is named `groups_drafts_title`), the rows above the headings; `canSettle` →
+  "Olduğu gibi aç" (asked) / "Düzelt ya da grup seç" (the card, `similar` on top as `groups_similar`, Genel out of the search) →
+  `drafts/settle/ {key} | {key, groupId} | {key, name, toSectorId, parentId?}`; otherwise `groups_draft_coordinator`, no buttons.
+- The live catalogue redraws in place (ledger 178, `data/CatalogRedraw.kt` pure + `CatalogViewModel.redrawBands`): after a withdrawal,
+  a band move or a proposal only `bands/?products=` (the touched bands' `src` products, ≤ 60 a call, a band never split). Match by
+  `CatalogBand.key` = (group, family): same → keeps its place and `uid` (open state + rows re-read), missing → goes, new → inserted by
+  `CatalogRedraw.treeKey` (Turkish alphabet, letters after digits and signs, sub-group after its parent, headings `mainGroup ≠ group`
+  last — equal to the server's `_band_key`). Full read when loading, nothing to ask, a band > 60, a failed call or a fold into an
+  unasked band; an answer older than a full read (`bandsGen`) is dropped. Open state is by `uid` (fresh per decoded band); a full read
+  finds open bands again by key as their slice arrives. `acted()` (live cell, rate, redraw) → a `catalog` stamp within 30 s re-reads
+  only the counts; a review/upload act and a return from a family (`familyClosed()`: bands read whole when a live count moved)
+  forget it. A refused withdrawal reads nothing. The catalogue has no pull-to-refresh.
 - Transport quoted per job (ledger 176, `data/TransportModels.kt` + `ui/screens/partner/TransportViews.kt`): Kargo reads
   `GET cargo/transport/` on its own (a failed/404 read changes nothing) and draws "Taşıma talepleri" ABOVE the open jobs only when
   `requests` is not empty. The form (`TransportQuoteSheet`): `exclusiveNote` on top as sent, vehicles and currencies ONLY from the

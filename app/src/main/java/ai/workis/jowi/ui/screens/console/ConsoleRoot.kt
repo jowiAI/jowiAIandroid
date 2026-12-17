@@ -171,7 +171,12 @@ fun ConsoleRoot(vm: ConsoleViewModel = viewModel()) {
             catalogVm.seller = d.seller
             ai.workis.jowi.ui.screens.partner.CatalogScreen(catalogVm, onBack = { dest = ConsoleDest.CatalogSellers }, onOpenFamily = { id, group -> dest = ConsoleDest.Family(d.seller, d.name, id, group) })
         }
-        is ConsoleDest.Family -> ai.workis.jowi.ui.screens.partner.FamilyScreen(d.id, onBack = { dest = ConsoleDest.Catalog(d.seller, d.name) }, seller = d.seller, group = d.group)
+        is ConsoleDest.Family -> {
+            // the same catalogue the row came from: back, it reads the counts (and the bands when a live count moved)
+            val catalogVm: ai.workis.jowi.ui.screens.partner.CatalogViewModel = androidx.lifecycle.viewmodel.compose.viewModel(key = "console-catalog-${d.seller}")
+            catalogVm.seller = d.seller
+            ai.workis.jowi.ui.screens.partner.FamilyScreen(d.id, onBack = { dest = ConsoleDest.Catalog(d.seller, d.name); catalogVm.familyClosed() }, seller = d.seller, group = d.group)
+        }
         ConsoleDest.Groups -> {
             val groupsVm: GroupsViewModel = viewModel()
             ConsoleSub(stringResource(R.string.groups_title), { dest = ConsoleDest.Home }, trailing = { GroupsTitleActions(groupsVm) }) {

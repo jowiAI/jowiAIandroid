@@ -31,7 +31,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,6 +53,8 @@ import ai.workis.jowi.R
 import ai.workis.jowi.data.GroupCardChoice
 import ai.workis.jowi.data.GroupListRow
 import ai.workis.jowi.data.GroupPick
+import ai.workis.jowi.data.GroupProposeReply
+import ai.workis.jowi.data.NewGroupName
 import ai.workis.jowi.data.GroupTarget
 import ai.workis.jowi.data.GroupTargetParent
 import ai.workis.jowi.ui.theme.Kiremit400
@@ -97,14 +101,21 @@ fun GroupCardSheet(
     notice: String? = null,
     onLeave: (() -> Unit)? = null,
     sellerSeat: Boolean = false,
+    propose: GroupPropose? = null,
+    picksTitle: String? = null,
+    noFitText: String? = null,
+    noMatchText: String? = null,
 ) {
     val colors = WorkisTheme.colors
     val lang by Graph.language.collectAsState()
     val locale = remember(lang) { Locale.forLanguageTag(lang) }
+    // a proposal on its way is never cut by a swipe (its second step, approve/, would be lost from sight)
+    var sending by remember { mutableStateOf(false) }
+    val sendingNow by rememberUpdatedState(sending)
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!sendingNow) onDismiss() },
         containerColor = colors.canvas,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || !sendingNow }),
     ) {
         Column(
             Modifier
@@ -130,7 +141,7 @@ fun GroupCardSheet(
 
             // 1. Jowi suggests
             if (picks != null || reading) {
-                CardEyebrow(stringResource(R.string.groups_jowi_suggests), locale)
+                CardEyebrow(picksTitle ?: stringResource(R.string.groups_jowi_suggests), locale)
                 CardBox {
                     when {
                         picks == null -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
@@ -139,7 +150,7 @@ fun GroupCardSheet(
                             Text(stringResource(R.string.groups_reading), fontSize = 13.sp, color = colors.muted)
                         }
                         picks.isEmpty() -> Text(
-                            stringResource(
+                            noFitText ?: stringResource(
                                 when {
                                     !forProduct -> R.string.groups_no_fit_heading
                                     sellerSeat -> R.string.group_no_fit_seller
@@ -188,7 +199,7 @@ fun GroupCardSheet(
                     Spacer(Modifier.height(8.dp))
                     if (matches.isEmpty()) {
                         Text(
-                            stringResource(
+                            noMatchText ?: stringResource(
                                 when {
                                     !forProduct -> R.string.groups_no_match_heading
                                     sellerSeat -> R.string.group_no_match_seller
@@ -216,7 +227,15 @@ fun GroupCardSheet(
                 }
             }
 
-            // 4. No group fits (ledger 171): the product goes live in Genel and Workis owes it a group
+            // 4. No group fits, a name for it (ledger 177): a seat that cannot make a group proposes one
+            if (propose != null) {
+                Spacer(Modifier.height(18.dp))
+                ProposeSection(propose, busy, onSending = { sending = it }, onSent = onDismiss) { g ->
+                    onChoose(GroupCardChoice.Existing(g.id.orEmpty(), g.name.orEmpty()))
+                }
+            }
+
+            // 5. No group fits (ledger 171): the product goes live in Genel and Workis owes it a group
             if (onLeave != null) {
                 Spacer(Modifier.height(18.dp))
                 CardBox {
@@ -237,6 +256,103 @@ fun GroupCardSheet(
             Spacer(Modifier.height(30.dp))
         }
     }
+}
+
+/**
+ * The seller's way on when the group is missing (ledger 177). [names] asks Jowi's new names once the section is
+ * opened (an empty list on a failure — then only the name box stands); [send] posts the name (`sure` only from
+ * "propose anyway") in the caller's scope and answers once. The caller decides what a sent proposal does next.
+ */
+class GroupPropose(
+    val sendLabel: String,
+    val names: (done: (List<NewGroupName>) -> Unit) -> Unit,
+    val send: (name: String, sure: Boolean, done: (GroupProposeReply) -> Unit) -> Unit,
+)
+
+/** Closed: one row + its note. Open: Jowi's names (a tap fills the box), the box, the refusal with its groups
+ *  (a tap chooses that group), "propose anyway" only for `group_similar`, the send button (from 3 letters). */
+@Composable
+private fun ProposeSection(
+    p: GroupPropose,
+    busy: Boolean,
+    onSending: (Boolean) -> Unit,
+    onSent: () -> Unit,
+    onPick: (ai.workis.jowi.data.GroupLike) -> Unit,
+) {
+    val colors = WorkisTheme.colors
+    val lang by Graph.language.collectAsState()
+    val locale = remember(lang) { Locale.forLanguageTag(lang) }
+    var open by remember { mutableStateOf(false) }
+    var proposed by remember { mutableStateOf("") }
+    var newNames by remember { mutableStateOf<List<NewGroupName>?>(null) }   // null = Jowi is still looking
+    var refusal by remember { mutableStateOf<GroupProposeReply.Refused?>(null) }
+    var sending by remember { mutableStateOf(false) }
+    val name = proposed.trim()
+    fun send(sure: Boolean) {
+        if (sending || busy || name.length < 3) return
+        sending = true; onSending(true)
+        p.send(name, sure) { reply ->
+            sending = false; onSending(false)
+            when (reply) {
+                GroupProposeReply.Sent -> onSent()
+                is GroupProposeReply.Refused -> refusal = reply
+            }
+        }
+    }
+    if (!open) {
+        CardBox {
+            Text(
+                stringResource(R.string.group_propose), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .clickable(enabled = !busy) { open = true; p.names { newNames = it } }
+                    .padding(vertical = 12.dp),
+            )
+        }
+    } else {
+        CardEyebrow(stringResource(R.string.group_propose_title), locale)
+        CardBox {
+            val names = newNames
+            if (names == null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = colors.muted)
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.group_propose_reading), fontSize = 13.sp, color = colors.muted)
+            } else names.filter { !it.name.isNullOrBlank() }.forEach { n ->
+                CardRow(n.name.orEmpty(), n.why.orEmpty(), strong = true, enabled = !sending) { proposed = n.name.orEmpty(); refusal = null }
+                Hairline()
+            }
+            Spacer(Modifier.height(8.dp))
+            CardField(proposed, { proposed = it; refusal = null }, stringResource(R.string.group_propose_placeholder))
+            refusal?.let { r ->
+                Text(r.sentence, fontSize = 13.sp, lineHeight = 18.sp, color = colors.beige, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp))
+                r.groups.forEachIndexed { i, g ->
+                    CardRow(g.name.orEmpty(), g.place, strong = true, enabled = !sending && !busy) { onPick(g) }
+                    if (i < r.groups.lastIndex) Hairline()
+                }
+                if (r.similar) Text(
+                    stringResource(R.string.group_propose_anyway), fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                    color = if (sending) colors.faint else colors.accentText,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(enabled = !sending && !busy) { send(sure = true) }.padding(vertical = 12.dp),
+                )
+            }
+            val enabled = !sending && !busy && name.length >= 3
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(enabled = enabled) { send(sure = false) }.padding(vertical = 12.dp),
+            ) {
+                Text(
+                    p.sendLabel, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (enabled) colors.accentText else colors.faint, modifier = Modifier.weight(1f),
+                )
+                if (sending) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.muted)
+            }
+        }
+    }
+    Text(
+        stringResource(R.string.group_propose_note), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted,
+        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
+    )
 }
 
 /** One picker option: a target sector, and a top group there or null (top level). */

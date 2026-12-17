@@ -81,6 +81,7 @@ import ai.workis.jowi.Graph
 import ai.workis.jowi.R
 import ai.workis.jowi.data.ApiResult
 import ai.workis.jowi.data.GroupCardChoice
+import ai.workis.jowi.data.GroupDraft
 import ai.workis.jowi.data.GroupHeading
 import ai.workis.jowi.data.GroupPick
 import ai.workis.jowi.data.GroupsHeadingsPage
@@ -189,6 +190,14 @@ class GroupsViewModel : ViewModel() {
     /** The heading whose group card is open. */
     var card by mutableStateOf<GroupUnboundHeading?>(null)
 
+    // --- what sellers proposed (ledger 177) — every seat of the page reads it ---
+    var drafts by mutableStateOf<List<GroupDraft>>(emptyList())
+        private set
+    /** The proposal whose group card is open ("Düzelt ya da grup seç"). */
+    var cardDraft by mutableStateOf<GroupDraft?>(null)
+    /** The proposal "Olduğu gibi aç" asks about. */
+    var openDraft by mutableStateOf<GroupDraft?>(null)
+
     private var messageJob: Job? = null
     private val lang get() = Graph.language.value
     private val slug get() = page?.sector?.slug.orEmpty()
@@ -247,7 +256,7 @@ class GroupsViewModel : ViewModel() {
             val r = readHeadings()
             headingsLoading = false
             when (r) {
-                is ApiResult.Ok -> { headings = r.value; readPicksOnce() }
+                is ApiResult.Ok -> { headings = r.value; r.value.drafts?.let { drafts = it }; readPicksOnce() }
                 is ApiResult.Err -> if (headings == null) headingsError = r.message else show(r.message, true)
             }
         }
@@ -289,7 +298,7 @@ class GroupsViewModel : ViewModel() {
         send(onOk = {
             card = null
             headingPicks = headingPicks?.minus(key)
-            viewModelScope.launch { (readHeadings() as? ApiResult.Ok)?.let { headings = it.value } }
+            viewModelScope.launch { (readHeadings() as? ApiResult.Ok)?.let { headings = it.value; it.value.drafts?.let { d -> drafts = d } } }
         }) { s ->
             Graph.api.consoleGroupsHeadingBind(
                 when (choice) {
@@ -297,6 +306,48 @@ class GroupsViewModel : ViewModel() {
                     is GroupCardChoice.New -> GroupsHeadingBindBody(s, key, name = choice.name, toSectorId = choice.sectorId, parentId = choice.parentId)
                 },
             )
+        }
+    }
+
+    /** `GET console/groups/drafts/` — on every appear; a failure keeps what stands. */
+    fun loadDrafts() {
+        viewModelScope.launch {
+            try {
+                val r = Graph.api.consoleGroupDrafts()
+                if (r.success != false) r.drafts?.let { drafts = it }
+            } catch (e: Exception) {
+                android.util.Log.w("Groups", "drafts read failed", e)
+            }
+        }
+    }
+
+    /**
+     * `drafts/settle/`: `{key}` opens it as proposed · `{key, name, toSectorId, parentId?}` corrected · `{key, groupId}`
+     * bound to a group that stands. The server's sentence under the title; the list, and after a success the tree
+     * and the headings, read again.
+     */
+    fun settleDraft(d: GroupDraft, extra: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap()) {
+        val key = d.key ?: return
+        if (busy) return
+        busy = true
+        viewModelScope.launch {
+            val body = kotlinx.serialization.json.JsonObject(mapOf("key" to kotlinx.serialization.json.JsonPrimitive(key)) + extra)
+            var ok = false
+            try {
+                val r = Graph.api.consoleGroupDraftSettle(body)
+                if (r.success == false) show(r.error ?: statusMessage(-1, lang), true)
+                else { ok = true; show(r.message.orEmpty(), false); r.drafts?.let { drafts = it } }
+            } catch (e: HttpException) {
+                show(serverSentence(e) ?: statusMessage(e.code(), lang), true)
+            } catch (e: java.io.IOException) {
+                show(statusMessage(null, lang), true)
+            } catch (e: Exception) {
+                show(statusMessage(-1, lang), true)
+            }
+            busy = false
+            if (!ok) { loadDrafts(); return@launch }
+            load()
+            if (page?.canWrite == true) (readHeadings() as? ApiResult.Ok)?.let { headings = it.value; it.value.drafts?.let { d -> drafts = d } }
         }
     }
 
@@ -366,7 +417,7 @@ fun GroupsTitleActions(vm: GroupsViewModel) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (vm.busy || vm.headingsLoading) WorkisMark(size = 16, breathing = true)
         // expand / collapse belong to the tree; the headings tab has no trailing menu
-        if (vm.tab == 0 || vm.page?.canWrite != true) Box {
+        if (vm.tab == 0 || (vm.page?.canWrite != true && vm.drafts.isEmpty())) Box {
             IconButton(onClick = { open = true }) {
                 Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.groups_collapse_all), tint = colors.ink)
             }
@@ -395,6 +446,7 @@ fun ConsoleGroupsScreen(vm: GroupsViewModel = viewModel()) {
     val locale = remember(lang) { Locale.forLanguageTag(lang) }
     LaunchedEffect(Unit) {
         ScreenContext.clear()
+        vm.loadDrafts()
         if (vm.page == null) vm.load(null)
     }
 
@@ -422,15 +474,18 @@ fun ConsoleGroupsScreen(vm: GroupsViewModel = viewModel()) {
                 WorkisMark(size = 24, breathing = true)
             }
             else -> {
-                val tabs = page.canWrite == true
+                val canWrite = page.canWrite == true
+                // the tab is drawn for a seat that may write, and where a proposal waits (ledger 177, the web's rule)
+                val tabs = canWrite || vm.drafts.isNotEmpty()
+                LaunchedEffect(tabs) { if (!tabs) vm.tab = 0 }
                 if (tabs) {
-                    GroupsTabs(vm)
+                    GroupsTabs(vm, canWrite)
                     Spacer(Modifier.height(10.dp))
                 }
                 if (tabs && vm.tab == 1) {
                     GroupsField(vm.headingSearch, { vm.headingSearch = it }, stringResource(R.string.groups_headings_search), leadingSearch = true)
                     Spacer(Modifier.height(10.dp))
-                    HeadingsList(vm, locale)
+                    HeadingsList(vm, locale, canWrite)
                 } else {
                     GroupsField(vm.search, { vm.search = it }, stringResource(R.string.groups_search_prompt), leadingSearch = true)
                     Spacer(Modifier.height(10.dp))
@@ -456,6 +511,29 @@ private fun GroupsList(vm: GroupsViewModel, page: GroupsPage, locale: Locale) {
     val shown = if (searching) groups.filter { hits(it) } else groups
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        // 0. What sellers proposed (ledger 177): the door to the second tab, with its count
+        if (vm.drafts.isNotEmpty()) {
+            item(key = "drafts-door") {
+                GroupsCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                            .clickable(role = Role.Button) { vm.tab = 1; if (canWrite && vm.headings == null) vm.loadHeadings() }
+                            .padding(vertical = 6.dp),
+                    ) {
+                        Icon(WorkisIcons.Tray, contentDescription = null, tint = colors.ink, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.groups_drafts_title), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+                        Text(
+                            "${vm.drafts.size}", fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.accentText,
+                            modifier = Modifier.background(colors.ink.copy(alpha = 0.07f), CircleShape).padding(horizontal = 7.dp, vertical = 3.dp),
+                        )
+                        Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
+            }
+        }
         // 1. Sector
         item(key = "sector") {
             Eyebrow(stringResource(R.string.groups_sector), locale)
@@ -553,12 +631,14 @@ private fun GroupsList(vm: GroupsViewModel, page: GroupsPage, locale: Locale) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GroupsTabs(vm: GroupsViewModel) {
+private fun GroupsTabs(vm: GroupsViewModel, canWrite: Boolean) {
     val colors = WorkisTheme.colors
     val n = vm.headings?.headings?.size
     val labels = listOf(
         stringResource(R.string.groups_tab_tree),
-        stringResource(R.string.groups_tab_headings) + (n?.let { " · $it" } ?: ""),
+        // a seat that only reads has the second tab for the proposals alone: it is named after them
+        if (canWrite) stringResource(R.string.groups_tab_headings) + (n?.let { " · $it" } ?: "")
+        else stringResource(R.string.groups_drafts_title) + " · ${vm.drafts.size}",
     )
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         labels.forEachIndexed { i, label ->
@@ -566,7 +646,7 @@ private fun GroupsTabs(vm: GroupsViewModel) {
                 selected = vm.tab == i,
                 onClick = {
                     vm.tab = i
-                    if (i == 1 && vm.headings == null) vm.loadHeadings()
+                    if (i == 1 && canWrite && vm.headings == null) vm.loadHeadings()
                 },
                 shape = SegmentedButtonDefaults.itemShape(index = i, count = labels.size),
                 colors = SegmentedButtonDefaults.colors(
@@ -591,36 +671,60 @@ private fun GroupsTabs(vm: GroupsViewModel) {
 // MARK: - the headings tab
 
 @Composable
-private fun HeadingsList(vm: GroupsViewModel, locale: Locale) {
+private fun HeadingsList(vm: GroupsViewModel, locale: Locale, canWrite: Boolean) {
     val colors = WorkisTheme.colors
-    LaunchedEffect(Unit) { if (vm.headings == null && vm.headingsError == null) vm.loadHeadings() }
+    LaunchedEffect(canWrite) { if (canWrite && vm.headings == null && vm.headingsError == null) vm.loadHeadings() }
     val hp = vm.headings
-    when {
-        hp == null && vm.headingsError != null -> Column(Modifier.padding(4.dp)) {
-            Text(vm.headingsError.orEmpty(), fontSize = 13.sp, color = colors.danger)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.retry), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText,
-                modifier = Modifier.clickable(enabled = !vm.headingsLoading) { vm.loadHeadings() }.padding(vertical = 6.dp),
-            )
-        }
-        hp == null -> Box(Modifier.fillMaxWidth().padding(top = 30.dp), contentAlignment = Alignment.Center) {
-            WorkisMark(size = 24, breathing = true)
-        }
-        else -> {
-            val all = hp.headings.orEmpty()
-            val sellers = remember(all, locale) {
-                val c = java.text.Collator.getInstance(locale)
-                all.flatMap { it.sellers.orEmpty() }.filter { it.isNotBlank() }.distinct().sortedWith(c)
+    val q = fold(vm.headingSearch.trim(), locale)
+    fun hit(s: String?) = s != null && fold(s, locale).contains(q)
+    // the proposals stand above the headings (ledger 177), searched by the same field
+    val drafts = vm.drafts.filter { d ->
+        q.isEmpty() || (listOf(d.name) + d.names.orEmpty() + d.sellers.orEmpty() + d.headings.orEmpty()).any { hit(it) }
+    }
+    val all = hp?.headings.orEmpty()
+    val sellers = remember(all, locale) {
+        val c = java.text.Collator.getInstance(locale)
+        all.flatMap { it.sellers.orEmpty() }.filter { it.isNotBlank() }.distinct().sortedWith(c)
+    }
+    val filter = vm.sellerFilter?.takeIf { it in sellers }
+    val shown = all.filter { h ->
+        (filter == null || filter in h.sellers.orEmpty()) &&
+            (q.isEmpty() || hit(h.label) || h.sellers.orEmpty().any { hit(it) } || h.sectors.orEmpty().any { hit(it) })
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        if (drafts.isNotEmpty()) {
+            item(key = "drafts") {
+                Eyebrow("${stringResource(R.string.groups_drafts_title)} · ${vm.drafts.size}", locale)
+                GroupsCard {
+                    drafts.forEachIndexed { i, d ->
+                        DraftRow(vm, d, locale)
+                        if (i < drafts.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+                    }
+                }
+                Footer(stringResource(R.string.groups_drafts_intro))
+                Spacer(Modifier.height(12.dp))
             }
-            val filter = vm.sellerFilter?.takeIf { it in sellers }
-            val q = fold(vm.headingSearch.trim(), locale)
-            fun hit(s: String?) = s != null && fold(s, locale).contains(q)
-            val shown = all.filter { h ->
-                (filter == null || filter in h.sellers.orEmpty()) &&
-                    (q.isEmpty() || hit(h.label) || h.sellers.orEmpty().any { hit(it) } || h.sectors.orEmpty().any { hit(it) })
+        } else if (!canWrite && vm.drafts.isNotEmpty()) {
+            item(key = "drafts-none") { Muted(stringResource(R.string.groups_no_match)) }
+        }
+        if (!canWrite) return@LazyColumn
+        when {
+            hp == null && vm.headingsError != null -> item(key = "error") {
+                Column(Modifier.padding(4.dp)) {
+                    Text(vm.headingsError.orEmpty(), fontSize = 13.sp, color = colors.danger)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.retry), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText,
+                        modifier = Modifier.clickable(enabled = !vm.headingsLoading) { vm.loadHeadings() }.padding(vertical = 6.dp),
+                    )
+                }
             }
-            LazyColumn(Modifier.fillMaxSize()) {
+            hp == null -> item(key = "loading") {
+                Box(Modifier.fillMaxWidth().padding(top = 30.dp), contentAlignment = Alignment.Center) {
+                    WorkisMark(size = 24, breathing = true)
+                }
+            }
+            else -> {
                 if (sellers.size > 1) {
                     item(key = "sellers") {
                         Eyebrow(stringResource(R.string.groups_seller_filter), locale)
@@ -655,6 +759,50 @@ private fun HeadingsList(vm: GroupsViewModel, locale: Locale) {
                 }
             }
         }
+    }
+}
+
+/**
+ * One proposal (ledger 177): the name · "N ÜRÜN", who proposed it and their sector, the catalogue headings, examples,
+ * the groups it looks like. `canSettle` → "Olduğu gibi aç" (asked first) and "Düzelt ya da grup seç" (the group
+ * card, the similar groups on top — it needs the headings read for the sectors and the groups); otherwise only
+ * "koordinatör karar verir". Both doors are borderless accent text — no fill on this page.
+ */
+@Composable
+private fun DraftRow(vm: GroupsViewModel, d: GroupDraft, locale: Locale) {
+    val colors = WorkisTheme.colors
+    @Composable fun small(t: String) = Text(t, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(d.name.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                ("${d.productCount ?: 0} " + stringResource(R.string.groups_product_unit)).uppercase(locale),
+                fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 0.5.sp, color = colors.muted,
+            )
+        }
+        val who = listOf(d.sellers.orEmpty().joinToString(", "), d.homeSector.orEmpty()).filter { it.isNotEmpty() }
+        if (who.isNotEmpty()) small(who.joinToString(" · "))
+        d.headings?.takeIf { it.isNotEmpty() }?.let { small("${stringResource(R.string.groups_headings)}: ${it.joinToString(", ")}") }
+        d.examples?.takeIf { it.isNotEmpty() }?.let { small(it.joinToString(" · ")) }
+        d.similar?.takeIf { it.isNotEmpty() }?.let { s ->
+            small("${stringResource(R.string.groups_similar)}: " + s.joinToString(", ") { g -> if (g.place.isEmpty()) g.name.orEmpty() else "${g.name.orEmpty()} (${g.place})" })
+        }
+        if (d.canSettle == true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.padding(top = 2.dp)) {
+                Text(
+                    stringResource(R.string.groups_draft_open), fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                    color = if (vm.busy) colors.faint else colors.accentText,
+                    modifier = Modifier.clickable(enabled = !vm.busy, role = Role.Button) { vm.openDraft = d }.padding(vertical = 6.dp),
+                )
+                val ready = vm.headings != null && !vm.busy
+                Text(
+                    stringResource(R.string.groups_draft_correct), fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                    color = if (ready) colors.accentText else colors.faint,
+                    modifier = Modifier.clickable(enabled = ready, role = Role.Button) { vm.cardDraft = d }.padding(vertical = 6.dp),
+                )
+            }
+        } else small(stringResource(R.string.groups_draft_coordinator))
     }
 }
 
@@ -1047,6 +1195,60 @@ private fun GroupsOverlays(vm: GroupsViewModel, locale: Locale) {
                 busy = vm.busy,
                 onChoose = { vm.chooseForHeading(h, it) },
                 onDismiss = { vm.card = null },
+            )
+        }
+    }
+
+    // a proposal opened as it stands — asked first (ledger 177)
+    vm.openDraft?.let { d ->
+        val colors = WorkisTheme.colors
+        AlertDialog(
+            onDismissRequest = { vm.openDraft = null },
+            containerColor = colors.surface,
+            title = { Text(listOfNotNull(d.homeSector, d.name).filter { it.isNotEmpty() }.joinToString(" › "), color = colors.ink) },
+            text = { Text(stringResource(R.string.groups_draft_open_confirm), color = colors.muted) },
+            confirmButton = {
+                TextButton(onClick = { vm.openDraft = null; vm.settleDraft(d) }) {
+                    Text(stringResource(R.string.groups_draft_open), color = colors.accentText, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { vm.openDraft = null }) { Text(stringResource(R.string.cancel), color = colors.muted) } },
+        )
+    }
+
+    // a proposal corrected, or bound to a group that stands: the one group card, the similar groups on top
+    vm.cardDraft?.let { d ->
+        val hp = vm.headings
+        val picks = d.similar.orEmpty().filter { !it.id.isNullOrEmpty() }.map { GroupPick(groupId = it.id, name = it.name, sector = it.place, why = null) }
+        key(d.key) {
+            GroupCardSheet(
+                title = d.name.orEmpty(),
+                picks = picks.ifEmpty { null },
+                reading = false,
+                forProduct = false,
+                canMakeNew = hp?.canWrite == true,
+                targets = hp?.targets.orEmpty(),
+                suggestedName = d.name.orEmpty(),
+                homeSectorSlug = hp?.targets.orEmpty().firstOrNull { it.id == d.homeSectorId }?.slug,
+                groups = hp?.groups.orEmpty().filter { it.name != "Genel" && it.slug != "genel" },
+                busy = vm.busy,
+                onChoose = { choice ->
+                    vm.cardDraft = null
+                    when (choice) {
+                        is GroupCardChoice.Existing -> vm.settleDraft(d, mapOf("groupId" to kotlinx.serialization.json.JsonPrimitive(choice.groupId)))
+                        is GroupCardChoice.New -> vm.settleDraft(
+                            d,
+                            buildMap {
+                                put("name", kotlinx.serialization.json.JsonPrimitive(choice.name))
+                                put("toSectorId", kotlinx.serialization.json.JsonPrimitive(choice.sectorId))
+                                choice.parentId?.let { put("parentId", kotlinx.serialization.json.JsonPrimitive(it)) }
+                            },
+                        )
+                    }
+                },
+                onDismiss = { vm.cardDraft = null },
+                picksTitle = stringResource(R.string.groups_similar),
+                noMatchText = stringResource(R.string.groups_no_match),
             )
         }
     }

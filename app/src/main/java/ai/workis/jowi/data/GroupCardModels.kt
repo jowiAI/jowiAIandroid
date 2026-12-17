@@ -61,6 +61,8 @@ data class GroupsHeadingsPage(
     val headings: List<GroupUnboundHeading>? = null,
     val targets: List<GroupTarget>? = null,
     val groups: List<GroupListRow>? = null,
+    /** What sellers proposed (ledger 177) — absent on an older server. */
+    val drafts: List<GroupDraft>? = null,
     val error: String? = null,
 )
 

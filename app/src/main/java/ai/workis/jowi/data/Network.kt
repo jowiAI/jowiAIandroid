@@ -105,13 +105,20 @@ private fun bodyField(e: HttpException, vararg keys: String): String? = runCatch
  * A refusal's `code` as sent — "" included; null only when the body carries no `code` key (an
  * older server). Reads the error body, so call it INSTEAD of `messageFromBody`, with [refusal].
  */
-fun refusalFromBody(e: HttpException, lang: String): Pair<String, String?> {
+fun refusalFromBody(e: HttpException, lang: String): Pair<String, String?> =
+    refusalBody(e, lang).let { it.sentence to it.code }
+
+/** A refusal read ONCE: the sentence (`message`, else `error`, else the status idiom), `code` as sent, and the
+ *  whole body for what else it carries (ledger 177: the 409's `groups`). */
+data class Refusal(val sentence: String, val code: String?, val body: kotlinx.serialization.json.JsonObject?)
+
+fun refusalBody(e: HttpException, lang: String): Refusal {
     val obj = runCatching {
         e.response()?.errorBody()?.string()?.let { WorkisJson.decodeFromString<kotlinx.serialization.json.JsonObject>(it) }
     }.getOrNull()
     fun word(k: String) = (obj?.get(k) as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.content
     val said = word("message")?.takeIf { it.isNotBlank() } ?: word("error")?.takeIf { it.isNotBlank() } ?: statusMessage(e.code(), lang)
-    return said to word("code")
+    return Refusal(said, word("code"), obj)
 }
 
 /** Pull the `error` code out of a non-2xx apply response body, if present. */

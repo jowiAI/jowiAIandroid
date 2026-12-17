@@ -132,6 +132,11 @@ import ai.workis.jowi.data.GroupSuggestions
 import ai.workis.jowi.data.GroupTarget
 import ai.workis.jowi.data.GroupsAddBody
 import ai.workis.jowi.data.GroupsHeadingsPage
+import ai.workis.jowi.data.GroupProposeReply
+import ai.workis.jowi.data.GroupSubject
+import ai.workis.jowi.data.NewGroupName
+import ai.workis.jowi.data.groupProposeRefusal
+import ai.workis.jowi.ui.screens.console.GroupPropose
 import ai.workis.jowi.data.decodeFamily
 import ai.workis.jowi.data.jsonBody
 import ai.workis.jowi.data.jsonError
@@ -196,13 +201,15 @@ class CatalogViewModel : ViewModel() {
         }
     }
 
-    private fun act(after: () -> Unit = {}, block: suspend () -> Pair<Boolean, String?>) {
+    /** A review / upload act (default) forgets this tab's own live act (ledger 178): a publish makes live bands,
+     *  and the `catalog` stamp that follows must read them. A live act ([live]) redraws what it touched itself. */
+    private fun act(live: Boolean = false, after: () -> Unit = {}, block: suspend () -> Pair<Boolean, String?>) {
         busy = true; note = null
         viewModelScope.launch {
             val (ok, msg) = block()
             busy = false
             note = msg
-            if (ok) { load(); after() }
+            if (ok) { if (!live) forgetAct(); load(); after() }
         }
     }
 
@@ -211,15 +218,33 @@ class CatalogViewModel : ViewModel() {
         (r?.success == true) to (r?.error ?: r?.message ?: err)
     }
 
-    /** A withdrawal changes the bands themselves: they are read again (and the search, when one is shown). */
-    fun withdraw(familyId: String) = act(after = { reloadBands(); researchIfAny() }) {
+    /** A withdrawal redraws the bands its family stands in (ledger 178) and the search, when one is shown.
+     *  A refused withdrawal reads nothing again. */
+    fun withdraw(familyId: String) = act(live = true, after = { redrawBands(bandsOfFamily(familyId)); researchIfAny() }) {
         val (r, err) = partnerCall(lang) { Graph.api.catalogFamilyWithdraw(familyId, seller) }
         (r?.success == true) to (r?.error ?: r?.message ?: err)
     }
 
+    /**
+     * Back from a family's preview (MarketRoot / ConsoleRoot): the counts again, and — the screen's change watch
+     * starts a new baseline when it comes back, so a publish there would never be seen — the bands read whole
+     * when a live count moved.
+     */
+    fun familyClosed() {
+        forgetAct()
+        val before = page?.counts
+        viewModelScope.launch {
+            val (p, _) = partnerCall(lang) { Graph.api.catalog(seller) }
+            if (p == null) return@launch
+            page = p
+            if (before != null && (p.counts?.approved != before.approved || p.counts?.liveOffers != before.liveOffers)) reloadBands()
+        }
+    }
+
     // MARK: the live catalogue, read on demand (ledger 73; iOS WorkisCatalogBandsModel)
 
-    /** The bands in TREE ORDER: every slice appended to the end, never re-sorted. */
+    /** The bands in TREE ORDER: every slice appended to the end, never re-sorted; a redraw puts a new band at its
+     *  place in the tree (ledger 178). */
     var bands by mutableStateOf<List<CatalogBand>>(emptyList())
         private set
     var bandsLoading by mutableStateOf(false)
@@ -230,28 +255,35 @@ class CatalogViewModel : ViewModel() {
         private set
     var bandsError by mutableStateOf<String?>(null)
         private set
-    /** Open bands, keyed by `CatalogBand.key`. */
-    var openBands by mutableStateOf<Set<String>>(emptySet())
+    /** Open bands, by `CatalogBand.uid` (ledger 178: a band redrawn in place keeps its uid). */
+    var openBands by mutableStateOf<Set<Long>>(emptySet())
         private set
-    /** An open band's rows (kept while it is open; a closed band's are dropped by `refreshOpen`). */
-    val bandRows = mutableStateMapOf<String, List<CatalogLiveRow>>()
-    var rowsBusy by mutableStateOf<Set<String>>(emptySet())
+    /** An open band's rows by uid (kept while it is open; a closed band's are dropped by `refreshOpen`). */
+    val bandRows = mutableStateMapOf<Long, List<CatalogLiveRow>>()
+    var rowsBusy by mutableStateOf<Set<Long>>(emptySet())
         private set
     private var bandsGen = 0
     private var bandsStarted = false
+    /** The bands that were open when a full read began, by (group, family) — the new ones carry new uids — and
+     *  their rows, drawn until the re-read answers. */
+    private var keepOpen: Set<String> = emptySet()
+    private var heldRows: Map<String, List<CatalogLiveRow>> = emptyMap()
 
     /** The first read, once per screen life; later reads go through `reloadBands()`. */
     fun startBands() { if (!bandsStarted) { bandsStarted = true; reloadBands() } }
 
     /**
-     * `bands/?cursor=0&step=150`, then `cursor = next` until `next` is null. The first slice
-     * replaces what was drawn (no blank flash on a reload); open bands stay open and their rows
-     * are read again once the last slice is in. A failed slice stops with the sentence and keeps
-     * what arrived.
+     * `bands/?cursor=0&step=150`, then `cursor = next` until `next` is null. The first slice replaces what was
+     * drawn (no blank flash on a reload); a band that was open stays open — found again by (group, family) as
+     * its slice arrives, its old rows standing until they are read again once the last slice is in. A failed
+     * slice stops with the sentence and keeps what arrived.
      */
     fun reloadBands() {
         if (!bandsStarted) return
         val gen = ++bandsGen
+        val wasOpen = bands.filter { it.uid in openBands }
+        keepOpen = keepOpen + wasOpen.map { it.key }
+        heldRows = heldRows + wasOpen.mapNotNull { b -> bandRows[b.uid]?.let { b.key to it } }
         bandsError = null; bandsLoading = true; bandsDone = 0; bandsTotal = 0
         viewModelScope.launch {
             var cursor = 0
@@ -263,6 +295,10 @@ class CatalogViewModel : ViewModel() {
                 val slice = p.bands.orEmpty()
                 bands = if (first) slice else bands + slice
                 first = false
+                val present = bands.mapTo(HashSet()) { it.uid }
+                val reopened = slice.filter { it.key in keepOpen }
+                reopened.forEach { b -> if (bandRows[b.uid] == null) heldRows[b.key]?.let { bandRows[b.uid] = it } }
+                openBands = openBands.filterTo(HashSet()) { it in present } + reopened.map { it.uid }
                 bandsDone = p.done ?: bands.size
                 bandsTotal = maxOf(p.total ?: 0, bandsDone)
                 val next = p.next
@@ -270,16 +306,56 @@ class CatalogViewModel : ViewModel() {
                 cursor = next
             }
             bandsLoading = false
-            val present = bands.mapTo(HashSet()) { it.key }
+            keepOpen = emptySet(); heldRows = emptyMap()
+            val present = bands.mapTo(HashSet()) { it.uid }
             openBands = openBands.filterTo(HashSet()) { it in present }
+            rowsBusy = rowsBusy.filterTo(HashSet()) { it in present }
             refreshOpen()
         }
     }
 
+    /**
+     * The bands an act touched, again and where they stand (ledger 178; Django note 2026-11-27):
+     * `bands/?products=` with the product ids of their `src`, a band's products never split over two calls.
+     * The same (group, family) keeps its place, its uid and its open state (its rows read again); one that did
+     * not come back goes; a new one enters at its place in the tree. Read whole instead: the list is still
+     * loading, nothing to ask, one band holds more than 60 products, a call failed, or a new band has the
+     * (group, family) of one that was not asked for. An answer that comes after a newer full read began is dropped.
+     */
+    fun redrawBands(touched: List<CatalogBand>) {
+        acted()
+        if (!bandsStarted) return
+        val parts = ai.workis.jowi.data.CatalogRedraw.redrawParts(touched)
+        if (bandsLoading || parts == null) { reloadBands(); return }
+        val old = touched.mapTo(HashSet()) { it.uid }
+        val gen = bandsGen
+        viewModelScope.launch {
+            val got = ArrayList<CatalogBand>()
+            for (part in parts) {
+                val (r, _) = partnerCall(lang) { Graph.api.catalogBandsFor(part.joinToString(","), seller) }
+                if (gen != bandsGen) return@launch
+                if (r == null) { reloadBands(); return@launch }
+                got += r.bands.orEmpty()
+            }
+            if (bandsLoading) { reloadBands(); return@launch }
+            val now = ai.workis.jowi.data.CatalogRedraw.settled(bands, old, got) ?: run { reloadBands(); return@launch }
+            val kept = now.mapTo(HashSet()) { it.uid }
+            val left = old - kept
+            bands = now
+            openBands = openBands - left
+            rowsBusy = rowsBusy - old
+            left.forEach { bandRows.remove(it) }
+            now.filter { it.uid in old }.forEach { b -> if (b.uid in openBands) readBand(b) else bandRows.remove(b.uid) }
+        }
+    }
+
+    /** The bands a family's rows stand in (a search hit names only its family). */
+    fun bandsOfFamily(familyId: String): List<CatalogBand> = bands.filter { b -> b.src.any { it.familyId == familyId } }
+
     /** First tap opens and reads (unless rows are already held); second tap closes. */
     fun toggleBand(band: CatalogBand) {
-        val k = band.key
-        if (k in openBands) { openBands = openBands - k; return }
+        val k = band.uid
+        if (k in openBands) { openBands = openBands - k; keepOpen = keepOpen - band.key; return }
         openBands = openBands + k
         if (bandRows[k] == null) readBand(band)
     }
@@ -287,25 +363,75 @@ class CatalogViewModel : ViewModel() {
     /** Every OPEN band's rows again (after a cell edit, a stamp); a closed band's held rows are dropped so a reopen reads fresh. */
     fun refreshOpen() {
         bandRows.keys.filter { it !in openBands }.forEach { bandRows.remove(it) }
-        bands.filter { it.key in openBands }.forEach { readBand(it) }
+        bands.filter { it.uid in openBands }.forEach { readBand(it) }
     }
 
     private fun readBand(band: CatalogBand) {
-        val k = band.key
+        val k = band.uid
         if (k in rowsBusy) return
         rowsBusy = rowsBusy + k
         viewModelScope.launch {
             val (r, _) = partnerCall(lang) { Graph.api.catalogRows(band.srcQuery, seller) }
+            // a band redrawn meanwhile names other rows: its own read answers for it
+            if (bands.firstOrNull { it.uid == k }?.srcQuery != band.srcQuery) return@launch
             rowsBusy = rowsBusy - k
             if (r != null) bandRows[k] = r.rows.orEmpty()
         }
     }
 
     /** After a cell edit: the open bands and the shown search re-read. */
-    fun refreshAfterEdit() { refreshOpen(); researchIfAny() }
+    fun refreshAfterEdit() { acted(); refreshOpen(); researchIfAny() }
 
-    /** A `catalog` change stamp: the counts, the bands (open ones re-read at the end), the search. */
-    fun catalogMoved() { load(); reloadBands(); researchIfAny() }
+    /**
+     * A `catalog` change stamp: the counts always; the bands and the search only when the move is not this tab's
+     * own (ledger 178) — an act here (edit, rate, withdrawal, move, proposal) moves the stamp too, and what it
+     * touched is already redrawn. Cost: someone else's change inside those 30 s shows on the next full read.
+     */
+    fun catalogMoved() {
+        load()
+        if (!movedByUs) { reloadBands(); researchIfAny() }
+    }
+
+    /** When this tab last acted on the live catalogue (elapsed ms); null = not lately, or forgotten by a publish. */
+    private var lastAct: Long? = null
+    /** A stamp that moves within 30 s (one 20 s tick and its answer) of this tab's own act is ours. */
+    val movedByUs: Boolean get() = lastAct?.let { android.os.SystemClock.elapsedRealtime() - it < 30_000 } ?: false
+    fun acted() { lastAct = android.os.SystemClock.elapsedRealtime() }
+    fun forgetAct() { lastAct = null }
+
+    // MARK: a live band in Genel (ledger 177): its group card moves it, or proposes the missing group
+
+    /** The card's choice → `bands/move/` with the band's products; `leftShared > 0` = some stayed (another seller
+     *  offers them). The band is redrawn where it stands. [closed] whatever the answer. */
+    var bandMoving by mutableStateOf(false)
+        private set
+
+    fun moveBand(band: CatalogBand, choice: GroupCardChoice, movedText: String, leftText: (Int) -> String, closed: () -> Unit) {
+        val door = groupDoor
+        if (door.busy || bandMoving) return
+        bandMoving = true
+        viewModelScope.launch {
+            val (g, refused) = door.resolve(choice)
+            if (g == null) { bandMoving = false; closed(); note = refused; return@launch }
+            val body = JsonObject(mapOf("productIds" to JsonArray(band.productIds.map { JsonPrimitive(it) }), "groupId" to JsonPrimitive(g.first)))
+            val (r, err) = partnerCall(lang) { Graph.api.catalogBandMove(body, seller) }
+            bandMoving = false
+            closed()
+            if (r == null || (r["success"] as? JsonPrimitive)?.content == "false") { note = jsonError(r) ?: err; return@launch }
+            val left = (r["leftShared"] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0
+            note = if (left > 0) leftText(left) else movedText
+            load()
+            redrawBands(listOf(band))
+            researchIfAny()
+        }
+    }
+
+    /** The band's proposal went on its products: the sentence, the counts, the band redrawn (it now carries the name). */
+    fun bandProposed(band: CatalogBand, sentText: String) {
+        note = sentText
+        load()
+        redrawBands(listOf(band))
+    }
 
     // the one search box (rows, never bands)
     var query by mutableStateOf("")
@@ -522,7 +648,7 @@ class CatalogViewModel : ViewModel() {
         viewModelScope.launch {
             val (r, err) = partnerCall(lang) { call() }
             doorBusy = null
-            if (r?.success == true) { ticked.remove(id); load() } else note = words(r?.error ?: r?.message ?: err)
+            if (r?.success == true) { ticked.remove(id); forgetAct(); load() } else note = words(r?.error ?: r?.message ?: err)
         }
     }
 
@@ -547,6 +673,7 @@ class CatalogViewModel : ViewModel() {
         if (r == null) return err
         val e = jsonError(r)
         if (r["family"] == null && e != null) return e
+        forgetAct()
         load()
         return null
     }
@@ -554,7 +681,8 @@ class CatalogViewModel : ViewModel() {
     /** One live cell → the error sentence, or null. */
     suspend fun offerCell(offerId: String, field: String, value: Any): String? {
         val (r, err) = partnerCall(lang) { Graph.api.catalogOfferCell(offerId, jsonBody("field" to field, "value" to value), seller) }
-        return if (r?.success == true) null else (r?.error ?: r?.message ?: err)
+        // a live edit moves the `catalog` stamp too: ours, not a reason to read everything (ledger 178)
+        return if (r?.success == true) { acted(); null } else (r?.error ?: r?.message ?: err)
     }
 
     /** The group card on the waiting families (ledger 65): Jowi's picks, the rights, the names chosen here. */
@@ -568,7 +696,7 @@ class CatalogViewModel : ViewModel() {
         }) { ok, msg ->
             onClosed()
             note = msg
-            if (ok) load()
+            if (ok) { forgetAct(); load() }
         }
 
     /** "Uygun grup yok, böyle yayınla" from a row's card (ledger 171): the card is closed by the caller;
@@ -579,7 +707,16 @@ class CatalogViewModel : ViewModel() {
             if (r != null && decodeFamily(r) != null) null else (jsonError(r) ?: err ?: "")
         }) { ok, msg ->
             note = msg
-            if (ok) load()
+            if (ok) { forgetAct(); load() }
+        }
+
+    /** "Öner ve yayınla" from a row's card (ledger 177): the name on the family, then approve/; the sentence is
+     *  the band and the page is read again either way (a refused publish leaves the row with its proposal). */
+    fun proposeGroup(familyId: String, sendLabel: String): GroupPropose? =
+        groupDoor.proposeFamily(familyId, sendLabel, written = {}) { ok, msg ->
+            note = msg
+            forgetAct()
+            load()
         }
 }
 
@@ -655,12 +792,20 @@ class FamilyGroupDoor(private val scope: CoroutineScope, private val sellerOf: (
     }
 
     /** One family, when its card opens before the background read answered (or missed it). */
-    fun loadOne(familyId: String) {
-        if (picks?.get(familyId) != null || familyId in inFlight) return
-        inFlight = inFlight + familyId
+    fun loadOne(familyId: String) = loadOne(familyId, product = false)
+
+    /** One LIVE product (ledger 177: the card of a band in Genel) — the picks keyed by the product id. */
+    fun loadOneProduct(productId: String) = loadOne(productId, product = true)
+
+    private fun loadOne(id: String, product: Boolean) {
+        if (picks?.get(id) != null || id in inFlight) return
+        inFlight = inFlight + id
         scope.launch {
-            val (r, _) = partnerCall(lang) { Graph.api.catalogGroupSuggestions(family = familyId, seller = sellerOf()) }
-            inFlight = inFlight - familyId
+            val (r, _) = partnerCall(lang) {
+                if (product) Graph.api.catalogGroupSuggestions(product = id, seller = sellerOf())
+                else Graph.api.catalogGroupSuggestions(family = id, seller = sellerOf())
+            }
+            inFlight = inFlight - id
             if (r != null && r.success != false) absorb(r)
         }
     }
@@ -687,25 +832,121 @@ class FamilyGroupDoor(private val scope: CoroutineScope, private val sellerOf: (
         if (busy) return
         busy = true
         scope.launch {
-            val (groupId, name) = when (choice) {
-                is GroupCardChoice.Existing -> choice.groupId to choice.name
-                is GroupCardChoice.New -> {
-                    val (page, err) = partnerCall(lang) {
-                        Graph.api.consoleGroupsAdd(GroupsAddBody(sector = choice.sectorSlug, name = choice.name.trim(), parentId = choice.parentId))
-                    }
-                    if (page == null || page.success == false) { busy = false; done(false, page?.error ?: page?.message ?: err); return@launch }
-                    val all = flatten(page.groups.orEmpty())
-                    val want = choice.name.trim().lowercase()
-                    val g = all.firstOrNull { it.name?.trim()?.lowercase() == want && it.parentId == choice.parentId }
-                        ?: all.firstOrNull { it.name?.trim()?.lowercase() == want }
-                    if (g?.id == null) { busy = false; done(false, page.message ?: page.error); return@launch }
-                    rightsAsked = false // the console's list now has one more group
-                    g.id to (g.name ?: choice.name.trim())
-                }
-            }
+            val (g, refused) = resolve(choice)
+            if (g == null) { busy = false; done(false, refused); return@launch }
+            val (groupId, name) = g
             val err = post(groupId)
             busy = false
             if (err == null) { chosen[familyId] = name; done(true, movedText) } else done(false, err.ifEmpty { null })
+        }
+    }
+
+    /** The card's choice → (groupId, name): Existing as chosen; New through `console/groups/add/` (no id comes
+     *  back — found by name in the answered page). → (null, the sentence) on a refusal. */
+    suspend fun resolve(choice: GroupCardChoice): Pair<Pair<String, String>?, String?> = when (choice) {
+        is GroupCardChoice.Existing -> (choice.groupId to choice.name) to null
+        is GroupCardChoice.New -> {
+            val (page, err) = partnerCall(lang) {
+                Graph.api.consoleGroupsAdd(GroupsAddBody(sector = choice.sectorSlug, name = choice.name.trim(), parentId = choice.parentId))
+            }
+            if (page == null || page.success == false) null to (page?.error ?: page?.message ?: err)
+            else {
+                val all = flatten(page.groups.orEmpty())
+                val want = choice.name.trim().lowercase()
+                val g = all.firstOrNull { it.name?.trim()?.lowercase() == want && it.parentId == choice.parentId }
+                    ?: all.firstOrNull { it.name?.trim()?.lowercase() == want }
+                if (g?.id == null) null to (page.message ?: page.error)
+                else {
+                    rightsAsked = false // the console's list now has one more group
+                    (g.id to (g.name ?: choice.name.trim())) to null
+                }
+            }
+        }
+    }
+
+    // MARK: the missing group, proposed (ledger 177)
+
+    /** A seat that cannot make a group proposes its name: the seller's own seat, or a console seat whose rights
+     *  were read and say `canWrite: false` (before that answer nothing is offered). */
+    val mayPropose: Boolean get() = sellerSeat || rights?.canWrite == false
+
+    /** Opening a live band's card: the rights, and the first product's picks. */
+    fun openProduct(productId: String) { loadRights(); loadOneProduct(productId) }
+
+    private fun newNames(subject: GroupSubject, done: (List<NewGroupName>) -> Unit) {
+        scope.launch {
+            val (r, _) = partnerCall(lang) {
+                when (subject) {
+                    is GroupSubject.Family -> Graph.api.catalogNewGroupNames(family = subject.id, seller = sellerOf())
+                    is GroupSubject.Product -> Graph.api.catalogNewGroupNames(product = subject.id, seller = sellerOf())
+                }
+            }
+            done(r?.newNames.orEmpty())
+        }
+    }
+
+    /** One proposal through its door: the review cell `groupDraft` (waiting family) or `products/{id}/group-draft/`
+     *  (live product). The refusal body is read ONCE: sentence, code and `groups` together. */
+    private suspend fun proposeCall(subject: GroupSubject, name: String, sure: Boolean): GroupProposeReply =
+        try {
+            val r = when (subject) {
+                is GroupSubject.Family -> Graph.api.catalogFamilyCell(
+                    subject.id, jsonBody("field" to "groupDraft", "value" to name, "sure" to (if (sure) true else null)), sellerOf(),
+                )
+                is GroupSubject.Product -> Graph.api.catalogProductGroupDraft(
+                    subject.id, jsonBody("name" to name, "sure" to (if (sure) true else null)), sellerOf(),
+                )
+            }
+            if ((r["success"] as? JsonPrimitive)?.content == "false") GroupProposeReply.Refused(jsonError(r) ?: ai.workis.jowi.data.statusMessage(-1, lang), false, emptyList())
+            else GroupProposeReply.Sent
+        } catch (e: retrofit2.HttpException) {
+            val f = ai.workis.jowi.data.refusalBody(e, lang)
+            groupProposeRefusal(f.sentence, f.code, f.body)
+        } catch (e: java.io.IOException) {
+            GroupProposeReply.Refused(ai.workis.jowi.data.statusMessage(null, lang), false, emptyList())
+        } catch (e: Exception) {
+            GroupProposeReply.Refused(ai.workis.jowi.data.statusMessage(-1, lang), false, emptyList())
+        }
+
+    /**
+     * "Öner ve yayınla" on a WAITING family: the name is written on the family and ONLY when that was written
+     * approve/ goes. The card hears the first step (a refusal stays on the card); [published] answers the second
+     * alone — a refusal there is its sentence, and the written proposal stays on the family. [written] = the name
+     * as the cell took it (before approve/).
+     */
+    fun proposeFamily(familyId: String, sendLabel: String, written: (String) -> Unit, published: (Boolean, String?) -> Unit): GroupPropose? {
+        if (!mayPropose) return null
+        return GroupPropose(sendLabel, names = { newNames(GroupSubject.Family(familyId), it) }) { name, sure, done ->
+            busy = true
+            scope.launch {
+                val reply = proposeCall(GroupSubject.Family(familyId), name, sure)
+                if (reply !is GroupProposeReply.Sent) { busy = false; done(reply); return@launch }
+                chosen.remove(familyId)   // the server unmarks a chosen group's id: the name now stands
+                written(name)
+                val (ok, said, _) = approveCatalogFamily(familyId, sellerOf(), lang)
+                busy = false
+                done(reply)
+                published(ok, said)
+            }
+        }
+    }
+
+    /** "Grubu öner" on a live band: the name goes on each of its products; the first answer judges the name, a
+     *  later product that cannot take it is passed over. [sent] after the last. */
+    fun proposeProducts(ids: List<String>, sendLabel: String, sent: () -> Unit): GroupPropose? {
+        val first = ids.firstOrNull() ?: return null
+        if (!mayPropose) return null
+        return GroupPropose(sendLabel, names = { newNames(GroupSubject.Product(first), it) }) { name, sure, done ->
+            busy = true
+            scope.launch {
+                for ((i, id) in ids.withIndex()) {
+                    val reply = proposeCall(GroupSubject.Product(id), name, sure)
+                    if (i == 0 && reply is GroupProposeReply.Refused) { busy = false; done(reply); return@launch }
+                }
+                busy = false
+                done(GroupProposeReply.Sent)
+                sent()
+            }
         }
     }
 
@@ -989,7 +1230,7 @@ private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily
         f.id?.let { id ->
             val chosen = door.chosen[id]
             val missing = chosen == null && f.workisGroup?.found == false
-            onOpenFamily(id, FamilyGroupSeed(name = chosen ?: f.workisGroup?.name?.takeIf { !missing }, missing = missing))
+            onOpenFamily(id, FamilyGroupSeed(name = chosen ?: f.workisGroup?.name?.takeIf { !missing }, missing = missing, draft = f.workisGroup?.draft?.takeIf { it.isNotEmpty() }))
         }
     }
     val groupsWord = stringResource(R.string.groups_word)
@@ -1055,6 +1296,7 @@ private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily
                             val group = f.workisGroup
                             val chosen = f.id?.let { door.chosen[it] }
                             val first = f.id?.let { door.picks?.get(it) }?.firstOrNull()?.name?.takeIf { it.isNotEmpty() }
+                            val draft = group?.draft?.takeIf { it.isNotEmpty() }
                             if (chosen != null) {
                                 Text(
                                     buildAnnotatedString {
@@ -1063,6 +1305,9 @@ private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily
                                     },
                                     fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
+                            } else if (draft != null) {
+                                // the group the seller proposed (ledger 177): a name, waiting — in the group's place
+                                GroupWaitingLine(draft)
                             } else if (group != null && group.found == false) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -1113,7 +1358,18 @@ private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily
             // every row here is a waiting family (ledger 171)
             onLeave = { cardFamily = null; vm.leaveGroup(id) },
             sellerSeat = door.sellerSeat,
+            propose = vm.proposeGroup(id, stringResource(R.string.group_propose_publish)),
         )
+    }
+}
+
+/** "<name> · onay bekliyor" with the hourglass (ledger 177): the proposed group, in the group's place. */
+@Composable
+internal fun GroupWaitingLine(name: String, modifier: Modifier = Modifier) {
+    val colors = WorkisTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = modifier) {
+        Icon(WorkisIcons.Hourglass, contentDescription = null, tint = colors.beige, modifier = Modifier.size(14.dp))
+        Text("$name · ${stringResource(R.string.group_waiting)}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.beige, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1180,6 +1436,8 @@ private fun LiveSections(vm: CatalogViewModel) {
     val colors = WorkisTheme.colors
     var editTarget by remember { mutableStateOf<CatalogLiveRow?>(null) }
     var withdrawTarget by remember { mutableStateOf<CatalogLiveRow?>(null) }
+    // the group card of a band whose products still sit in Genel (ledger 177)
+    var cardBand by remember { mutableStateOf<CatalogBand?>(null) }
     LaunchedEffect(Unit) { vm.startBands() }
     Text(stringResource(R.string.live_sub), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
     Spacer(Modifier.height(6.dp))
@@ -1287,8 +1545,9 @@ private fun LiveSections(vm: CatalogViewModel) {
             )
         }
     } else {
-        BandSections(vm, onEdit, onWithdraw)
+        BandSections(vm, onEdit, onWithdraw) { b -> b.productIds.firstOrNull()?.let { vm.groupDoor.openProduct(it) }; cardBand = b }
     }
+    cardBand?.let { b -> LiveGroupCard(vm, b) { cardBand = null } }
     withdrawTarget?.let { r ->
         ConfirmDialog(stringResource(R.string.withdraw_family), stringResource(R.string.withdraw_confirm), destructive = true, onDismiss = { withdrawTarget = null }) {
             r.familyId?.let { vm.withdraw(it) }
@@ -1306,7 +1565,7 @@ private fun discountPc(v: Double): String = "%" + java.text.NumberFormat.getNumb
 
 /** Consecutive bands of one group share ONE heading `GROUP · Σn` (the web groups by `group`). */
 @Composable
-private fun BandSections(vm: CatalogViewModel, onEdit: (CatalogLiveRow) -> Unit, onWithdraw: (CatalogLiveRow) -> Unit) {
+private fun BandSections(vm: CatalogViewModel, onEdit: (CatalogLiveRow) -> Unit, onWithdraw: (CatalogLiveRow) -> Unit, onGroup: (CatalogBand) -> Unit) {
     val colors = WorkisTheme.colors
     val bands = vm.bandsInView
     val groups = remember(bands) {
@@ -1327,7 +1586,7 @@ private fun BandSections(vm: CatalogViewModel, onEdit: (CatalogLiveRow) -> Unit,
         SectionHeader("${g.uppercase()} · ${list.sumOf { it.n ?: 0 }}" + (main?.let { " · $it" } ?: ""))
         SurfaceCard {
             list.forEachIndexed { i, b ->
-                val open = b.key in vm.openBands
+                val open = b.uid in vm.openBands
                 // an OPEN family stands on the band ground and its products on the table ground
                 // under it — the comparison's pair (ledger 98); a closed family keeps the card's row
                 val bandGround = BeigeBg.copy(alpha = if (colors.isDark) 1f else 0.5f)
@@ -1337,11 +1596,14 @@ private fun BandSections(vm: CatalogViewModel, onEdit: (CatalogLiveRow) -> Unit,
                     b, open, vm.seller,
                     if (open) Modifier.openGround(bandGround, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)) else Modifier,
                 ) { vm.toggleBand(b) }
+                // still in Genel (ledger 177): the proposed name while it waits, else the way to a group — a row of
+                // its own (inside the band's row the tap opened the band instead)
+                if (b.inGenel && b.productIds.isNotEmpty()) BandGroupRow(b) { onGroup(b) }
                 if (open) {
-                    val rows = vm.bandRows[b.key]
+                    val rows = vm.bandRows[b.uid]
                     Column(Modifier.openGround(rowsGround, RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp)).padding(start = 50.dp)) {
                         when {
-                            rows == null && b.key in vm.rowsBusy -> Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                            rows == null && b.uid in vm.rowsBusy -> Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.faint)
                             }
                             rows != null && rows.isEmpty() -> Text(stringResource(R.string.live_empty), fontSize = 12.sp, color = colors.faint, modifier = Modifier.padding(vertical = 6.dp))
@@ -1383,6 +1645,48 @@ private fun Modifier.openGround(color: Color, shape: androidx.compose.ui.graphic
     }
     .background(color, shape)
     .padding(horizontal = OPEN_BLEED)
+
+/** Under a band in Genel (ledger 177): "<name> · onay bekliyor" while a proposal waits, else "Grup bulunamadı";
+ *  either opens the band's group card. */
+@Composable
+private fun BandGroupRow(b: CatalogBand, onTap: () -> Unit) {
+    val colors = WorkisTheme.colors
+    val draft = b.groupDraft.orEmpty()
+    val mod = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onTap).padding(start = 50.dp, top = 2.dp, bottom = 8.dp)
+    if (draft.isNotEmpty()) GroupWaitingLine(draft, mod)
+    else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = mod) {
+        Icon(WorkisIcons.Warning, contentDescription = null, tint = colors.beige, modifier = Modifier.size(14.dp))
+        Text(stringResource(R.string.group_not_found), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.beige, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * The group card of a live band in Genel (ledger 177; new for live products): Jowi's picks for its first product,
+ * the search, "New group" where the seat may make one, else the proposal. A choice posts `bands/move/` with the
+ * band's products; the proposal goes on each of them. Either redraws the band where it stands (ledger 178).
+ */
+@Composable
+private fun LiveGroupCard(vm: CatalogViewModel, b: CatalogBand, onClose: () -> Unit) {
+    val door = vm.groupDoor
+    val context = LocalContext.current
+    val first = b.productIds.firstOrNull().orEmpty()
+    val moved = stringResource(R.string.groups_moved)
+    val sentText = stringResource(R.string.group_propose_sent)
+    val heading = if (b.mainGroup.orEmpty() != b.group.orEmpty()) b.group.orEmpty().takeIf { it != "—" }.orEmpty() else ""
+    GroupCardSheet(
+        title = firstNonEmpty(b.family, b.group).ifEmpty { "—" },
+        picks = door.picks?.get(first), reading = door.reading(first), forProduct = true,
+        canMakeNew = door.canMakeNew, targets = door.targets,
+        suggestedName = heading,
+        homeSectorSlug = null, groups = door.groups, busy = door.busy || vm.bandMoving,
+        onChoose = { choice -> vm.moveBand(b, choice, moved, { n -> context.getString(R.string.group_left_shared, n) }, onClose) },
+        onDismiss = onClose,
+        sellerSeat = door.sellerSeat,
+        propose = door.proposeProducts(b.productIds, stringResource(R.string.group_propose_send)) { vm.bandProposed(b, sentText) },
+        noFitText = if (door.mayPropose) stringResource(R.string.group_no_fit_live) else null,
+        noMatchText = if (door.mayPropose) stringResource(R.string.group_no_match_live) else null,
+    )
+}
 
 /** One band: thumb, family name, brand · n products · n families; tap opens / closes. */
 @Composable

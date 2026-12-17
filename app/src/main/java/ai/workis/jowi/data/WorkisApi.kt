@@ -681,6 +681,27 @@ interface WorkisApi {
     @GET("workis/seller/catalog/group-suggestions/")
     suspend fun catalogGroupSuggestions(@Query("family") family: String? = null, @Query("product") product: String? = null, @Query("seller") seller: String? = null): GroupSuggestions
 
+    /** Ledger 177: `&new=1` with a family or a product → `{newNames: [{name, why}]}` (≤ 3) — the groups Jowi would OPEN. */
+    @GET("workis/seller/catalog/group-suggestions/?new=1")
+    suspend fun catalogNewGroupNames(@Query("family") family: String? = null, @Query("product") product: String? = null, @Query("seller") seller: String? = null): NewGroupNames
+
+    /** A LIVE product in Genel: the missing group's name `{name, sure?}` → `{success, name}`; 409 `{code: group_exists |
+     *  group_similar, error, groups}` (a waiting family goes through the cell door, field `groupDraft`). */
+    @POST("workis/seller/catalog/products/{id}/group-draft/")
+    suspend fun catalogProductGroupDraft(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject, @Query("seller") seller: String? = null): kotlinx.serialization.json.JsonObject
+
+    /** A live band's products into a Workis group `{productIds, groupId}` → `{success, moved, leftShared, group}`. */
+    @POST("workis/seller/catalog/bands/move/")
+    suspend fun catalogBandMove(@Body body: kotlinx.serialization.json.JsonObject, @Query("seller") seller: String? = null): kotlinx.serialization.json.JsonObject
+
+    /** What sellers proposed — every seat of the page reads it, also one that may not write groups. */
+    @GET("workis/console/groups/drafts/")
+    suspend fun consoleGroupDrafts(): GroupDraftsReply
+
+    /** `{key}` opens it as proposed · `{key, name, toSectorId, parentId?}` corrected · `{key, groupId}` bound to a group. */
+    @POST("workis/console/groups/drafts/settle/")
+    suspend fun consoleGroupDraftSettle(@Body body: kotlinx.serialization.json.JsonObject): GroupDraftsReply
+
     @POST("workis/console/groups/{id}/aliases/remove/")
     suspend fun consoleGroupsAliasRemove(@Path("id") id: String, @Body body: GroupsAliasRemoveBody): GroupsPage
 
@@ -692,6 +713,11 @@ interface WorkisApi {
     /** One slice of the live bands in tree order; keep reading `cursor = next` until `next` is null. */
     @GET("workis/seller/catalog/bands/")
     suspend fun catalogBands(@Query("cursor") cursor: Int, @Query("step") step: Int = 150, @Query("seller") seller: String? = null): CatalogBandsPage
+
+    /** Ledger 178: the bands of the products an act just touched (≤ 60 ids, comma-joined) — the same band shape,
+     *  no `next/done/total`. A product no longer live answers with no band. */
+    @GET("workis/seller/catalog/bands/")
+    suspend fun catalogBandsFor(@Query("products") products: String, @Query("seller") seller: String? = null): CatalogBandsPage
 
     /** The rows of one opened band: `src` = `productId:familyId` pairs comma-joined (familyId may be empty, ≤ 60 pairs). */
     @GET("workis/seller/catalog/rows/")

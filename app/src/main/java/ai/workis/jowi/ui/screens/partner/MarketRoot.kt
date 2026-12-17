@@ -182,7 +182,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         )
         is MarketDest.Contract -> OrderContractScreen(d.orderId, d.seat, onBack = { dest = d.back })
         MarketDest.Catalog -> CatalogScreen(catalogVm, onBack = { dest = MarketDest.Home }, onOpenFamily = { id, group -> dest = MarketDest.Family(id, group) })
-        is MarketDest.Family -> FamilyScreen(d.id, onBack = { dest = MarketDest.Catalog; catalogVm.load() }, group = d.group)
+        is MarketDest.Family -> FamilyScreen(d.id, onBack = { dest = MarketDest.Catalog; catalogVm.familyClosed() }, group = d.group)
         MarketDest.Lists -> ConsoleSub(stringResource(R.string.lists_title), { dest = MarketDest.Home }, trailing = { ListsMenu(listsVm) }) {
             ListsScreen(listsVm) { dest = MarketDest.ListDetail(it) }
         }
