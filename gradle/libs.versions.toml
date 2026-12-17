@@ -15,6 +15,7 @@ biometric = "1.1.0"
 browser = "1.9.0"
 credentials = "1.6.0"
 codeScanner = "16.1.0"
+zxing = "3.5.4"
 googleServices = "4.5.0"
 firebaseBom = "35.1.0"
 firebaseAppDistribution = "5.3.1"
@@ -40,6 +41,7 @@ androidx-browser = { group = "androidx.browser", name = "browser", version.ref =
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-credentials-play-services = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
 play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }

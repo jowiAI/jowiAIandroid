@@ -78,6 +78,8 @@ private sealed interface AccountDest {
     data object Security : AccountDest
     data object Team : AccountDest
     data object Deletion : AccountDest
+    /** "Kartımı paylaş" (ledger 180) — the coordinator's and the field lead's business card. */
+    data object MyCard : AccountDest
     data class Agreement(val key: String) : AccountDest
 }
 
@@ -99,6 +101,7 @@ fun AccountScreen(onReaccept: () -> Unit = {}, onDeparture: () -> Unit = {}) {
         }
         AccountDest.Security -> SecurityScreen(onDelete = { dest = AccountDest.Deletion }) { dest = AccountDest.Home }
         AccountDest.Team -> TeamScreen { dest = AccountDest.Home }
+        AccountDest.MyCard -> MyCardScreen(onBack = { dest = AccountDest.Home })
         AccountDest.Deletion -> AccountDeletionScreen(onBack = { dest = AccountDest.Security }, onClosed = { dest = AccountDest.Home })
         is AccountDest.Agreement -> ConsoleSub(stringResource(R.string.my_agreement), { dest = AccountDest.Home }) {
             AgreementScreen(d.key)
@@ -154,6 +157,13 @@ private fun AccountHome(onReaccept: () -> Unit, onDeparture: () -> Unit, onOpen:
                 else -> Graph.auth.roleDisplay() ?: Graph.auth.roleCode()?.toString() ?: "—"
             }
             InfoRow(stringResource(R.string.account_role), roleLabel)
+            // ledger 180: the business card — by `workis.console.seat` only (coordinator · lead,
+            // never pilot, never the role number); the server has the last word (403 `no_card`)
+            val workspaces by Graph.workspaces.value.collectAsState()
+            if (ai.workis.jowi.data.MyCard.offered(workspaces?.workis?.consoleValue?.seat)) {
+                RowDivider()
+                DoorRow(WorkisIcons.QrScan, stringResource(R.string.my_card_share), null) { onOpen(AccountDest.MyCard) }
+            }
         }
 
         Spacer(Modifier.height(16.dp))

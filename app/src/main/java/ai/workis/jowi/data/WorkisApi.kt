@@ -110,6 +110,22 @@ interface WorkisApi {
     @DELETE("workis/account/deletion/")
     suspend fun accountDeletionCancel(): AccountDeletion
 
+    /** The business card (ledger 180): coordinator and field lead; anyone else 403 `no_card`. */
+    @GET("workis/me/card/")
+    suspend fun myCard(): MyCardReply
+
+    /** Any of `{name, phone, whatsapp, email, on, removePhoto}` → the card as it stands; 400 `{error}`. */
+    @POST("workis/me/card/")
+    suspend fun myCardSave(@Body body: kotlinx.serialization.json.JsonObject): MyCardReply
+
+    /** The same with a new photo: `photo` (JPEG) + the changed fields as text parts. */
+    @Multipart
+    @POST("workis/me/card/")
+    suspend fun myCardSaveWithPhoto(
+        @PartMap fields: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>,
+        @Part photo: okhttp3.MultipartBody.Part,
+    ): MyCardReply
+
     @PUT("auth/profile/update/")
     suspend fun updateProfile(@Body body: ProfileUpdateBody): AuthResponse
 

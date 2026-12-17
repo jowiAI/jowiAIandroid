@@ -200,6 +200,14 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `delete_account_request` otherwise. `request` not null (or a POST's `done: false`) = the waiting form: beige hourglass line + "Talebi geri
   al" (DELETE) instead of the field. `done: true` + `scope: "full"` → every key is dead: `Graph.auth.signOutLocally()` + `ImageCache.clear()`,
   NO server call (no logout, no push unregister); `scope: "workis"` → `company/` and `auth/workspaces/` re-read, the page closes.
+- Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
+  FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of
+  `url` made on the phone (zxing `core` only — encoder, EC M, 4-module quiet zone, pure black on white in both themes, `FilterQuality.None`)
+  and window brightness 1 while it is composed (restored on dispose); WhatsApp = ACTION_VIEW `whatsappUrl` as sent, share = ACTION_SEND
+  `message`, copy = `url`. Card off: `my_card_off` band + the form on the same page. The form sends only changed keys (JSON; multipart
+  `photo` JPEG via `stagePhoto` + text fields when a photo goes, `removePhoto` never with it); 400 `error` above Save, typed values kept.
+  `photoUrl` is relative and versioned (`?v=`) and empty while off; joined only onto WORKIS_ORIGIN. 403 `no_card` = sentence + retry.
+  The other person's number is never asked; nothing stored.
 - Web'den geleni kaldır (ledger 155, `FamilyScreen.kt` `clearWeb`): in the product's Web section, only while `web.url` is not empty,
   a danger row that asks first; `DELETE families/{id}/web/` → `cleared.message` (404: `error`) printed as sent in the note, then the
   family is read again. Group not found (ledger 156, `CatalogScreen.kt` review row): `workisGroup.found == false` → beige triangle +

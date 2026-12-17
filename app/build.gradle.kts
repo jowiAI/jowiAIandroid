@@ -107,6 +107,8 @@ dependencies {
     implementation(libs.androidx.credentials.play.services)
     // the carrier's label scan: Google's code scanner UI — no camera permission in this app
     implementation(libs.play.services.code.scanner)
+    // the business card's QR (ledger 180): drawn on the phone from `card.url` — the encoder only, no camera
+    implementation(libs.zxing.core)
     // push (ledger 45): the FCM carrier — a token for push/register/, messages → the watching screens
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
