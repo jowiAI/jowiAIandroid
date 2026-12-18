@@ -29,6 +29,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -65,6 +66,7 @@ import ai.workis.jowi.data.WORKIS_ORIGIN
 import ai.workis.jowi.data.absoluteWorkisUrl
 import ai.workis.jowi.data.serverSentence
 import ai.workis.jowi.data.PartnerCompany
+import ai.workis.jowi.data.CompanySelling
 import ai.workis.jowi.data.PartnerSeatState
 import ai.workis.jowi.data.ScreenContext
 import ai.workis.jowi.data.VisStyle
@@ -288,6 +290,24 @@ class CompanyViewModel : ViewModel() {
             busySetup = null
         }
     }
+
+    // ---- Satış tarafı (ledger 183): "Satış da yapacağım" → company/ re-read; the seller doors follow
+    // `seats.seller`. A refusal's sentence stands under the button.
+    var busySide by mutableStateOf(false)
+        private set
+    var sideNote by mutableStateOf<String?>(null)
+        private set
+
+    fun startSelling() {
+        if (busySide) return
+        sideNote = null; busySide = true
+        viewModelScope.launch {
+            val (r, err) = partnerCall(lang) { Graph.api.companyStartSelling() }
+            if (r != null && r.success) Graph.partner.refresh()
+            else sideNote = r?.error ?: r?.message ?: err
+            busySide = false
+        }
+    }
 }
 
 
@@ -437,6 +457,8 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
             }
             Text(stringResource(R.string.company_legal_note), fontSize = 12.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
         }
+        // Satış tarafı (ledger 183) — the server's sentence, before the selling / bank section
+        c.selling?.takeIf { !it.note.isNullOrEmpty() }?.let { SellingSideSection(it, vm) }
         // Workis'te satış — right under the identity block; nothing for a firm that does not sell
         c.sellerSetup?.let { SellingSection(it, vm) } ?: BankSection(c, vm)
         // address — cell-exit autosave
@@ -623,6 +645,42 @@ private fun SellingSection(setup: SellerSetup, vm: CompanyViewModel) {
             }
         }
         vm.setupNote?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) }
+    }
+}
+
+/**
+ * The selling side (ledger 183): the server's `note` and one action where there is one — start
+ * selling (`none`, only on a seat that may sign: `workis.canTrade`) or open the catalogue (`owed`,
+ * Ürünler on the Pazar tab). `held` / `asked` only say where things stand. The button is a bordered
+ * word like the rest of this page (no fill here); a refusal's sentence stands under it.
+ */
+@Composable
+private fun SellingSideSection(side: CompanySelling, vm: CompanyViewModel) {
+    val colors = WorkisTheme.colors
+    val canTrade by Graph.workspaces.canTrade.collectAsState()
+    Column {
+        FormSection(
+            stringResource(if (side.canStart) R.string.selling_title else R.string.selling_first_publish)
+                .uppercase(java.util.Locale.forLanguageTag(Graph.language.value)),
+        ) {
+            Text(side.note.orEmpty(), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+            if (side.canStart && canTrade) {
+                Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+                SetupButton(stringResource(R.string.selling_start), enabled = !vm.busySide, busy = vm.busySide, tick = false, onClick = vm::startSelling)
+            } else if (side.opensCatalog) {
+                Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+                Row(
+                    Modifier.fillMaxWidth().clickable { OrderBookDoor.open.value = OrderBookOpen.Catalog }.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(WorkisIcons.ShippingBox, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.selling_load_catalog), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.weight(1f))
+                    Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+        vm.sideNote?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)) }
     }
 }
 

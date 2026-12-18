@@ -118,7 +118,9 @@ data class ApplyParseResponse(
 
 @Serializable
 data class ApplySubmitBody(
-    val role: String,
+    /** Ledger 183: a firm sends NO role (null is not encoded; the server reads a missing one as a
+     *  buyer); only the carrier's application (`carrier`) and the expert's (`expert`) name one. */
+    val role: String? = null,
     val company: String,
     val email: String,
     val agree: Boolean,

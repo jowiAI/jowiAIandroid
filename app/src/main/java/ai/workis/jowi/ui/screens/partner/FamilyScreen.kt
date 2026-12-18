@@ -245,7 +245,8 @@ class FamilyViewModel : ViewModel() {
     }
 
     /** Ledger 171: a 409 `code: "group"` prints its sentence AND opens the group card with it; a choice
-     *  only saves — publishing again is the reader's own press. Any other refusal is only its sentence. */
+     *  only saves — publishing again is the reader's own press. Any other refusal — ledger 183's `review`
+     *  (the firm's first publish is being looked at) too — is only its sentence; nothing opens. */
     fun approve() {
         if (busy || groupDoor.busy) return
         busy = true; note = null

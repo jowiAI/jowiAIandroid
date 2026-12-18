@@ -339,6 +339,10 @@ interface WorkisApi {
     @POST("workis/company/seller-setup/")
     suspend fun companySellerSetup(@Body body: kotlinx.serialization.json.JsonObject): SellerSetupResult
 
+    /** Ledger 183: "Satış da yapacağım" — no body → `{success, selling}`; 400 + `error` for a seat that may not sign / a carrier. */
+    @POST("workis/company/start-selling/")
+    suspend fun companyStartSelling(): SimpleResult
+
     /** The seller opens its catalogue to its field lead — `{enabled}` (2026-09-15). */
     @POST("workis/company/catalog-helper/")
     suspend fun companyCatalogHelper(@Body body: kotlinx.serialization.json.JsonObject): SimpleResult

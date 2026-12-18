@@ -208,6 +208,18 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `photo` JPEG via `stagePhoto` + text fields when a photo goes, `removePhoto` never with it); 400 `error` above Save, typed values kept.
   `photoUrl` is relative and versioned (`?v=`) and empty while off; joined only onto WORKIS_ORIGIN. 403 `no_card` = sentence + retry.
   The other person's number is never asked; nothing stored.
+- No role at the application · the selling side (ledger 183, `ApplyScreen.kt`, `CompanySections.kt` `SellingSideSection`):
+  the wizard is Intro → 01 tax certificate · 02 e-mail · 03 agreement (labels `apply_tl1t`–`apply_tl3t`); the intro draws the
+  three-row timeline, `apply_note`, and two DASHED NEUTRAL doors (muted icon, faint chevron, never a coloured border): the
+  carrier's (`apply_carrier_door`) flips the SAME wizard (`ApplyViewModel.carrier`: `apply_note_carrier`, the door becomes
+  `apply_company_door`, `agreement/?role=carrier`, `role: "carrier"` sent) and the expert's opens its form. A firm sends NO
+  `role` (`applyWireRole`; `ApplySubmitBody.role` null is not encoded, the multipart leaves it out). No draft is kept on Android.
+  Firma: `company/` › `selling {state, sells, note}` → a card before the selling / bank section only while `note` is not empty —
+  heading `selling_title` (`none`) | `selling_first_publish`, the note as sent; `none` + `Graph.workspaces.canTrade` → bordered
+  `selling_start` → `POST company/start-selling/` (no body, busy-guarded) → `company/` re-read (seller doors follow `seats.seller`),
+  a refusal's sentence under it; `owed` → `selling_load_catalog` opens Ürünler on the Pazar tab (`OrderBookOpen.Catalog`);
+  `held` / `asked` the sentence alone. Publishing: a 409 `code: "review"` opens NOTHING (only `group` opens the card) — its
+  sentence is the door's note; the live sheet's `published` switch goes back to the row's value on any refusal.
 - Web'den geleni kaldır (ledger 155, `FamilyScreen.kt` `clearWeb`): in the product's Web section, only while `web.url` is not empty,
   a danger row that asks first; `DELETE families/{id}/web/` → `cleared.message` (404: `error`) printed as sent in the note, then the
   family is read again. Group not found (ledger 156, `CatalogScreen.kt` review row): `workisGroup.found == false` → beige triangle +

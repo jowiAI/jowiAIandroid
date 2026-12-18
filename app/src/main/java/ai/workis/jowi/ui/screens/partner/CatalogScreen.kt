@@ -723,6 +723,8 @@ class CatalogViewModel : ViewModel() {
 /**
  * `POST families/{id}/approve/` → (published, the server's sentence, `code`). Ledger 171: a 409 with
  * `code: "group"` = no group found or chosen, nothing written; the error body is read once here.
+ * Ledger 183: a 409 `code: "review"` (the firm's first publish is being looked at) opens NOTHING —
+ * callers print the sentence where the door's error stands and the row stays as it stood.
  */
 suspend fun approveCatalogFamily(id: String, seller: String?, lang: String): Triple<Boolean, String?, String?> =
     try {
@@ -1801,7 +1803,13 @@ private fun OfferEditSheet(row: CatalogLiveRow, vm: CatalogViewModel, onClose: (
     // a cell saved at once (currency, visible) re-reads the open bands when the sheet is swiped away
     var savedAtOnce by remember { mutableStateOf(false) }
     fun saveNow(field: String, value: Any) {
-        scope.launch { busy = true; errorText = vm.offerCell(id, field, value); busy = false; if (errorText == null) savedAtOnce = true }
+        scope.launch {
+            busy = true; errorText = vm.offerCell(id, field, value); busy = false
+            if (errorText == null) savedAtOnce = true
+            // ledger 183: a publish the server held (409 `review` — the firm's first publish is being looked
+            // at — or `group`) leaves the row where it stood; the sentence says why, nothing opens
+            else if (field == "published") published = row.published ?: true
+        }
     }
     ModalBottomSheet(onDismissRequest = { if (savedAtOnce) vm.refreshAfterEdit(); onClose() }, containerColor = colors.surface) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

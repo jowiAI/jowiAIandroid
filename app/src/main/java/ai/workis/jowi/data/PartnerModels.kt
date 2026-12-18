@@ -93,11 +93,25 @@ data class PartnerCompany(
     val securedPaymentOff: Boolean? = null,
     /** Ledger 164: the firm's ONE bank account whatever its role; `iban` comes masked. */
     val bankAccount: CompanyBankAccount? = null,
+    /** Ledger 183: where the firm's selling side stands — nobody is asked a role at the application. */
+    val selling: CompanySelling? = null,
 ) {
     val isBuyer get() = seats?.buyer == true
     val isSeller get() = seats?.seller == true
     val isCarrier get() = seats?.carrier == true
     val shortLabel get() = company?.displayShort ?: company?.shortName ?: company?.name ?: ""
+}
+
+/**
+ * `company/ → selling` (ledger 183, Django seller_side): `state` none · held · owed · asked · open;
+ * `note` is the server's sentence ("" when open); `sells` = the seller screens exist (= `seats.seller`).
+ */
+@Serializable
+data class CompanySelling(val state: String? = null, val sells: Boolean? = null, val note: String? = null) {
+    /** "Satış da yapacağım" is offered only where no selling side exists. */
+    val canStart get() = state == "none"
+    /** The catalogue door stands on the card while the first publish is still owed. */
+    val opensCatalog get() = state == "owed"
 }
 
 /** `company/ → bankAccount` (ledger 164) — the same record as `sellerSetup.iban/holder` on a seller. */

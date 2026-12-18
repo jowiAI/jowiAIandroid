@@ -124,6 +124,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         when (val o = bookOpen ?: return@LaunchedEffect) {
             is OrderBookOpen.Search -> { ordersVm.openSearch(o.ask); dest = MarketDest.Orders }
             is OrderBookOpen.Stage -> dest = MarketDest.Stage(o.orderId, MarketDest.Home)
+            OrderBookOpen.Catalog -> dest = MarketDest.Catalog
         }
         OrderBookDoor.open.value = null
     }

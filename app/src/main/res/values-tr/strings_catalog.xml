@@ -91,8 +91,14 @@
     <string name="apply_agree_carrier">[Taşıyıcı Sözleşmesi](https://workis.ai/sozlesme/kargo/)\'ni okudum, elektronik ortamda kabul ediyorum; başvurumun değerlendirilmesi için [Gizlilik Politikası](https://workis.ai/yasal/gizlilik/) kapsamında bilgilerimin (vergi levhası dahil) işlenmesine onay veriyorum. (Dilerseniz sözleşmeyi [PDF indirip](https://workis.ai/sozlesme/kargo/pdf/) ıslak imzalayabilirsiniz.)</string>
     <string name="apply_ask_fail">Şu an cevaplayamadım — sorun not edildi; e-postayla dönüş yapacağız.</string>
     <string name="apply_ask_prompt">Jowi\'ye sor</string>
+    <string name="apply_carrier_door">Kargo / kurye firması mısınız?</string>
+    <string name="apply_carrier_door_sub">Kargo başvurusuna geçin.</string>
+    <string name="apply_company_door">Malzeme alıp satan bir firma mısınız?</string>
+    <string name="apply_company_door_sub">Firma başvurusuna geçin.</string>
     <string name="apply_intro_sub">Vergi levhanızı yükleyin, firma bilgilerinizi biz okuyalım. Sizden yazmanızı istediğimiz tek şey e-posta adresiniz.</string>
     <string name="apply_manual">Vergi levham yok — bilgileri elle gireceğim</string>
+    <string name="apply_note">Tek hesap: Workis\'te hem alır hem satarsınız. Hemen almaya başlarsınız; satışa hazır olduğunuzda panelinizden geçersiniz.</string>
+    <string name="apply_note_carrier">Kargo ve kurye firmaları için başvuru. Bölgenizi ve filonuzu panelinizden yönetirsiniz.</string>
     <string name="apply_parsing">Levha okunuyor…</string>
     <string name="apply_pick_file">Dosyalardan seç</string>
     <string name="apply_pick_photo">Fotoğraflardan seç</string>
@@ -116,6 +122,9 @@
     <string name="apply_tab">Başvuru</string>
     <string name="apply_tip">Tek hesap, iki rol: Workis\'te hem satabilir hem alabilirsiniz. Sonradan değiştirmek serbest.</string>
     <string name="apply_title">Hesabınızı birlikte kuralım</string>
+    <string name="apply_tl1t">01 · VERGİ LEVHASI</string>
+    <string name="apply_tl2t">02 · E-POSTA</string>
+    <string name="apply_tl3t">03 · SÖZLEŞME &amp; İMZA</string>
     <string name="approvals_empty">Sizi bekleyen bir karar yok.</string>
     <string name="approvals_title">Onaylar</string>
     <string name="approve">Onayla</string>
@@ -1404,7 +1413,10 @@
     <string name="seller_note_label">Satıcıya not</string>
     <string name="seller_note_placeholder">Teslimat saati, kapı, irsaliye, fatura notu…</string>
     <string name="sellers_not_quoted">Teklif göndermeyen satıcılar</string>
+    <string name="selling_first_publish">İlk yayınınız</string>
+    <string name="selling_load_catalog">Kataloğumu yükle</string>
     <string name="selling_owed">İlk siparişiniz aşağıdaki eksikleri bekliyor. Tamamlayın, ardından siparişin sözleşmesini imzalayın.</string>
+    <string name="selling_start">Satış da yapacağım</string>
     <string name="selling_title">Workis\'te satış</string>
     <string name="send">Gönder</string>
     <string name="send_action">Gönder</string>

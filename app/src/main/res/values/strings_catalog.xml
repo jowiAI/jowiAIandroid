@@ -91,8 +91,14 @@
     <string name="apply_agree_carrier">I have read and electronically accept the [Carrier Agreement](https://workis.ai/sozlesme/kargo/), and consent to the processing of my information (including the tax plate) under the [Privacy Policy](https://workis.ai/legal/privacy/). (You may also [download the PDF](https://workis.ai/sozlesme/kargo/pdf/) for wet signature.)</string>
     <string name="apply_ask_fail">Couldn\'t answer right now — your question was noted; we\'ll follow up by e-mail.</string>
     <string name="apply_ask_prompt">Ask Jowi</string>
+    <string name="apply_carrier_door">A cargo / courier company?</string>
+    <string name="apply_carrier_door_sub">Switch to the carrier application.</string>
+    <string name="apply_company_door">A firm that buys and sells materials?</string>
+    <string name="apply_company_door_sub">Switch to the company application.</string>
     <string name="apply_intro_sub">Upload your tax certificate and we read your company details. The only thing we ask you to type is your e-mail.</string>
     <string name="apply_manual">No tax certificate — I\'ll type the details</string>
+    <string name="apply_note">One account: on Workis you both buy and sell. You start buying right away; you move on to selling from your panel when you are ready.</string>
+    <string name="apply_note_carrier">The application for cargo and courier companies. You manage your region and fleet from your panel.</string>
     <string name="apply_parsing">Reading the certificate…</string>
     <string name="apply_pick_file">From Files</string>
     <string name="apply_pick_photo">From Photos</string>
@@ -116,6 +122,9 @@
     <string name="apply_tab">Apply</string>
     <string name="apply_tip">One account, two roles: you can both sell and buy on Workis. Changing later is free.</string>
     <string name="apply_title">Let\'s set up your account</string>
+    <string name="apply_tl1t">01 · TAX CERTIFICATE</string>
+    <string name="apply_tl2t">02 · E-MAIL</string>
+    <string name="apply_tl3t">03 · AGREEMENT &amp; SIGNATURE</string>
     <string name="approvals_empty">Nothing is waiting on you.</string>
     <string name="approvals_title">Approvals</string>
     <string name="approve">Approve</string>
@@ -1404,7 +1413,10 @@
     <string name="seller_note_label">Note to the seller</string>
     <string name="seller_note_placeholder">Delivery hours, gate, waybill or invoice remarks…</string>
     <string name="sellers_not_quoted">Sellers that have not quoted</string>
+    <string name="selling_first_publish">Your first publication</string>
+    <string name="selling_load_catalog">Load my catalogue</string>
     <string name="selling_owed">Your first order waits for what is missing below. Complete it, then sign the order\'s contract.</string>
+    <string name="selling_start">I will sell too</string>
     <string name="selling_title">Selling on Workis</string>
     <string name="send">Send</string>
     <string name="send_action">Send</string>

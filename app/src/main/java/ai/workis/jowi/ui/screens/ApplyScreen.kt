@@ -50,7 +50,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -88,15 +90,27 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import java.io.ByteArrayOutputStream
 
-enum class ApplyStep { Intro, Role, Tax, Email, Sign, Success }
+/**
+ * Ledger 183: no role is asked. Intro (ADIM 0), then 01 tax certificate · 02 e-mail · 03 agreement
+ * and signature. A cargo / courier company is another application — the intro's door turns this
+ * wizard into it ([ApplyViewModel.carrier]); the expert's door opens its own form.
+ */
+enum class ApplyStep { Intro, Tax, Email, Sign, Success }
+
+/** The `role` the application sends: none for a firm, `carrier` for the carrier's application. */
+fun applyWireRole(carrier: Boolean): String? = if (carrier) "carrier" else null
+
+/** What the agreement loader reads (`agreement/?role=`): the carrier's text or the firm's. */
+fun applyAgreementRole(carrier: Boolean): String = if (carrier) "carrier" else "buyer"
 
 class ApplyViewModel : ViewModel() {
     var step by mutableStateOf(ApplyStep.Intro)
-    var role by mutableStateOf<String?>(null) // buyer | maker | both | carrier
+    /** The carrier's application (the intro's door); a firm's application is the default. */
+    var carrier by mutableStateOf(false)
     /** The expert door (a person, not a company — own screen, not a wizard step). */
     var showExpert by mutableStateOf(false)
 
-    /** Step-04 paper text, driven by the chosen role (carrier signs the carrier text). */
+    /** Step-03 paper text: the carrier signs the carrier text, a firm the firm's. */
     val agreement = AgreementLoader(viewModelScope)
 
     var company by mutableStateOf("")
@@ -128,18 +142,21 @@ class ApplyViewModel : ViewModel() {
     fun back() {
         error = null
         step = when (step) {
-            ApplyStep.Role -> ApplyStep.Intro
-            ApplyStep.Tax -> ApplyStep.Role
+            ApplyStep.Tax -> ApplyStep.Intro
             ApplyStep.Email -> ApplyStep.Tax
             ApplyStep.Sign -> ApplyStep.Email
             else -> step
         }
     }
 
-    /** Selecting IS proceeding — and the paper for that role starts prefetching. */
-    fun chooseRole(value: String) {
-        role = value
-        agreement.loadRole(value)
+    /** The intro's carrier door: the same wizard becomes the carrier's application (and back). */
+    fun toggleCarrier() {
+        carrier = !carrier
+        agreement.loadRole(applyAgreementRole(carrier))
+    }
+
+    fun start() {
+        agreement.loadRole(applyAgreementRole(carrier))
         step = ApplyStep.Tax
     }
 
@@ -183,7 +200,7 @@ class ApplyViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val body = ApplySubmitBody(
-                    role = role ?: "buyer",
+                    role = applyWireRole(carrier),
                     company = company.trim(),
                     email = email.trim(),
                     agree = true,
@@ -335,8 +352,7 @@ fun ApplyScreen(onClose: () -> Unit, prefillEmail: String? = null, vm: ApplyView
         ) {
             when (vm.step) {
                 ApplyStep.Intro -> IntroStep(vm)
-                ApplyStep.Role -> RoleStep(vm)
-                ApplyStep.Tax -> TaxStep(vm) { picker.launch(arrayOf("application/pdf", "image/*")) }
+                    ApplyStep.Tax -> TaxStep(vm) { picker.launch(arrayOf("application/pdf", "image/*")) }
                 ApplyStep.Email -> EmailStep(vm)
                 ApplyStep.Sign -> SignStep(vm)
                 ApplyStep.Success -> SuccessStep(vm, onClose)
@@ -352,10 +368,9 @@ fun ApplyScreen(onClose: () -> Unit, prefillEmail: String? = null, vm: ApplyView
 }
 
 private fun stepLabel(step: ApplyStep): Int? = when (step) {
-    ApplyStep.Role -> R.string.tl1t
-    ApplyStep.Tax -> R.string.tl2t
-    ApplyStep.Email -> R.string.tl3t
-    ApplyStep.Sign -> R.string.tl4t
+    ApplyStep.Tax -> R.string.apply_tl1t
+    ApplyStep.Email -> R.string.apply_tl2t
+    ApplyStep.Sign -> R.string.apply_tl3t
     else -> null
 }
 
@@ -415,56 +430,79 @@ private fun IntroStep(vm: ApplyViewModel) {
     )
     Spacer(Modifier.height(12.dp))
     Text(stringResource(R.string.apply_intro_sub), color = colors.muted, fontSize = 15.sp, lineHeight = 22.sp)
-    Spacer(Modifier.height(28.dp))
-    PrimaryButton(stringResource(R.string.next), enabled = true) { vm.step = ApplyStep.Role }
+    Spacer(Modifier.height(24.dp))
+    // the three steps, as the web's side panel draws them
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TimelineRow(R.string.apply_tl1t, R.string.tl2s)
+        TimelineRow(R.string.apply_tl2t, R.string.tl3s)
+        TimelineRow(R.string.apply_tl3t, R.string.tl4s)
+    }
+    Spacer(Modifier.height(18.dp))
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.surface, RoundedCornerShape(20.dp))
+            .border(1.dp, colors.border, RoundedCornerShape(20.dp))
+            .padding(14.dp),
+    ) {
+        Text("/", fontFamily = WorkisMono, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = colors.faint)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            stringResource(if (vm.carrier) R.string.apply_note_carrier else R.string.apply_note),
+            color = colors.muted, fontSize = 14.sp, lineHeight = 20.sp,
+        )
+    }
+    Spacer(Modifier.height(18.dp))
+    // Two other doors, drawn as doors (dashed, neutral): the carrier's application is this
+    // wizard with the carrier's agreement (and back again); the expert's is its own form.
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        DoorCard(
+            icon = if (vm.carrier) WorkisIcons.Building else WorkisIcons.Truck,
+            title = stringResource(if (vm.carrier) R.string.apply_company_door else R.string.apply_carrier_door),
+            sub = stringResource(if (vm.carrier) R.string.apply_company_door_sub else R.string.apply_carrier_door_sub),
+            onClick = vm::toggleCarrier,
+        )
+        DoorCard(
+            icon = WorkisIcons.GraduationCap,
+            title = stringResource(R.string.expert_card_title),
+            sub = stringResource(R.string.expert_card_sub),
+            onClick = { vm.showExpert = true },
+        )
+    }
+    Spacer(Modifier.height(24.dp))
+    PrimaryButton(stringResource(R.string.next), enabled = true) { vm.start() }
 }
 
 @Composable
-private fun RoleStep(vm: ApplyViewModel) {
+private fun TimelineRow(titleRes: Int, subRes: Int) {
     val colors = WorkisTheme.colors
-    val roles = listOf(
-        Triple("buyer", R.string.role_buyer, R.string.role_buyer_sub),
-        Triple("maker", R.string.role_maker, R.string.role_maker_sub),
-        Triple("both", R.string.role_both, R.string.role_both_sub),
-        Triple("carrier", R.string.role_carrier, R.string.role_carrier_sub),
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        roles.forEach { (value, titleRes, descRes) ->
-            val selected = vm.role == value
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.surface, RoundedCornerShape(20.dp))
-                    .border(
-                        if (selected) 2.dp else 1.dp,
-                        if (selected) Kiremit500 else colors.border,
-                        RoundedCornerShape(20.dp),
-                    )
-                    .clickable { vm.chooseRole(value) } // tap = select + advance (iOS behavior)
-                    .padding(16.dp),
-            ) {
-                Text(
-                    stringResource(titleRes),
-                    color = colors.ink,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(descRes), color = colors.muted, fontSize = 13.sp)
-            }
+    Row(verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier
+                .padding(top = 6.dp)
+                .size(7.dp)
+                .background(colors.faint.copy(alpha = 0.6f), CircleShape),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(
+                stringResource(titleRes),
+                fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                letterSpacing = 1.5.sp, color = colors.ink,
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(stringResource(subRes), color = colors.muted, fontSize = 14.sp)
         }
-        Spacer(Modifier.height(2.dp))
-        ExpertCard { vm.showExpert = true }
     }
 }
 
 /**
- * The expert door: same card shape as the roles, but visibly a different KIND
- * of door — a DASHED neutral border (a solid coloured border means "selected"
- * on this page, so this card never gets one), graduation cap + chevron in blue.
+ * A different KIND of door: a DASHED neutral border and its own icon — never a coloured border
+ * (that means "selected"), icon muted, chevron faint (ledger 183, iOS `doorCard`).
  */
 @Composable
-private fun ExpertCard(onClick: () -> Unit) {
+private fun DoorCard(icon: ImageVector, title: String, sub: String, onClick: () -> Unit) {
     val colors = WorkisTheme.colors
     val shape = RoundedCornerShape(20.dp)
     val dash = colors.faint
@@ -484,26 +522,18 @@ private fun ExpertCard(onClick: () -> Unit) {
                     ),
                 )
             }
+            .clip(shape)
             .clickable(onClick = onClick)
             .padding(16.dp),
     ) {
-        Icon(
-            WorkisIcons.GraduationCap, contentDescription = null,
-            tint = colors.blue, modifier = Modifier.size(20.dp).padding(top = 1.dp),
-        )
+        Icon(icon, contentDescription = null, tint = colors.muted, modifier = Modifier.size(20.dp).padding(top = 1.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.expert_card_title),
-                color = colors.ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
-            )
+            Text(title, color = colors.ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.expert_card_sub), color = colors.muted, fontSize = 13.sp, lineHeight = 18.sp)
+            Text(sub, color = colors.muted, fontSize = 13.sp, lineHeight = 18.sp)
         }
-        Icon(
-            Icons.Filled.KeyboardArrowRight, contentDescription = null,
-            tint = colors.blue, modifier = Modifier.size(20.dp),
-        )
+        Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -558,7 +588,7 @@ private fun EmailStep(vm: ApplyViewModel) {
 @Composable
 private fun SignStep(vm: ApplyViewModel) {
     val colors = WorkisTheme.colors
-    LaunchedEffect(vm.role) { vm.role?.let { vm.agreement.loadRole(it) } }
+    LaunchedEffect(vm.carrier) { vm.agreement.loadRole(applyAgreementRole(vm.carrier)) }
 
     Text(
         stringResource(R.string.apply_step4_sub),
@@ -584,7 +614,7 @@ private fun SignStep(vm: ApplyViewModel) {
         // markdown links (agreement page, privacy, PDF) open in-app; a carrier
         // consents to the carrier agreement, not the supplier's
         MarkdownText(
-            stringResource(if (vm.role == "carrier") R.string.apply_agree_carrier else R.string.apply_agree),
+            stringResource(if (vm.carrier) R.string.apply_agree_carrier else R.string.apply_agree),
             color = colors.muted, fontSize = 13.sp, lineHeight = 19.sp,
             modifier = Modifier.padding(top = 12.dp),
         )

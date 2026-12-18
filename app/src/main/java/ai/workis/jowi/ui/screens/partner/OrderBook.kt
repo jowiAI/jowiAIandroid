@@ -168,6 +168,8 @@ class OrderBookPager(private val tab: String?, private val scope: CoroutineScope
 sealed interface OrderBookOpen {
     data class Search(val ask: OrderBookAsk) : OrderBookOpen
     data class Stage(val orderId: String) : OrderBookOpen
+    /** Ledger 183: Firma's selling card (`owed`) opens Ürünler on the Pazar tab. */
+    data object Catalog : OrderBookOpen
 }
 
 object OrderBookDoor {
