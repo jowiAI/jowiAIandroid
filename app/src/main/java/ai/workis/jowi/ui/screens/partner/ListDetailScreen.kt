@@ -2504,11 +2504,12 @@ private fun VariantPicker(itemId: String, cpid: String, title: String, vm: ListD
     var rows by remember { mutableStateOf<List<PLVariant>?>(null) }
     var chosen by remember { mutableStateOf("") }
     var serverPrices by remember { mutableStateOf<Boolean?>(null) }
+    var beyond by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var busySku by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(itemId, cpid) {
         val (list, err) = vm.variants(itemId, cpid)
-        if (list != null) { rows = list.variants.orEmpty(); chosen = list.chosen.orEmpty(); serverPrices = list.prices } else error = err
+        if (list != null) { rows = list.variants.orEmpty(); chosen = list.chosen.orEmpty(); serverPrices = list.prices; beyond = list.variantsBeyond } else error = err
     }
     Row(Modifier.clickable(onClick = onBack).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
@@ -2553,6 +2554,10 @@ private fun VariantPicker(itemId: String, cpid: String, title: String, vm: ListD
                 }
             }
         }
+    }
+    // a long series (ledger 182): the panel holds the first ones only — say so
+    beyond?.takeIf { list != null }?.let { (shown, all) ->
+        Text("${WorkisMoney.count(shown)} / ${WorkisMoney.count(all)} " + stringResource(R.string.variants_word), fontSize = 11.sp, color = colors.faint)
     }
 }
 

@@ -292,7 +292,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `JowiOptions` (no stamp under it, even with no options); a tap sends `{q, use?, all: true}`. The `match` that follows carries `use`
   (`AskMatch.use`, kept across history re-reads) and the ticks leave with `item` + `use` + `all: true`. Without `use` nothing changes.
 - A long variant series (ledger 181): the match row's `nVariants` larger than the `variants` sent → "40 / 258 varyant" (`AskProduct.variantsBeyond`,
-  shown / all + `variants_word`, faint) under the picker; equal or absent → nothing. The picker keeps the server's order, `selectedSku` selected.
+  shown / all + `variants_word`, faint) under the picker; equal or absent → nothing. Ledger 182: the same line under a list row's variant panel
+  (`PLVariantList.variantsBeyond`), both written with `WorkisMoney.count` (the app language's thousands mark). The picker keeps the server's order, `selectedSku` selected.
 - An account's e-mail (ledger 158, `ApplicationDetailScreen.kt`): the application's e-mail row is LOCKED when `workis.console.seat ==
   "lead"`; `applications/{id}/update/` answering 202 on `email` = nothing changed yet (a confirmation link went out) — the field goes
   back to the address in force, `message` is shown, no tick. Jowi's fixed answer (`source: "rule"`, no `surface`) draws no stamp; no

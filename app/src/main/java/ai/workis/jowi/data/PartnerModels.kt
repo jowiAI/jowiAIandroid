@@ -498,7 +498,17 @@ data class PLVariantList(
     val chosen: String? = null,
     /** false = a buyer seat, the prices are null (2026-10-03); missing = true. */
     val prices: Boolean? = null,
-)
+    /** All the product's variants (ledger 182); `variants` carries the first ones only. */
+    @Serializable(with = FlexDouble::class) val nVariants: Double? = null,
+) {
+    /** (shown, all) when the product has more variants than were sent; null otherwise. */
+    val variantsBeyond: Pair<Int, Int>?
+        get() {
+            val all = nVariants?.toInt() ?: return null
+            val shown = variants.orEmpty().size
+            return if (all > shown) shown to all else null
+        }
+}
 
 @Serializable
 data class PLItem(
