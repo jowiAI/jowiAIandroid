@@ -2345,6 +2345,10 @@ private fun PickRow(p: AskProduct, s: AskProductSeller, m: AskMatch, line: JowiL
                 Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted)
             }
             if (variants.size > 1) VariantPicker(variants, sku, enabled = !locked) { vm.pickSkus[key] = it }
+            // a long series (ledger 181): the picker holds the first ones only — say so
+            p.variantsBeyond?.let { (shown, all) ->
+                Text("$shown / $all " + stringResource(R.string.variants_word), fontSize = 11.sp, color = colors.faint)
+            }
             variant?.attrRows?.takeIf { it.isNotEmpty() }?.forEach { (label, value) ->
                 // label faint, value ink — the catalogue's attribute idiom
                 Text(

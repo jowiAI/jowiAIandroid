@@ -447,7 +447,17 @@ data class AskProduct(
     @Serializable(with = FlexDouble::class) val priceMax: Double? = null,
     @Serializable(with = FlexString::class) val selectedSku: String? = null,
     val variants: List<AskVariant>? = null,
-)
+    /** How many variants the product has in all (ledger 181): `variants` carries the first ones only, in the server's order. */
+    @Serializable(with = FlexDouble::class) val nVariants: Double? = null,
+) {
+    /** (shown, all) when the product has more variants than were sent; null otherwise. */
+    val variantsBeyond: Pair<Int, Int>?
+        get() {
+            val all = nVariants?.toInt() ?: return null
+            val shown = variants.orEmpty().size
+            return if (all > shown) shown to all else null
+        }
+}
 
 @Serializable
 data class AskVariant(
