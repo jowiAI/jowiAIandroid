@@ -54,6 +54,7 @@ private enum class MainTab(val labelRes: Int) {
     Market(R.string.market_tab),
     Seatless(R.string.seatless_title),
     Decisions(R.string.decisions_tab),
+    Driver(R.string.driver_tab),
     Account(R.string.tab_account),
     Jowi(R.string.jowi_tab),
 }
@@ -62,7 +63,8 @@ private enum class MainTab(val labelRes: Int) {
  * Tab sets (2026-09-13): role 3/4 and role 5 → Panel · Hesap · Jowi; everyone
  * else follows the `company/` verdict — a firm → Pazar · Hesap · Jowi,
  * `seat:"none"` → Başvuru · Hesap · Jowi (an operator gets no partner tab).
- * The Decora-era Talepler tab is retired from every set.
+ * The Decora-era Talepler tab is retired from every set. A DRIVER seat (ledger 187,
+ * `workis.scope == "driver"`) is another app: Rotam · Hesap, nothing else.
  */
 @Composable
 fun MainScreen() {
@@ -86,15 +88,22 @@ fun MainScreen() {
     val isCoordinator = if (side?.consoleSent == true) side.consoleValue != null else roleConsole
     // the console's Jowi field is a tick of its own for a pilot — the server would answer 403
     val consoleJowiOff = isCoordinator && side?.consoleValue?.jowi == false
+    // Ledger 187: a DRIVER seat walks only its route's doors — every other one answers 403
+    // `driver_seat`, so its bar is Rotam · Hesap and `company/` is never asked. The scope is kept
+    // in prefs, so the marketplace does not flash on the next launch; a `company/` 403 with that
+    // code (an invitation just accepted) marks it and re-reads `auth/workspaces/`.
+    val isDriver by Graph.workspaces.isDriver.collectAsState()
     // `company/` is asked at launch again (ledger 117): Django answers a pilot 403
     // `seat: "operator"` like roles 3|4, which draws neither Pazar nor Başvuru whichever
-    // answer arrives first — no waiting for `auth/workspaces/`.
-    LaunchedEffect(Unit) { if (!roleConsole && !isExpert) Graph.partner.refresh() }
+    // answer arrives first — no waiting for `auth/workspaces/`. Keyed on the driver scope: a
+    // seat that stops being a driver's asks again.
+    LaunchedEffect(isDriver) { if (!roleConsole && !isExpert && !isDriver) Graph.partner.refresh() }
 
     // Until company/ answers, the partner Panel tab stays (with its spinner) — never the
     // Başvuru tab, which is only for a 403 `seat:"none"` (2026-09-14: a stale verdict flashed it).
     val partnerTab: MainTab? = when {
         isCoordinator || isExpert -> null
+        isDriver -> MainTab.Driver
         seat is PartnerSeatState.None -> if (jowiWorkspace) null else MainTab.Seatless
         seat is PartnerSeatState.Operator -> null
         else -> MainTab.Market // Seat, or Unknown while the verdict is pending
@@ -104,13 +113,15 @@ fun MainScreen() {
         partnerTab?.let { add(it) }
         if (jowiWorkspace) add(MainTab.Decisions)
         add(MainTab.Account)
-        if (!jowiOnly && !consoleJowiOff) add(MainTab.Jowi)
+        // no ask field for a seat the server would refuse: Jowi-only, an unticked console, a driver
+        if (!jowiOnly && !consoleJowiOff && !isDriver) add(MainTab.Jowi)
     }
     fun icon(tab: MainTab): ImageVector = when (tab) {
         MainTab.Panel -> if (isExpert && !isCoordinator) WorkisIcons.GraduationCap else WorkisIcons.Grid
         MainTab.Market -> Icons.Filled.ShoppingCart
         MainTab.Seatless -> Icons.Filled.Person
         MainTab.Decisions -> WorkisIcons.Checklist
+        MainTab.Driver -> WorkisIcons.SteeringWheel
         MainTab.Account -> Icons.Filled.AccountCircle
         MainTab.Jowi -> WorkisIcons.Sparkle
     }
@@ -124,7 +135,7 @@ fun MainScreen() {
     LaunchedEffect(openScope, partnerTab) {
         if (openScope == null) return@LaunchedEffect
         if (partnerTab == MainTab.Market) { selected = MainTab.Market.name; userPicked = true }
-        else if (seat !is PartnerSeatState.Unknown) PushService.openScope.value = null
+        else if (seat !is PartnerSeatState.Unknown || isDriver) PushService.openScope.value = null
     }
 
     // Jowi's order card (ledger 172) opens Siparişler or an order on the Pazar tab; MarketRoot
@@ -212,6 +223,7 @@ fun MainScreen() {
                     onAutoOpen = { applyAutoOpened = true },
                 )
                 MainTab.Decisions -> DecisionsScreen(workspace = workspaces?.hospitality)
+                MainTab.Driver -> ai.workis.jowi.ui.screens.partner.DriverTab()
                 MainTab.Account -> AccountScreen(onReaccept = { showReaccept = true }, onDeparture = { showDeparture = true })
                 // ledger 119: the buying seat's Jowi reads a photo — the server's word when it sends
                 // one (`workis.canAskPhoto`), else: not a console seat and not an expert

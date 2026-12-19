@@ -259,18 +259,18 @@ data class CargoVehicle(
     val capacityKg: Int? = null,
     @Serializable(with = FlexDouble::class) val capacityM3: Double? = null,
     val koliCapacity: Int? = null,
-    /** decoded only — drivers are not edited on the app */
-    /** A JSONField of User ids — read as strings, whatever the JSON holds. */
+    /** The drivers written on this vehicle — account ids of `cargo/drivers/` rows, read as strings whatever the JSON holds. */
     val driverUserIds: List<@Serializable(with = FlexString::class) String>? = null,
+    /** Ledger 187: `own` | `contracted`; `ownerName` = the name on a contracted vehicle's registration (declared, no paper). */
+    val ownership: String? = null,
+    val ownerName: String? = null,
     val isActive: Boolean? = null,
 )
 
 @Serializable
 data class CargoVehiclesReply(val vehicles: List<CargoVehicle>? = null)
 
-/** Add (no id) or update; the server upper-cases the plate and refuses a duplicate with its sentence. */
-@Serializable
-data class CargoVehicleBody(val plate: String, val kind: String, val capacityKg: Int? = null)
+// the vehicle's body (add or correct) is built by `DriverBodies.vehicle` (ledger 187)
 
 /** One vehicle's run for one day. */
 @Serializable
@@ -306,6 +306,8 @@ data class CargoStop(
     val packages: Int? = null,
     /** ISO when ticked, null otherwise */
     val doneAt: String? = null,
+    /** Ledger 187: turns in the carrier's inner correspondence — sent on the driver's own screen only. */
+    val talk: Int? = null,
 )
 
 @Serializable

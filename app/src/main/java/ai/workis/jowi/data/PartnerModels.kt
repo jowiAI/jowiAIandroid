@@ -164,6 +164,8 @@ data class SeatVerdict(
     val success: Boolean? = null,
     val error: String? = null,
     val seat: String? = null, // "none" | "operator"
+    /** Ledger 187: `"driver_seat"` = a driver's account — every trade door is closed to it. */
+    val code: String? = null,
     val application: SeatApplication? = null,
     val applyUrl: String? = null,
     val emailConflict: Boolean? = null,

@@ -48,6 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -637,6 +639,9 @@ private fun OrderCard(
                 ).joinToString(" · "),
                 fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint,
             )
+            // who carries it (ledger 187): plate · vehicle · the driver's name; the phone arrives
+            // for the buyer only, between the pickup and the delivery — the dialler, no permission
+            s.driver?.let { d -> d.line?.let { line -> OrderDriverLines(d, line) } }
             // the receiver's delivery code (Senaryo 4.25), read to the carrier at
             // the door — it arrives on the receiver's card only, so it is drawn
             // wherever it arrives and never derived
@@ -1104,5 +1109,39 @@ private fun OrderNoteRow(icon: androidx.compose.ui.graphics.vector.ImageVector, 
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.padding(top = 1.dp).size(14.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, fontSize = 12.sp, lineHeight = 16.sp, color = color)
+    }
+}
+
+/** Ledger 187: "plate · vehicle · name" with a truck, and "Sürücüyü ara · number" when `phone` arrives. */
+@Composable
+private fun OrderDriverLines(d: ai.workis.jowi.data.OrderDriver, line: String) {
+    val colors = WorkisTheme.colors
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val label = stringResource(R.string.order_driver)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(top = 2.dp).semantics(mergeDescendants = true) { contentDescription = "$label: $line" },
+    ) {
+        Icon(WorkisIcons.Truck, contentDescription = null, tint = colors.muted, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(line, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.ink)
+    }
+    val phone = d.phone?.takeIf { it.isNotEmpty() } ?: return
+    val number = d.dialable ?: return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clickable {
+                runCatching {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.parse("tel:$number")))
+                }
+            }
+            .padding(vertical = 4.dp),
+    ) {
+        Icon(WorkisIcons.Phone, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.order_driver_call), fontSize = 13.sp, color = colors.accentText)
+        Text(" · ", fontSize = 13.sp, color = colors.faint)
+        Text(phone, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.accentText)
     }
 }

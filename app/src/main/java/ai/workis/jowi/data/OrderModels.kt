@@ -48,8 +48,29 @@ data class OrderShipment(
     @Serializable(with = FlexString::class) val deliveryCode: String? = null,
     @kotlinx.serialization.SerialName("delivery_code")
     @Serializable(with = FlexString::class) val deliveryCodeSnake: String? = null,
+    /**
+     * Ledger 187: who carries it — null until a vehicle is set. `phone` is filled for the BUYER
+     * only, and only between the pickup and the delivery; empty = no call line.
+     */
+    val driver: OrderDriver? = null,
 ) {
     val code get() = listOfNotNull(deliveryCode, deliveryCodeSnake).firstOrNull { it.isNotEmpty() && it != "null" }
+}
+
+@Serializable
+data class OrderDriver(
+    val plate: String? = null,
+    val vehicle: String? = null,
+    val name: String? = null,
+    val phone: String? = null,
+) {
+    /** "07 ABC 123 · Panelvan · Mehmet Kaya" — null without a plate (the web's condition). */
+    val line: String? get() = plate?.takeIf { it.isNotEmpty() }?.let {
+        listOfNotNull(plate, vehicle, name).filter { s -> s.isNotEmpty() }.joinToString(" · ")
+    }
+
+    /** The number for the dialler, digits and a leading + only; null under seven digits. */
+    val dialable: String? get() = phone?.filter { it.isDigit() || it == '+' }?.takeIf { it.length >= 7 }
 }
 
 /**

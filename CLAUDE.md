@@ -157,6 +157,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   name under it, "Tamam" / back closes; pinch + double tap zoom, past 1.5× the original (`r=master`) is fetched ONCE and swapped in.
   No key → nothing to tap. Images go through `ImageCache` (the shared client) — no image library.
 - Tab sets: role 3/4 and 5 → Panel · Hesap · Jowi; others → Pazar|Başvuru · Hesap · Jowi. Talepler (`cases/`) is retired.
+  A DRIVER seat (`workis.scope == "driver"`, ledger 187, `WorkspacesStore.isDriver`) → Rotam · Hesap only (no Pazar, Başvuru, Jowi;
+  `company/` not asked); the scope is kept in prefs `workis_seat_scope` (no Pazar flash on launch) and wiped on sign-out.
   `GET auth/workspaces/` (`Graph.workspaces`, read once per session) adds Kararlar when a HOSPITALITY room exists, takes Başvuru
   off, and takes the Jowi tab off when the account is Jowi-only (a room and `workis.hasSeat != true`).
 - Kararlar (ledgers 20–33, `ui/screens/decisions/`, `data/DecisionModels.kt`): the Jowi HOSPITALITY surface — a hotel manager's
@@ -206,6 +208,25 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `delete_account_request` otherwise. `request` not null (or a POST's `done: false`) = the waiting form: beige hourglass line + "Talebi geri
   al" (DELETE) instead of the field. `done: true` + `scope: "full"` → every key is dead: `Graph.auth.signOutLocally()` + `ImageCache.clear()`,
   NO server call (no logout, no push unregister); `scope: "workis"` → `company/` and `auth/workspaces/` re-read, the page closes.
+- The driver seat (ledger 187, `ui/screens/partner/DriverScreens.kt` + `data/DriverModels.kt`; Django `2026-12-19_surucu_koltugu.md`):
+  a driver walks only its route's doors — every other answers 403 `code: "driver_seat"` (reads, `changes/`, `push/`, `company/` too).
+  `company/` answering that code → `WorkspacesStore.markDriver()` + `auth/workspaces/` re-read (an invitation just accepted crosses
+  over this way; the seat verdict is left as it was). Hesap: role reads `driver_word`, no Bildirimler. Rotam (`GET|POST cargo/driver/`):
+  name, "carrier · Sürücü", ONE switch whose label is the state word + icon (Müsait ✓ / Meşgul ⏸), `checked` = the server's last
+  answer (moves only with `{driver}`; a refusal is the note), `driver_switch_note` under it; runs "plate · Bugün|Yarın … done/total
+  durak"; a stop = seq, Alış|Teslim, "district · place", street, "number · n koli · deadline" (late = triangle + word); open pickup →
+  the existing `PickupSheet` → `cargo/runs/{id}/stops/`, open delivery → the shared `DeliverOtpSheet` → `shipments/{id}/deliver/`,
+  done = ✓ + hour; every stop "Firmaya yaz" (+ " · talk"). No runs → `driver_no_work`, 404 → the server's sentence; pull to refresh,
+  NO ChangesWatch. İç yazışma (`CrewTalkScreen`, `cargo/shipments/{id}/crew/`): title = number, `note` with a lock as sent, rows
+  "name · Sürücü · stamp" + text, `crew_empty`, the typed text stays until the POST answers (the answer is the whole room); no delete,
+  no edit. Doors: the driver's stop and a bordered steering-wheel circle on each Kargo shipment row (`MarketDest.Crew`). Sürücüler
+  (Rotalar → `CarrierDriversScreen`, `cargo/drivers/`): name · `phoneMasked` · state icon + word (unknown = as sent), `consent`
+  under the list, "Sürücü sayfam" (a `me` row → `DriverView` with a back); `canManage` → "+" (`DriverAddSheet`: name, phone, e-mail;
+  "Kendim sürüyorum" = `{self: true, phone}`, hidden once a `me` row exists) and swipe "Çıkar" behind a confirmation (409 = the
+  sentence). Araçlar: a tap corrects (the same sheet with `id`, body `DriverBodies.vehicle`), "Araç kimin" Özmal | Sözleşmeli (Save
+  waits for `ownerName`), "Sürücüler" ticks — a driver not `ready && available` shows its state and cannot be ticked, `driverUserIds`
+  sends only tickable ones; the row adds "Sözleşmeli · owner" / "Özmal" and the drivers' names. Order card: `shipment.driver.plate`
+  → "plate · vehicle · name" (truck), `phone` → "Sürücüyü ara · number" = ACTION_DIAL (no permission).
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of
   `url` made on the phone (zxing `core` only — encoder, EC M, 4-module quiet zone, pure black on white in both themes, `FilterQuality.None`)

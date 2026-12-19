@@ -12,7 +12,11 @@ import retrofit2.HttpException
  * `seat:"operator"` for console seats). Shared by the tab set, the Pazar
  * tab, the Başvuru tab and the Hesap Firma sections.
  */
-class PartnerStore(private val api: WorkisApi) {
+class PartnerStore(
+    private val api: WorkisApi,
+    /** Ledger 187: `company/` said 403 `driver_seat` — the bar re-reads `auth/workspaces/`. */
+    private val onDriverSeat: suspend () -> Unit = {},
+) {
     private val _seat = MutableStateFlow<PartnerSeatState>(PartnerSeatState.Unknown)
     val seat: StateFlow<PartnerSeatState> = _seat
 
@@ -27,6 +31,12 @@ class PartnerStore(private val api: WorkisApi) {
                 val v = runCatching { WorkisJson.decodeFromString<SeatVerdict>(body) }.getOrNull()
                 // diagnosis (2026-09-14): which door the server picked and why
                 Log.i("PartnerSeat", "company/ 403 seat=${v?.seat} application=${v?.application?.id}/${v?.application?.stage} filedWith=${v?.application?.filedWith} emailConflict=${v?.emailConflict} body=$body")
+                if (v?.code == WorkspacesStore.DRIVER_REFUSAL) {
+                    // a DRIVER seat (ledger 187): this door is closed to it, which says nothing
+                    // about an application — the verdict stays, the bar re-reads its seat
+                    onDriverSeat()
+                    return
+                }
                 _seat.value = if (v?.seat == "operator") PartnerSeatState.Operator
                 else PartnerSeatState.None(v?.application, v?.applyUrl, v?.emailConflict == true)
             }

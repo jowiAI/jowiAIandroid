@@ -70,7 +70,8 @@ import ai.workis.jowi.data.CargoRun
 import ai.workis.jowi.data.CargoStop
 import ai.workis.jowi.data.CargoStopBody
 import ai.workis.jowi.data.CargoVehicle
-import ai.workis.jowi.data.CargoVehicleBody
+import ai.workis.jowi.data.CargoDriver
+import ai.workis.jowi.data.DriverBodies
 import ai.workis.jowi.data.partnerCall
 import ai.workis.jowi.ui.components.ChangesWatch
 import ai.workis.jowi.ui.screens.console.ConsoleSub
@@ -119,6 +120,9 @@ class CargoRunsViewModel : ViewModel() {
         private set
     var vehiclesNote by mutableStateOf<String?>(null)
         private set
+    /** Ledger 187: the firm's drivers — names for the vehicle rows and the sheet's picker; a refusal leaves them out. */
+    var drivers by mutableStateOf<List<CargoDriver>>(emptyList())
+        private set
     private val lang get() = Graph.language.value
 
     fun load() {
@@ -140,6 +144,7 @@ class CargoRunsViewModel : ViewModel() {
     private suspend fun fetchVehicles() {
         val (r, err) = partnerCall(lang) { Graph.api.cargoVehicles() }
         if (r != null) { vehicles = r.vehicles.orEmpty(); vehiclesError = null } else if (vehicles == null) vehiclesError = err
+        partnerCall(lang) { Graph.api.cargoDrivers() }.first?.let { drivers = it.drivers.orEmpty() }
     }
 
     /**
@@ -167,9 +172,17 @@ class CargoRunsViewModel : ViewModel() {
         return null
     }
 
-    /** → null when saved, else the server's 400 sentence as sent. */
-    suspend fun saveVehicle(plate: String, kind: String, capacityKg: Int?): String? {
-        val (r, err) = partnerCall(lang) { Graph.api.cargoVehicleSave(CargoVehicleBody(plate, kind, capacityKg)) }
+    /**
+     * Add (no id) or correct (ledger 187: with `id`). → null when saved, else the server's sentence as
+     * sent (400 duplicate plate, 409 a plate in another carrier's record). Only a ready and available
+     * driver stays on the vehicle — the server drops the others without a word.
+     */
+    suspend fun saveVehicle(
+        id: String?, plate: String, kind: String, capacityKg: Int?,
+        ownership: String, ownerName: String, driverUserIds: List<String>,
+    ): String? {
+        val body = DriverBodies.vehicle(id, plate, kind, capacityKg, ownership, ownerName, driverUserIds)
+        val (r, err) = partnerCall(lang) { Graph.api.cargoVehicleSave(body) }
         if (r == null || r.success == false) return r?.error ?: err
         fetchVehicles()
         return null
@@ -187,7 +200,7 @@ class CargoRunsViewModel : ViewModel() {
     }
 }
 
-private enum class RunsPage { Runs, Vehicles }
+private enum class RunsPage { Runs, Vehicles, Drivers, MyDriverPage }
 
 /** The vehicle kinds `POST cargo/vehicles/` takes (CarrierVehicle.KIND). */
 private val vehicleKinds = listOf("motosiklet", "panelvan", "kamyonet", "kamyon")
@@ -224,17 +237,26 @@ private fun clock(s: String): String = runCatching {
 fun CarrierRunsScreen(onBack: () -> Unit, vm: CargoRunsViewModel = viewModel()) {
     var page by rememberSaveable { mutableStateOf(RunsPage.Runs) }
     when (page) {
-        RunsPage.Runs -> RunsPageView(vm, onBack, onVehicles = { page = RunsPage.Vehicles })
+        RunsPage.Runs -> RunsPageView(vm, onBack, onVehicles = { page = RunsPage.Vehicles }, onDrivers = { page = RunsPage.Drivers })
         RunsPage.Vehicles -> {
             BackHandler { page = RunsPage.Runs }
             VehiclesPageView(vm, onBack = { page = RunsPage.Runs })
+        }
+        // ledger 187: the firm's drivers, and the admin's own driver page when it drives too
+        RunsPage.Drivers -> {
+            BackHandler { page = RunsPage.Runs }
+            CarrierDriversScreen(onBack = { page = RunsPage.Runs }, onMyPage = { page = RunsPage.MyDriverPage })
+        }
+        RunsPage.MyDriverPage -> {
+            BackHandler { page = RunsPage.Drivers }
+            DriverView(onBack = { page = RunsPage.Drivers })
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RunsPageView(vm: CargoRunsViewModel, onBack: () -> Unit, onVehicles: () -> Unit) {
+private fun RunsPageView(vm: CargoRunsViewModel, onBack: () -> Unit, onVehicles: () -> Unit, onDrivers: () -> Unit) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { vm.load() }
     // the server's `day`: today | tomorrow
@@ -272,6 +294,17 @@ private fun RunsPageView(vm: CargoRunsViewModel, onBack: () -> Unit, onVehicles:
                                     Icon(WorkisIcons.Truck, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(10.dp))
                                     Text(stringResource(R.string.cargo_vehicles), fontSize = 15.sp, color = colors.ink, modifier = Modifier.weight(1f))
+                                    Text("›", fontSize = 18.sp, color = colors.faint)
+                                }
+                            }
+                        }
+                        // ledger 187: the firm's drivers — a vehicle is driven by one of them
+                        item {
+                            SurfaceCard(Modifier.clickable(onClick = onDrivers)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(WorkisIcons.People, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(stringResource(R.string.drivers_title), fontSize = 15.sp, color = colors.ink, modifier = Modifier.weight(1f))
                                     Text("›", fontSize = 18.sp, color = colors.faint)
                                 }
                             }
@@ -459,9 +492,9 @@ private fun PlanRunSheet(vm: CargoRunsViewModel, initialDay: String, onClose: ()
 }
 
 /**
- * The carrier's vehicles: plate · kind · capacities. Swipe to retire (soft — runs and
- * shipments keep the plate), behind a confirmation; "+" adds one. Driver ids are
- * decoded, not edited here.
+ * The carrier's vehicles: plate · kind · capacities, whose vehicle it is and who drives it
+ * (ledger 187). Swipe to retire (soft — runs and shipments keep the plate), behind a
+ * confirmation; "+" adds one, a tap corrects one (the same sheet, with `id`).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -469,6 +502,7 @@ private fun VehiclesPageView(vm: CargoRunsViewModel, onBack: () -> Unit) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { vm.loadVehicles() }
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<CargoVehicle?>(null) }
     var retireTarget by remember { mutableStateOf<CargoVehicle?>(null) }
     ConsoleSub(stringResource(R.string.cargo_vehicles), onBack, trailing = {
         IconButton(onClick = { adding = true }) {
@@ -487,7 +521,9 @@ private fun VehiclesPageView(vm: CargoRunsViewModel, onBack: () -> Unit) {
                     Text(stringResource(R.string.cargo_vehicles_empty), fontSize = 14.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 items(list, key = { it.id ?: it.hashCode().toString() }) { v ->
-                    RetireSwipe(stringResource(R.string.cargo_vehicle_retire), onRetire = { retireTarget = v }) { VehicleRow(v) }
+                    RetireSwipe(stringResource(R.string.cargo_vehicle_retire), onRetire = { retireTarget = v }) {
+                        VehicleRow(v, vm.drivers) { editing = v }
+                    }
                 }
                 item { Spacer(Modifier.height(30.dp)) }
             }
@@ -501,13 +537,14 @@ private fun VehiclesPageView(vm: CargoRunsViewModel, onBack: () -> Unit) {
             onDismiss = { retireTarget = null },
         ) { vm.retire(v) }
     }
-    if (adding) VehicleSheet(vm) { adding = false }
+    if (adding) VehicleSheet(vm, null) { adding = false }
+    editing?.let { v -> VehicleSheet(vm, v) { editing = null } }
 }
 
 /** A row that snaps back after the swipe — the confirmation decides, never the gesture. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RetireSwipe(label: String, onRetire: () -> Unit, content: @Composable () -> Unit) {
+internal fun RetireSwipe(label: String, onRetire: () -> Unit, content: @Composable () -> Unit) {
     val colors = WorkisTheme.colors
     val state = rememberSwipeToDismissBoxState(confirmValueChange = { v -> if (v == SwipeToDismissBoxValue.EndToStart) onRetire(); false })
     SwipeToDismissBox(
@@ -523,12 +560,24 @@ private fun RetireSwipe(label: String, onRetire: () -> Unit, content: @Composabl
     ) { content() }
 }
 
+/** "Özmal" · "Sözleşmeli · Ayşe Demir" — null on a server that does not send `ownership`. */
 @Composable
-private fun VehicleRow(v: CargoVehicle) {
+private fun whose(v: CargoVehicle): String? = when (v.ownership) {
+    "contracted" -> listOfNotNull(stringResource(R.string.vehicle_contracted), v.ownerName).filter { it.isNotEmpty() }.joinToString(" · ")
+    "own" -> stringResource(R.string.vehicle_own)
+    else -> null
+}
+
+/** The names of the drivers written on the vehicle, in the vehicle's own order. */
+private fun driverNames(v: CargoVehicle, drivers: List<CargoDriver>): List<String> =
+    v.driverUserIds.orEmpty().mapNotNull { id -> drivers.firstOrNull { it.userId == id }?.name }.filter { it.isNotEmpty() }
+
+@Composable
+private fun VehicleRow(v: CargoVehicle, drivers: List<CargoDriver>, onOpen: () -> Unit) {
     val colors = WorkisTheme.colors
     val locale = Locale.forLanguageTag(Graph.language.value)
     val packagesWord = stringResource(R.string.cargo_packages_word)
-    SurfaceCard {
+    SurfaceCard(Modifier.clickable(onClick = onOpen)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(v.plate.orEmpty(), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
             Spacer(Modifier.width(8.dp))
@@ -540,18 +589,36 @@ private fun VehicleRow(v: CargoVehicle) {
             v.koliCapacity?.let { "$it $packagesWord" },
         )
         if (caps.isNotEmpty()) Text(caps.joinToString(" · "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted)
+        whose(v)?.let { Text(it, fontSize = 12.sp, color = colors.muted) }
+        val names = driverNames(v, drivers)
+        if (names.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(WorkisIcons.SteeringWheel, contentDescription = null, tint = colors.muted, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(names.joinToString(", "), fontSize = 12.sp, color = colors.muted)
+        }
     }
 }
 
-/** "+ Araç": plate, kind, capacity (kg, optional). The server upper-cases the plate and refuses a duplicate with its own sentence. */
+/**
+ * "+ Araç" and the correction of one (ledger 187): plate, kind, capacity (kg, optional), whose vehicle
+ * it is (a contracted one asks the name on its registration — declared, no paper; Save waits for it)
+ * and the drivers written on it. Only a driver that accepted its invitation and marked itself available
+ * can be ticked; the others are shown with their state. Refusals are the server's sentences.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun VehicleSheet(vm: CargoRunsViewModel, onClose: () -> Unit) {
+private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose: () -> Unit) {
     val colors = WorkisTheme.colors
     val scope = rememberCoroutineScope()
-    var plate by remember { mutableStateOf("") }
-    var kind by remember { mutableStateOf("panelvan") }
-    var capacity by remember { mutableStateOf("") }
+    var plate by remember { mutableStateOf(vehicle?.plate.orEmpty()) }
+    var kind by remember { mutableStateOf(vehicle?.kind?.takeIf { it.isNotEmpty() } ?: "panelvan") }
+    var capacity by remember { mutableStateOf(vehicle?.capacityKg?.toString().orEmpty()) }
+    var ownership by remember { mutableStateOf(if (vehicle?.ownership == "contracted") "contracted" else "own") }
+    var ownerName by remember { mutableStateOf(vehicle?.ownerName.orEmpty()) }
+    var picked by remember { mutableStateOf(vehicle?.driverUserIds.orEmpty()) }
+    // drivers with an account — an invited one has nothing to write yet
+    val seated = vm.drivers.filter { !it.userId.isNullOrEmpty() }
+    val canSave = plate.isNotBlank() && (ownership != "contracted" || ownerName.isNotBlank())
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val fallback = stringResource(R.string.st_error)
@@ -564,7 +631,7 @@ private fun VehicleSheet(vm: CargoRunsViewModel, onClose: () -> Unit) {
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 30.dp).imePadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(stringResource(R.string.cargo_vehicle_add), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink)
+            Text(vehicle?.plate?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.cargo_vehicle_add), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink)
             OutlinedTextField(
                 value = plate, onValueChange = { plate = it.take(16) },
                 singleLine = true,
@@ -585,17 +652,43 @@ private fun VehicleSheet(vm: CargoRunsViewModel, onClose: () -> Unit) {
                 shape = RoundedCornerShape(14.dp), colors = fieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
+            Eyebrow(stringResource(R.string.vehicle_ownership).uppercase())
+            ChoiceRow(stringResource(R.string.vehicle_own), ownership == "own") { ownership = "own" }
+            ChoiceRow(stringResource(R.string.vehicle_contracted), ownership == "contracted") { ownership = "contracted" }
+            if (ownership == "contracted") {
+                OutlinedTextField(
+                    value = ownerName, onValueChange = { ownerName = it.take(160) },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.vehicle_owner_name)) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    shape = RoundedCornerShape(14.dp), colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Eyebrow(stringResource(R.string.drivers_title).uppercase())
+            seated.forEach { d ->
+                val uid = d.userId ?: return@forEach
+                DriverPickRow(d, selected = d.assignable && uid in picked) {
+                    picked = if (uid in picked) picked - uid else picked + uid
+                }
+            }
+            Text(stringResource(R.string.vehicle_drivers_note), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
             error?.let { Text(it, fontSize = 13.sp, color = colors.danger) }
             Button(
                 onClick = {
                     busy = true; error = null
                     scope.launch {
-                        val msg = vm.saveVehicle(plate.trim(), kind, capacity.toIntOrNull())
+                        // only who can be given work now is sent — what the server would keep anyway
+                        val ok = vm.drivers.filter { it.assignable }.mapNotNull { it.userId }.toSet()
+                        val msg = vm.saveVehicle(
+                            vehicle?.id, plate.trim(), kind, capacity.toIntOrNull(),
+                            ownership, ownerName.trim(), picked.filter { it in ok },
+                        )
                         busy = false
                         if (msg == null) onClose() else error = msg.ifEmpty { fallback }
                     }
                 },
-                enabled = plate.isNotBlank() && !busy,
+                enabled = canSave && !busy,
                 colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.canvas, disabledContentColor = colors.faint),
                 modifier = Modifier.fillMaxWidth().height(48.dp),
             ) {
@@ -603,5 +696,31 @@ private fun VehicleSheet(vm: CargoRunsViewModel, onClose: () -> Unit) {
                 else Text(stringResource(R.string.cargo_vehicle_save), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
         }
+    }
+}
+
+/**
+ * A driver in the vehicle sheet (ledger 187): ticked = the selection grammar (kiremit border + tick).
+ * One that is not `ready && available` shows its state (icon + word) and cannot be ticked.
+ */
+@Composable
+private fun DriverPickRow(d: CargoDriver, selected: Boolean, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    val shape = RoundedCornerShape(14.dp)
+    val enabled = d.assignable
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.surface, shape)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) Kiremit500 else colors.border, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(d.name.orEmpty(), fontSize = 14.sp, color = if (enabled) colors.ink else colors.muted)
+            if (!enabled) DriverState(d.state)
+        }
+        if (selected) Icon(WorkisIcons.Check, contentDescription = null, tint = Kiremit500, modifier = Modifier.size(16.dp))
     }
 }

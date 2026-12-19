@@ -55,10 +55,10 @@ object Graph {
             clientProvider = { client },
         )
         auth = AuthRepository(api, tokenStore) { language.value }
-        partner = PartnerStore(api)
+        partner = PartnerStore(api) { workspaces.markDriver(); workspaces.refresh() }
         passkeys = PasskeyService(api) { language.value }
         publicHome = PublicHomeStore(api, prefs)
-        workspaces = WorkspacesStore(api)
+        workspaces = WorkspacesStore(api, prefs)
     }
 
     /**

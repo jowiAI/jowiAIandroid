@@ -1072,7 +1072,7 @@ interface WorkisApi {
 
     /** Add or update; 400 "Plate is required." / "This plate is already registered." */
     @POST("workis/cargo/vehicles/")
-    suspend fun cargoVehicleSave(@Body body: CargoVehicleBody): CargoActionResult
+    suspend fun cargoVehicleSave(@Body body: kotlinx.serialization.json.JsonObject): CargoActionResult
 
     /** Soft — runs and shipments keep the plate. */
     @POST("workis/cargo/vehicles/{id}/retire/")
@@ -1088,6 +1088,34 @@ interface WorkisApi {
     /** A pickup tick only — a dropoff is refused (400): it closes through the OTP delivery door. */
     @POST("workis/cargo/runs/{id}/stops/")
     suspend fun cargoRunStop(@Path("id") id: String, @Body body: CargoStopBody): CargoStopReply
+
+    // --- ledger 187: the driver seat, the carrier's drivers, the inner correspondence ---
+
+    /** The driver's own screen; 404 with a sentence for an account that is no driver. */
+    @GET("workis/cargo/driver/")
+    suspend fun cargoDriverHome(): DriverHome
+
+    /** The switch: available ⇄ busy → `{driver}`. */
+    @POST("workis/cargo/driver/")
+    suspend fun cargoDriverAvailable(@Body body: DriverAvailableBody): DriverReply
+
+    @GET("workis/cargo/drivers/")
+    suspend fun cargoDrivers(): CargoDriversBoard
+
+    /** `{name, phone, email}` (invitation) · `{self: true, phone}` · `{id, name, phone}` → 201 `{driver}`. */
+    @POST("workis/cargo/drivers/")
+    suspend fun cargoDriverSave(@Body body: kotlinx.serialization.json.JsonObject): DriverReply
+
+    /** Switched off, never deleted; 409 with the sentence while it has work on the road. */
+    @POST("workis/cargo/drivers/{id}/retire/")
+    suspend fun cargoDriverRetire(@Path("id") id: String): CargoActionResult
+
+    @GET("workis/cargo/shipments/{id}/crew/")
+    suspend fun cargoCrew(@Path("id") id: String): CrewTalk
+
+    /** One turn → the whole room again (201); an empty text is the server's 400 sentence. */
+    @POST("workis/cargo/shipments/{id}/crew/")
+    suspend fun cargoCrewPost(@Path("id") id: String, @Body body: CrewPostBody): CrewTalk
 
     // --- what moved (2026-10-03): one aggregate reading, compared per scope — `ChangeStamps` ---
     @GET("workis/changes/")

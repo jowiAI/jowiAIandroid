@@ -745,4 +745,43 @@ object WorkisIcons {
             moveTo(16.5f, 20f); lineTo(20f, 20f); lineTo(20f, 10f); lineTo(16.5f, 10f)
         }
     }
+
+    // --- ledger 187: the driver seat ---
+
+    /** SF "steeringwheel" — Rotam, a driver, the carrier's inner correspondence. */
+    val SteeringWheel: ImageVector = stroked("SteeringWheel") {
+        path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(3.5f, 12f); arcToRelative(8.5f, 8.5f, 0f, true, false, 17f, 0f); arcToRelative(8.5f, 8.5f, 0f, true, false, -17f, 0f)
+            moveTo(10f, 12f); arcToRelative(2f, 2f, 0f, true, false, 4f, 0f); arcToRelative(2f, 2f, 0f, true, false, -4f, 0f)
+            moveTo(3.8f, 10.5f); quadTo(12f, 7.5f, 20.2f, 10.5f)
+            moveTo(10.2f, 13.2f); lineTo(6f, 18.5f)
+            moveTo(13.8f, 13.2f); lineTo(18f, 18.5f)
+        }
+    }
+
+    /** SF "pause.circle" — a driver who is busy. */
+    val PauseCircle: ImageVector = stroked("PauseCircle") {
+        path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(3.5f, 12f); arcToRelative(8.5f, 8.5f, 0f, true, false, 17f, 0f); arcToRelative(8.5f, 8.5f, 0f, true, false, -17f, 0f)
+            moveTo(10f, 9f); lineTo(10f, 15f)
+            moveTo(14f, 9f); lineTo(14f, 15f)
+        }
+    }
+
+    /** SF "envelope" — an invitation sent. */
+    val Envelope: ImageVector = stroked("Envelope") {
+        path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(3f, 6f); lineTo(21f, 6f); lineTo(21f, 18f); lineTo(3f, 18f); close()
+            moveTo(3.5f, 6.5f); lineTo(12f, 13f); lineTo(20.5f, 6.5f)
+        }
+    }
+
+    /** SF "phone" — call the driver. */
+    val Phone: ImageVector = stroked("Phone") {
+        path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(5f, 4f); lineTo(9f, 4f); lineTo(10.5f, 8.5f); lineTo(8.2f, 10f)
+            quadTo(9.8f, 13.6f, 14f, 15.8f); lineTo(15.5f, 13.5f); lineTo(20f, 15f); lineTo(20f, 19f)
+            quadTo(20f, 20f, 19f, 20f); quadTo(11f, 19.5f, 7.2f, 15.8f); quadTo(4.5f, 12.5f, 4f, 5f); quadTo(4f, 4f, 5f, 4f); close()
+        }
+    }
 }

@@ -149,7 +149,9 @@ private fun AccountHome(onReaccept: () -> Unit, onDeparture: () -> Unit, onOpen:
             RowDivider()
             // the seat name in the app's language — the server's role_display is
             // English-only and stops at role 3 (a lead read "Region Lead" under Türkçe)
-            val roleLabel = when (Graph.auth.roleCode()) {
+            // ledger 187: a driver seat reads "Sürücü" whatever the role number says
+            val isDriver by Graph.workspaces.isDriver.collectAsState()
+            val roleLabel = if (isDriver) stringResource(R.string.driver_word) else when (Graph.auth.roleCode()) {
                 1 -> stringResource(R.string.account_role_partner)
                 2 -> stringResource(R.string.account_role_guest)
                 3 -> stringResource(R.string.account_role_coordinator)
@@ -260,8 +262,9 @@ private fun AccountHome(onReaccept: () -> Unit, onDeparture: () -> Unit, onOpen:
         }
 
         // Bildirimler (push, 2026-10-03): a firm's trade moving — `push/register/` answers
-        // only a partner seat, so only a firm gets the switch
-        if (company != null) {
+        // only a partner seat, so only a firm gets the switch; a driver seat's push door is
+        // closed (403 `driver_seat`, ledger 187) — never drawn for it
+        if (company != null && !Graph.workspaces.isDriver.collectAsState().value) {
             Spacer(Modifier.height(16.dp))
             NotificationsCard()
         }

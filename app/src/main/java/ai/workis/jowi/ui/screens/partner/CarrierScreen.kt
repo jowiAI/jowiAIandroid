@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -362,7 +363,7 @@ private sealed interface CargoRow {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit) {
+fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, onCrew: (CargoShipment) -> Unit = {}) {
     val colors = WorkisTheme.colors
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.load() }
@@ -439,7 +440,7 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit) {
                                 is CargoRow.Header -> Eyebrow(stringResource(row.text).uppercase())
                                 is CargoRow.Empty -> Text(stringResource(row.text), fontSize = 13.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                                 is CargoRow.Job -> JobCard(row.job, vm) { dispatchFor = row.job }
-                                is CargoRow.Ship -> ShipmentCard(row.shipment, vm, highlighted = vm.highlight == row.shipment.id, perform = perform)
+                                is CargoRow.Ship -> ShipmentCard(row.shipment, vm, highlighted = vm.highlight == row.shipment.id, perform = perform, onCrew = onCrew)
                             }
                         }
                         item { Spacer(Modifier.height(30.dp)) }
@@ -455,7 +456,7 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit) {
         }
     }
     dropTarget?.let { sh -> DropDialog(onDismiss = { dropTarget = null }) { reason -> vm.drop(sh, reason) } }
-    otpTarget?.let { sh -> DeliverOtpSheet(sh, vm) { otpTarget = null } }
+    otpTarget?.let { sh -> DeliverOtpSheet(sh.number.orEmpty(), onClose = { otpTarget = null }) { otp -> vm.deliver(sh, otp) } }
     val pickupCompany: (CargoShipment) -> String? = { sh -> sh.pickup?.company?.takeIf { it.isNotEmpty() } ?: sh.pickup?.name }
     pickupTarget?.let { sh ->
         PickupSheet(sh.number.orEmpty(), pickupCompany(sh), onClose = { pickupTarget = null }) { code, via -> vm.pickup(sh, code, via) }
@@ -582,7 +583,7 @@ private fun JobCard(j: CargoJob, vm: CargoViewModel, onDispatchList: () -> Unit)
 }
 
 @Composable
-private fun ShipmentCard(sh: CargoShipment, vm: CargoViewModel, highlighted: Boolean, perform: (String, CargoShipment) -> Unit) {
+private fun ShipmentCard(sh: CargoShipment, vm: CargoViewModel, highlighted: Boolean, perform: (String, CargoShipment) -> Unit, onCrew: (CargoShipment) -> Unit) {
     val colors = WorkisTheme.colors
     CargoCard(highlighted) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -591,6 +592,16 @@ private fun ShipmentCard(sh: CargoShipment, vm: CargoViewModel, highlighted: Boo
             Spacer(Modifier.weight(1f))
             sh.poNumber?.takeIf { it.isNotEmpty() }?.let {
                 Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            // ledger 187: the firm's inner correspondence with this job's driver — never shown to
+            // the buyer or the seller; a bordered circle, never a fill
+            if (sh.id != null) {
+                IconButton(
+                    onClick = { onCrew(sh) },
+                    modifier = Modifier.size(32.dp).border(1.dp, colors.border, CircleShape),
+                ) {
+                    Icon(WorkisIcons.SteeringWheel, contentDescription = stringResource(R.string.crew_title), tint = colors.ink, modifier = Modifier.size(17.dp))
+                }
             }
         }
         Party(stringResource(R.string.cargo_pickup), sh.pickup, WorkisIcons.ShippingBox)
@@ -744,10 +755,14 @@ private fun DropDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     )
 }
 
-/** The receiver's 6-digit code closes the delivery (`shipments/{id}/deliver/`). */
+/**
+ * The receiver's 6-digit code closes the delivery (`shipments/{id}/deliver/`). Shared by the Kargo
+ * screen and the driver's stop (ledger 187), which knows the shipment by id and number only.
+ * `submit` → (ok, the server's sentence).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DeliverOtpSheet(sh: CargoShipment, vm: CargoViewModel, onClose: () -> Unit) {
+internal fun DeliverOtpSheet(number: String, onClose: () -> Unit, submit: suspend (otp: String) -> Pair<Boolean, String?>) {
     val colors = WorkisTheme.colors
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf("") }
@@ -757,7 +772,7 @@ private fun DeliverOtpSheet(sh: CargoShipment, vm: CargoViewModel, onClose: () -
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 30.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.cargo_otp_title), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink)
-            Text(sh.number.orEmpty(), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
+            Text(number, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
             OutlinedTextField(
                 value = code,
                 onValueChange = { v -> code = v.filter { it.isDigit() }.take(6) },
@@ -775,7 +790,7 @@ private fun DeliverOtpSheet(sh: CargoShipment, vm: CargoViewModel, onClose: () -
                 onClick = {
                     busy = true; error = null
                     scope.launch {
-                        val (ok, msg) = vm.deliver(sh, code)
+                        val (ok, msg) = submit(code)
                         busy = false
                         if (ok) onClose() else error = msg ?: fallback
                     }
