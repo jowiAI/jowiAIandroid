@@ -57,6 +57,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.workis.jowi.Graph
+import ai.workis.jowi.ui.components.SocialMarks
 import ai.workis.jowi.R
 import ai.workis.jowi.data.AuthRepository
 import ai.workis.jowi.data.ApiResult
@@ -333,6 +334,9 @@ fun LoginScreen(onApply: (String) -> Unit = {}) {
         }
 
         if (showJowi) Spacer(Modifier.height(12.dp)) else Spacer(Modifier.weight(1.2f))
+
+        // Workis's own accounts (ledger 186), centred right above the footer line
+        SocialMarks(Modifier.fillMaxWidth().padding(bottom = 6.dp))
 
         // footer: workis.ai · Privacy Policy
         Row(

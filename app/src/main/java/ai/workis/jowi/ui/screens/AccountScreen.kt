@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.workis.jowi.Graph
+import ai.workis.jowi.ui.components.SocialMarks
 import ai.workis.jowi.data.ScreenContext
 import ai.workis.jowi.data.TeamOutcome
 import ai.workis.jowi.data.teamCall
@@ -320,6 +321,8 @@ private fun AccountHome(onReaccept: () -> Unit, onDeparture: () -> Unit, onOpen:
             color = colors.muted, fontFamily = WorkisMono, fontSize = 12.sp, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         )
+        // Workis's own accounts (ledger 186), under the version line — the login's kept list
+        SocialMarks(Modifier.fillMaxWidth().padding(top = 2.dp))
         Spacer(Modifier.height(30.dp))
     }
 }

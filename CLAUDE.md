@@ -63,6 +63,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   ONE `FilmWatchRow` (`film_watch`, `WorkisIcons.PlayCircle`, the story offer's look, under it when both stand) on the login's thread and
   under a story-page answer; a plain ACTION_VIEW opens the address as sent (YouTube app or browser), never `openInApp()`. The app builds
   and stores no address; the threads are in memory only. `stores` is not read.
+- Social marks (ledger 186, `ui/components/SocialMarks.kt`): `public/home/` › `social` is kept RAW (`JsonElement`, cached with the
+  rest) and read by `PublicSocial.drawn` — known id (linkedin · youtube · x · instagram · facebook, the web's `_social.html` Remix paths
+  as `ImageVector`s) and an `https://` url, server's order, anything else skipped silently. 19dp glyph / 36dp target / 6dp apart,
+  `faint`, centred; label "Workis · name"; a tap = plain ACTION_VIEW (never `openInApp()`). Login: above the footer line; Hesap: under
+  the version line. Fed by `PublicHomeStore.social` (kept copy first, one fresh read per process unless the Jowi tab brought one).
+  Nothing to draw = no row, no gap.
 - Lists (ledger 63): the title renames in the bar only while `draft`/`quoting` (`POST lists/{id}/rename/ {title}`; 400/409 sentence =
   the screen note, title falls back). Seller labels are drawn AS THE SERVER SENDS them — a virtual seller already carries "/ NAME",
   never prepend anything for `verified == false`; `virtualInvites[].name` is raw, draw "/ " + name. A row with no `candidates` shows
