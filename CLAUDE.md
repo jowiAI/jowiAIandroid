@@ -208,6 +208,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `photo` JPEG via `stagePhoto` + text fields when a photo goes, `removePhoto` never with it); 400 `error` above Save, typed values kept.
   `photoUrl` is relative and versioned (`?v=`) and empty while off; joined only onto WORKIS_ORIGIN. 403 `no_card` = sentence + retry.
   The other person's number is never asked; nothing stored.
+  Ledger 185: `card.jowi` (`MyCardJowi`, coordinator only, else null) is a second face with its own switch. `MyCard.faces` = the
+  faces that are on (Workis, then Jowi when `jowi.on` + `url`); two → `FacePicker` (the app's segmented idiom, `my_card_face` as
+  its label) and ONE QR at a time, one → no picker, none → the closed band + form. The Jowi face prints `jowi.title · jowi.company`
+  as sent and shares `jowi.whatsappUrl` / `message` / `url`. Form: `my_card_jowi` section before Save only while `jowi` is not null
+  (`jowiOn` · `jowiEmail` · `jowiLink`, changed ones only, in the multipart path too; the empty field's hint = the card's `email` /
+  `jowi.linkDefault`, drawn under it); the edit page adds `my_card_jowi_see` → `jowi.url` while that face is on.
 - No role at the application · the selling side (ledger 183, `ApplyScreen.kt`, `CompanySections.kt` `SellingSideSection`):
   the wizard is Intro → 01 tax certificate · 02 e-mail · 03 agreement (labels `apply_tl1t`–`apply_tl3t`); the intro draws the
   three-row timeline, `apply_note`, and two DASHED NEUTRAL doors (muted icon, faint chevron, never a coloured border): the

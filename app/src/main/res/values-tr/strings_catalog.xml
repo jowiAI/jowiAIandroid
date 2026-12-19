@@ -969,7 +969,16 @@
     <string name="my_card_copy">Bağlantıyı kopyala</string>
     <string name="my_card_edit">Kartımı gör ve düzenle</string>
     <string name="my_card_email">E-posta</string>
+    <string name="my_card_face">Gösterilen kart</string>
+    <string name="my_card_face_jowi">Jowi</string>
+    <string name="my_card_face_workis">Workis</string>
     <string name="my_card_from_account">hesabınızdan gelir</string>
+    <string name="my_card_jowi">Jowi kartı</string>
+    <string name="my_card_jowi_email">Jowi e-postası</string>
+    <string name="my_card_jowi_link">Site adresi</string>
+    <string name="my_card_jowi_note">Aynı ad, telefon ve fotoğrafla Jowi adına ayrı bir adreste açılır. E-posta boşsa Workis kartındaki adres görünür.</string>
+    <string name="my_card_jowi_open">Jowi kartım açık</string>
+    <string name="my_card_jowi_see">Jowi kartımı gör</string>
     <string name="my_card_name">Ad soyad</string>
     <string name="my_card_off">Kartınız kapalı</string>
     <string name="my_card_off_note">Kartta yazanları kontrol edin, “Kartım açık” anahtarını açıp kaydedin. QR kodu ve bağlantı burada görünür.</string>

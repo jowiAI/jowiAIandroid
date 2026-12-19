@@ -4,6 +4,7 @@ import ai.workis.jowi.Graph
 import ai.workis.jowi.R
 import ai.workis.jowi.data.MyCard
 import ai.workis.jowi.data.MyCardDraft
+import ai.workis.jowi.data.MyCardFace
 import ai.workis.jowi.data.applyErrorMessage
 import ai.workis.jowi.data.asCardJson
 import ai.workis.jowi.data.serverSentence
@@ -61,6 +62,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.TextButton
@@ -84,6 +88,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -114,6 +120,8 @@ fun MyCardScreen(onBack: () -> Unit) {
     var card by remember { mutableStateOf<MyCard?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
+    // which face is shown when both are on — one QR on the screen at a time
+    var faceId by remember { mutableStateOf(MyCardFace.WORKIS) }
 
     fun load() {
         loadError = null
@@ -139,6 +147,13 @@ fun MyCardScreen(onBack: () -> Unit) {
                     }
                     Spacer(Modifier.height(16.dp))
                 }
+                val j = c.jowi
+                if (j != null && j.isOn) {
+                    CardBlock {
+                        ShareRow(WorkisIcons.Globe, stringResource(R.string.my_card_jowi_see)) { openOutside(context, j.url.orEmpty()) }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
                 MyCardForm(c) { card = it; editing = false }
                 Spacer(Modifier.height(30.dp))
             }
@@ -149,11 +164,17 @@ fun MyCardScreen(onBack: () -> Unit) {
     ConsoleSub(stringResource(R.string.my_card_title), onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(8.dp))
+            val faces = c?.faces.orEmpty()
             when {
-                c != null && c.isOn -> {
-                    QrBlock(c)
+                c != null && faces.isNotEmpty() -> {
+                    val face = faces.firstOrNull { it.id == faceId } ?: faces.first()
+                    if (faces.size > 1) {
+                        FacePicker(faces, face.id) { faceId = it }
+                        Spacer(Modifier.height(16.dp))
+                    }
+                    QrBlock(c, face)
                     Spacer(Modifier.height(16.dp))
-                    ShareBlock(c) { editing = true }
+                    ShareBlock(face) { editing = true }
                 }
                 c != null -> {
                     // icon + words on the beige band — never colour alone
@@ -201,10 +222,34 @@ private fun cardRefusal(e: Throwable): String {
 
 // ── the open card ────────────────────────────────────────────────────────────
 
+/** Two faces on: the app's segmented idiom (the selected segment carries its tick), the faces in the server's order. */
 @Composable
-private fun QrBlock(c: MyCard) {
+private fun FacePicker(faces: List<MyCardFace>, selected: String, onPick: (String) -> Unit) {
     val colors = WorkisTheme.colors
-    val url = c.url.orEmpty()
+    val label = stringResource(R.string.my_card_face)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().semantics { contentDescription = label }) {
+        faces.forEachIndexed { i, f ->
+            SegmentedButton(
+                selected = f.id == selected,
+                onClick = { onPick(f.id) },
+                shape = SegmentedButtonDefaults.itemShape(index = i, count = faces.size),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = colors.canvas,
+                    activeContentColor = colors.ink,
+                    inactiveContainerColor = colors.surface,
+                    inactiveContentColor = colors.muted,
+                ),
+            ) {
+                Text(stringResource(if (f.id == MyCardFace.JOWI) R.string.my_card_face_jowi else R.string.my_card_face_workis), fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun QrBlock(c: MyCard, face: MyCardFace) {
+    val colors = WorkisTheme.colors
+    val url = face.url
     val qr = remember(url) { qrBitmap(url) }
     // full brightness only while the QR is on screen; the window's own value comes back when it leaves
     FullBrightness()
@@ -221,7 +266,7 @@ private fun QrBlock(c: MyCard) {
                 Spacer(Modifier.height(12.dp))
             }
             Text(c.name.orEmpty(), color = colors.ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-            c.titleLine.takeIf { it.isNotEmpty() }?.let {
+            face.line.takeIf { it.isNotEmpty() }?.let {
                 Spacer(Modifier.height(2.dp))
                 Text(it, color = colors.muted, fontSize = 14.sp, textAlign = TextAlign.Center)
             }
@@ -232,14 +277,14 @@ private fun QrBlock(c: MyCard) {
 }
 
 @Composable
-private fun ShareBlock(c: MyCard, onEdit: () -> Unit) {
+private fun ShareBlock(c: MyCardFace, onEdit: () -> Unit) {
     val colors = WorkisTheme.colors
     val context = LocalContext.current
-    var copied by remember { mutableStateOf(false) }
+    var copied by remember(c.id) { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { delay(1600); copied = false } }
     CardBlock {
-        val wa = c.whatsappUrl.orEmpty()
-        val msg = c.message.orEmpty()
+        val wa = c.whatsappUrl
+        val msg = c.message
         var drawn = false
         if (wa.isNotEmpty()) {
             // as sent: WhatsApp or the browser — the person picks who it goes to
@@ -261,7 +306,7 @@ private fun ShareBlock(c: MyCard, onEdit: () -> Unit) {
             tint = if (copied) colors.success else Kiremit500,
         ) {
             context.getSystemService(ClipboardManager::class.java)
-                ?.setPrimaryClip(ClipData.newPlainText("url", c.url.orEmpty()))
+                ?.setPrimaryClip(ClipData.newPlainText("url", c.url))
             copied = true
         }
     }
@@ -293,7 +338,7 @@ private fun FullBrightness() {
 }
 
 /**
- * `card.url` as a QR made on the phone: error correction M, a 4-module quiet zone, one pixel a
+ * A face's `url` as a QR made on the phone: error correction M, a 4-module quiet zone, one pixel a
  * module — pure black on pure white in both themes (a camera reads it); drawn without smoothing.
  */
 internal fun qrBitmap(text: String): ImageBitmap? = runCatching {
@@ -409,6 +454,32 @@ private fun MyCardForm(card: MyCard, onSaved: (MyCard) -> Unit) {
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp),
     )
     Spacer(Modifier.height(16.dp))
+    card.jowi?.let { j ->
+        // the coordinator's second face: its own switch, e-mail and site; the firm and the title on it are the server's
+        Text(
+            stringResource(R.string.my_card_jowi), color = colors.muted, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+        )
+        CardBlock {
+            Column(Modifier.padding(vertical = 10.dp)) {
+                SwitchRow(stringResource(R.string.my_card_jowi_open), draft.jowiOn, enabled = !busy) { draft = draft.copy(jowiOn = it) }
+                CardField(
+                    stringResource(R.string.my_card_jowi_email), draft.jowiEmail, 254, enabled = !busy,
+                    keyboard = KeyboardType.Email, placeholder = card.email.orEmpty(),
+                ) { draft = draft.copy(jowiEmail = it) }
+                CardField(
+                    stringResource(R.string.my_card_jowi_link), draft.jowiLink, 200, enabled = !busy,
+                    keyboard = KeyboardType.Uri, placeholder = j.linkDefault.orEmpty(),
+                ) { draft = draft.copy(jowiLink = it) }
+            }
+        }
+        Text(
+            listOf(j.titleLine, stringResource(R.string.my_card_jowi_note)).filter { it.isNotEmpty() }.joinToString(" — "),
+            color = colors.muted, fontSize = 12.sp, lineHeight = 17.sp,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+    }
     note?.let {
         Text(it, color = colors.danger, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(horizontal = 4.dp))
         Spacer(Modifier.height(10.dp))
@@ -450,6 +521,8 @@ private fun CardField(
     enabled: Boolean,
     keyboard: KeyboardType = KeyboardType.Text,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
+    /** What stands on the card while the field is empty (the server's default), drawn under the empty field. */
+    placeholder: String = "",
     onChange: (String) -> Unit,
 ) {
     val colors = WorkisTheme.colors
@@ -459,6 +532,8 @@ private fun CardField(
         singleLine = true,
         enabled = enabled,
         label = { Text(label) },
+        // the server's default under an empty field, focused or not (iOS's prompt); typing hides it
+        supportingText = if (placeholder.isEmpty() || value.isNotEmpty()) null else { { Text(placeholder, color = colors.faint, fontSize = 12.sp) } },
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border,

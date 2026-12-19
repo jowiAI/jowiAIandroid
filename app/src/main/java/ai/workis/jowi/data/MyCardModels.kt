@@ -27,8 +27,22 @@ data class MyCard(
     val url: String? = null,
     val message: String? = null,
     val whatsappUrl: String? = null,
+    /**
+     * The coordinator's second face (ledger 185, Django note `2026-12-18_jowi_karti.md`): the same card
+     * in Jowi's name at its own address, with its own switch. Null for everybody else.
+     */
+    val jowi: MyCardJowi? = null,
 ) {
     val isOn: Boolean get() = on == true && !url.isNullOrEmpty()
+
+    /** The faces that are on, Workis first. Empty = the card is off. */
+    val faces: List<MyCardFace>
+        get() = buildList {
+            if (isOn) add(MyCardFace(MyCardFace.WORKIS, titleLine, url.orEmpty(), message.orEmpty(), whatsappUrl.orEmpty()))
+            jowi?.takeIf { it.isOn }?.let { j ->
+                add(MyCardFace(MyCardFace.JOWI, j.titleLine, j.url.orEmpty(), j.message.orEmpty(), j.whatsappUrl.orEmpty()))
+            }
+        }
 
     /** "title · region", the empty ones left out. */
     val titleLine: String get() = listOfNotNull(title, region).filter { it.isNotBlank() }.joinToString(" · ")
@@ -53,6 +67,36 @@ data class MyCard(
     }
 }
 
+/**
+ * `card.jowi`. `company` and `title` are the server's, printed as sent. `email` "" = the Workis card's
+ * address shows; `link` "" = `linkDefault`. `url`, `message`, `whatsappUrl` are empty while it is off.
+ */
+@Serializable
+data class MyCardJowi(
+    val on: Boolean? = null,
+    val company: String? = null,
+    val title: String? = null,
+    val email: String? = null,
+    val link: String? = null,
+    val linkDefault: String? = null,
+    val url: String? = null,
+    val message: String? = null,
+    val whatsappUrl: String? = null,
+) {
+    val isOn: Boolean get() = on == true && !url.isNullOrEmpty()
+
+    /** "title · company", the empty ones left out. */
+    val titleLine: String get() = listOfNotNull(title, company).filter { it.isNotBlank() }.joinToString(" · ")
+}
+
+/** One face of the card as the sharing screen draws it (`id` = [WORKIS] | [JOWI]). */
+data class MyCardFace(val id: String, val line: String, val url: String, val message: String, val whatsappUrl: String) {
+    companion object {
+        const val WORKIS = "workis"
+        const val JOWI = "jowi"
+    }
+}
+
 @Serializable
 data class MyCardReply(val success: Boolean? = null, val card: MyCard? = null, val error: String? = null)
 
@@ -66,6 +110,9 @@ data class MyCardDraft(
     val whatsapp: Boolean,
     val email: String,
     val on: Boolean,
+    val jowiOn: Boolean = false,
+    val jowiEmail: String = "",
+    val jowiLink: String = "",
     val removePhoto: Boolean = false,
 ) {
     /** The changed fields; `removePhoto` only when no new photo goes with them (a new one replaces the old). */
@@ -77,6 +124,11 @@ data class MyCardDraft(
             if (whatsapp != was.whatsapp) put("whatsapp", whatsapp)
             if (email != was.email) put("email", email)
             if (on != was.on) put("on", on)
+            if (against.jowi != null) { // the three Jowi fields exist only on the coordinator's card
+                if (jowiOn != was.jowiOn) put("jowiOn", jowiOn)
+                if (jowiEmail != was.jowiEmail) put("jowiEmail", jowiEmail)
+                if (jowiLink != was.jowiLink) put("jowiLink", jowiLink)
+            }
             if (removePhoto && !withPhoto) put("removePhoto", true)
         }
     }
@@ -90,6 +142,9 @@ data class MyCardDraft(
             whatsapp = c.whatsapp ?: true,
             email = c.email.orEmpty(),
             on = c.on == true,
+            jowiOn = c.jowi?.on == true,
+            jowiEmail = c.jowi?.email.orEmpty(),
+            jowiLink = c.jowi?.link.orEmpty(),
         )
     }
 }
