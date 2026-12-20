@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import ai.workis.jowi.ui.theme.Text
@@ -68,6 +69,7 @@ import ai.workis.jowi.Graph
 import ai.workis.jowi.R
 import ai.workis.jowi.data.ApiResult
 import ai.workis.jowi.data.AddressChange
+import ai.workis.jowi.data.AddressPending
 import ai.workis.jowi.data.AppReview
 import ai.workis.jowi.data.ApplicationDetail
 import ai.workis.jowi.data.ApplicationRow
@@ -172,8 +174,9 @@ class AppDetailViewModel : ViewModel() {
                     fields.value = fields.value + ("email" to emailInForce)
                     dirty -= "email"
                     actionNote = r.message
-                    // a 200 would mean the address moved at once (no account after all): read it again
-                    if (resp.code() != 202) load()
+                    // a 200 would mean the address moved at once (no account after all): read it again.
+                    // Asked (202): only the waiting change is read again (ledger 192) — the line is the server's.
+                    if (resp.code() != 202) load() else rereadAddressChange()
                     null
                 } else r.error ?: r.message ?: statusMessage(-1, lang)
             } catch (e: HttpException) {
@@ -184,6 +187,16 @@ class AppDetailViewModel : ViewModel() {
             askingAddress = false
             onDone(refusal)
         }
+    }
+
+    /** The change that waits (ledger 192), from the last read; null = no line. */
+    val addressPending: AddressPending? get() = detail?.addressChange?.takeIf { hasAccount }
+
+    /** After an ask: `addressChange` alone is replaced — typed fields stay; a failed read changes nothing. */
+    private suspend fun rereadAddressChange() {
+        val appId = id ?: return
+        val r = safeCall(Graph.language.value) { Graph.api.applicationDetail(appId) }
+        if (r is ApiResult.Ok) detail = detail?.copy(addressChange = r.value.addressChange) ?: r.value
     }
 
     fun load(row: ApplicationRow? = null) {
@@ -488,6 +501,8 @@ private fun FieldsCard(vm: AppDetailViewModel, fields: Map<String, String>, edit
             locked = AddressChange.emailLocked(account, consoleSeat),
             saves = AddressChange.emailSavesOnExit(account),
         )
+        // ledger 192: the change that waits, its own row right under the account's address
+        vm.addressPending?.let { AddressPendingLine(it, Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) }
         row("sector", R.string.f_sector, multiline = true)
         row("city", R.string.f_city)
         // legal identity from the tax certificate — server refuses writes
@@ -601,7 +616,27 @@ private fun AddressChangeSheet(vm: AppDetailViewModel, onClose: () -> Unit) {
                     else Text(stringResource(R.string.account_email_ask_confirm), fontWeight = FontWeight.SemiBold)
                 }
             }
+            // ledger 192: a change already waits — said under the form; asking again stays open
+            vm.addressPending?.let {
+                HorizontalDivider(color = colors.border)
+                AddressPendingLine(it)
+                Text(stringResource(R.string.account_email_pending_again), fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted)
+            }
         }
+    }
+}
+
+/** Ledger 192: clock + the sentence in the waiting (beige) ink — icon and words, never colour alone. */
+@Composable
+private fun AddressPendingLine(change: AddressPending, modifier: Modifier = Modifier) {
+    val colors = WorkisTheme.colors
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Icon(WorkisIcons.Clock, contentDescription = null, tint = colors.beige, modifier = Modifier.padding(top = 2.dp).size(15.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            stringResource(R.string.account_email_pending, change.new, change.until),
+            fontSize = 13.sp, lineHeight = 18.sp, color = colors.beige,
+        )
     }
 }
 

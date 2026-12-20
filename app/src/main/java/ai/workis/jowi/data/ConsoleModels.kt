@@ -304,6 +304,8 @@ data class ApplicationDetail(
     val agreement: AgreementAcceptance? = null,
     val priorQuestions: List<PriorQuestion>? = null,
     @Serializable(with = AppReviewTolerant::class) val review: AppReview? = null,
+    /** Ledger 192: the address change that waits for the new address's yes; null / absent = none. */
+    @Serializable(with = AddressPendingTolerant::class) val addressChange: AddressPending? = null,
 ) {
     val resolvedId: String? get() = applicationId ?: id
     val resolvedAppliedAt: String? get() = appliedAt ?: createdAt
@@ -395,6 +397,28 @@ data class PartnerRow(
                 partnerId = pid, partnerStatus = status,
             )
         }
+}
+
+/**
+ * Ledger 192 (`addressChange` on the application detail): a NOTE of a change that was asked and not
+ * yet confirmed — the signed link is what moves the address. Nothing of it is kept by the app.
+ */
+data class AddressPending(val new: String, val askedAt: String? = null, val expiresAt: String? = null) {
+    /** The second insert of `account_email_pending`: "23.12.2026 20:47" on the device's clock. */
+    val until: String get() = WorkisClock.stamp(expiresAt).ifEmpty { "—" }
+}
+
+/** Anything but an object with a non-empty `new` reads as no change — a bad value never sinks the detail. */
+object AddressPendingTolerant : KSerializer<AddressPending?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("AddressPending", PrimitiveKind.STRING)
+    private fun text(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content?.trim()?.ifEmpty { null }
+    override fun deserialize(decoder: Decoder): AddressPending? {
+        val json = decoder as? JsonDecoder ?: return null
+        val o = json.decodeJsonElement() as? JsonObject ?: return null
+        val new = text(o["new"]) ?: return null
+        return AddressPending(new, text(o["askedAt"]), text(o["expiresAt"]))
+    }
+    override fun serialize(encoder: Encoder, value: AddressPending?) = encoder.encodeNull()
 }
 
 /**

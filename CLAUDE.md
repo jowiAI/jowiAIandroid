@@ -387,6 +387,10 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   busy-guarded → `applications/{id}/update/ {field: "email", value}`; asked = sheet closes, `message` in the note band, the row keeps
   the old address, no tick; a refusal stays in the sheet in danger ink. Sorular: `tag == "address-change"` (ConsoleQuestion and the
   summary's rows; never the text) → `AnswerSheet` teach starts OFF and `answer_address_change_sub` stands under the field.
+  Ledger 192: the detail's `addressChange {new, askedAt, expiresAt}` (`AddressPendingTolerant` — null, absent, junk or an empty `new`
+  = no line) draws `AddressPendingLine` (Clock + `account_email_pending` with `new` and `expiresAt` through `WorkisClock.stamp`, beige
+  ink) right under the account's e-mail row and under the sheet's form, there with `account_email_pending_again`; the ask button stays
+  open. After a 202 only `addressChange` is read again (`rereadAddressChange`, typed fields stay); nothing is kept.
 - Ledger 174: Sözleşmelerim = the LAST section of Firma bilgileri (`CompanySections.kt` `MyAgreementsSection`, Company mode only) from
   `GET company/agreements/` — only `latest` rows open (an absent `latest` reads true): title · v{version}, time · signer, then
   `my_agreements_in_force` (`current`) | `my_agreements_waits`, icon + word; the rest folded in "Önceki sürümler (n)" (`earlier_one`).

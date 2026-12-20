@@ -83,4 +83,19 @@ class AddressChangeTest {
         assertFalse(AddressChange.canSend("yeni.adres"))
         assertTrue(AddressChange.canSend(" yeni@firma.com "))
     }
+
+    /** Ledger 192 (iOS 5a5c293): the change that waits is the server's note; absent, null or junk = no line. */
+    @Test
+    fun theWaitingChangeIsReadFromTheDetailAndNothingElse() {
+        fun detail(json: String) = WorkisJson.decodeFromString<ApplicationDetail>(json)
+        val with = detail("""{"id":41,"partnerId":7,"addressChange":{"new":"b@x.com","askedAt":"2026-12-20T20:47:00+03:00","expiresAt":"2026-12-23T20:47:00+03:00"}}""")
+        assertEquals("b@x.com", with.addressChange?.new)
+        assertEquals("2026-12-23T20:47:00+03:00", with.addressChange?.expiresAt)
+        assertTrue(Regex("""\d{2}\.\d{2}\.2026 \d{2}:\d{2}""").matches(with.addressChange!!.until))
+        assertNull(detail("""{"id":41,"partnerId":7,"addressChange":null}""").addressChange)
+        assertNull(detail("""{"id":41,"partnerId":7}""").addressChange)
+        assertNull(detail("""{"id":41,"addressChange":{"new":"","expiresAt":"2026-12-23T20:47:00+03:00"}}""").addressChange)
+        assertNull(detail("""{"id":41,"addressChange":"soon"}""").addressChange)
+        assertEquals("—", detail("""{"id":41,"addressChange":{"new":"b@x.com"}}""").addressChange!!.until)
+    }
 }
