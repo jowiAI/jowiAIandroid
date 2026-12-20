@@ -3,13 +3,16 @@
      Regenerate with: python3 tools/generate_strings.py -->
 <resources>
     <string name="account_email">E-posta</string>
-    <string name="account_email_ask">Adres değişimi iste</string>
+    <string name="account_email_ask">E-posta adresi değişimi iste</string>
     <string name="account_email_ask_confirm">Değişimi iste</string>
-    <string name="account_email_ask_sub">Yeni adresi yazın. Burada hiçbir şey değişmez: yeni adrese onay bağlantısı, eski adrese bilgi notu gider; hesap, yeni adres onay verdiğinde taşınır. Önce talebin firmanın yönetici koltuğundan geldiğini ve yeni adresin firmaya ait olduğunu kontrol edin.</string>
-    <string name="account_email_in_force">Geçerli adres</string>
+    <string name="account_email_ask_sub">Yeni e-posta adresini yazın. Burada hiçbir şey değişmez: yeni adrese onay bağlantısı, eski adrese bilgi notu gider; hesap, yeni adres onay verdiğinde taşınır. Önce talebin firmanın yönetici koltuğundan geldiğini ve yeni adresin firmaya ait olduğunu kontrol edin.</string>
+    <string name="account_email_ask_title">E-posta adresi değişimi</string>
+    <string name="account_email_in_force">Geçerli e-posta adresi</string>
     <string name="account_email_label">Hesabın e-posta adresi</string>
-    <string name="account_email_new">Yeni adres</string>
-    <string name="account_email_seal">Adres hesabın kimliğidir: yalnız yeni adres onay verdiğinde taşınır.</string>
+    <string name="account_email_new">Yeni e-posta adresi</string>
+    <string name="account_email_pending">%1$s adresinin onayı bekleniyor; bağlantı %2$s tarihine kadar geçerli.</string>
+    <string name="account_email_pending_again">Yeniden istemek yeni bir bağlantı gönderir.</string>
+    <string name="account_email_seal">E-posta adresi hesabın kimliğidir: yalnız yeni adres onay verdiğinde taşınır.</string>
     <string name="account_language">Dil</string>
     <string name="account_role">Rol</string>
     <string name="account_role_coordinator">Koordinatör</string>
@@ -43,7 +46,7 @@
     <string name="annex_unit_price">Birim fiyat</string>
     <string name="annex_vat">KDV</string>
     <string name="answer_action">Cevapla</string>
-    <string name="answer_address_change_sub">Bu cevap adresi değiştirmez; soranın eski adresine posta olarak gider. Değişim, firmanın ekranındaki “Adres değişimi iste” ile istenir.</string>
+    <string name="answer_address_change_sub">Bu cevap e-posta adresini değiştirmez; soranın eski adresine posta olarak gider. Değişim, firmanın ekranındaki “E-posta adresi değişimi iste” ile istenir.</string>
     <string name="answer_placeholder">Cevabınız…</string>
     <string name="answer_title">Soruyu cevapla</string>
     <string name="ap_amount">Tutar</string>
