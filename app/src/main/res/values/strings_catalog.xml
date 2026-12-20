@@ -3,6 +3,13 @@
      Regenerate with: python3 tools/generate_strings.py -->
 <resources>
     <string name="account_email">E-mail</string>
+    <string name="account_email_ask">Ask for an address change</string>
+    <string name="account_email_ask_confirm">Ask for the change</string>
+    <string name="account_email_ask_sub">Write the new address. Nothing changes here: a confirmation link goes to the new address and a notice to the old one; the account moves when the new address confirms. Check first that the request came from the firm\'s admin seat and that the new address is the firm\'s.</string>
+    <string name="account_email_in_force">Address in force</string>
+    <string name="account_email_label">Account e-mail address</string>
+    <string name="account_email_new">New address</string>
+    <string name="account_email_seal">The address is the account: it moves only when the new address confirms.</string>
     <string name="account_language">Language</string>
     <string name="account_role">Role</string>
     <string name="account_role_coordinator">Coordinator</string>
@@ -36,6 +43,7 @@
     <string name="annex_unit_price">Unit price</string>
     <string name="annex_vat">VAT</string>
     <string name="answer_action">Answer</string>
+    <string name="answer_address_change_sub">This answer does not change the address; it is mailed to the asker\'s old address. The change is asked for with “Ask for an address change” on the firm\'s screen.</string>
     <string name="answer_placeholder">Your answer…</string>
     <string name="answer_title">Answer the question</string>
     <string name="ap_amount">Amount</string>
@@ -1208,6 +1216,7 @@
     <string name="panel_nothing_waiting">Nothing is waiting on you today.</string>
     <string name="panel_quote_ask">Send a quote</string>
     <string name="panel_quote_requests_word">quote requests</string>
+    <string name="partner_app_door">Firm details</string>
     <string name="partners_empty">No Workis partners yet — convert the first application on the Applications screen.</string>
     <string name="partners_filter_prompt">Name, city, sector…</string>
     <string name="partners_title">Partners</string>

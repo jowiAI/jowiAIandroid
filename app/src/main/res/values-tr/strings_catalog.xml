@@ -3,6 +3,13 @@
      Regenerate with: python3 tools/generate_strings.py -->
 <resources>
     <string name="account_email">E-posta</string>
+    <string name="account_email_ask">Adres değişimi iste</string>
+    <string name="account_email_ask_confirm">Değişimi iste</string>
+    <string name="account_email_ask_sub">Yeni adresi yazın. Burada hiçbir şey değişmez: yeni adrese onay bağlantısı, eski adrese bilgi notu gider; hesap, yeni adres onay verdiğinde taşınır. Önce talebin firmanın yönetici koltuğundan geldiğini ve yeni adresin firmaya ait olduğunu kontrol edin.</string>
+    <string name="account_email_in_force">Geçerli adres</string>
+    <string name="account_email_label">Hesabın e-posta adresi</string>
+    <string name="account_email_new">Yeni adres</string>
+    <string name="account_email_seal">Adres hesabın kimliğidir: yalnız yeni adres onay verdiğinde taşınır.</string>
     <string name="account_language">Dil</string>
     <string name="account_role">Rol</string>
     <string name="account_role_coordinator">Koordinatör</string>
@@ -36,6 +43,7 @@
     <string name="annex_unit_price">Birim fiyat</string>
     <string name="annex_vat">KDV</string>
     <string name="answer_action">Cevapla</string>
+    <string name="answer_address_change_sub">Bu cevap adresi değiştirmez; soranın eski adresine posta olarak gider. Değişim, firmanın ekranındaki “Adres değişimi iste” ile istenir.</string>
     <string name="answer_placeholder">Cevabınız…</string>
     <string name="answer_title">Soruyu cevapla</string>
     <string name="ap_amount">Tutar</string>
@@ -1208,6 +1216,7 @@
     <string name="panel_nothing_waiting">Bugün sizi bekleyen bir şey yok.</string>
     <string name="panel_quote_ask">Teklif verin</string>
     <string name="panel_quote_requests_word">teklif isteği</string>
+    <string name="partner_app_door">Firma bilgileri</string>
     <string name="partners_empty">Henüz Workis partneri yok — ilk başvuruyu Başvurular ekranından partnere çevir.</string>
     <string name="partners_filter_prompt">Ad, şehir, sektör…</string>
     <string name="partners_title">Partnerler</string>
