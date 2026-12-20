@@ -377,6 +377,16 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   "lead"`; `applications/{id}/update/` answering 202 on `email` = nothing changed yet (a confirmation link went out) — the field goes
   back to the address in force, `message` is shown, no tick. Jowi's fixed answer (`source: "rule"`, no `surface`) draws no stamp; no
   field that changes the address is ever opened.
+- The desk reaches an account's address change (ledger 190, `ApplicationDetailScreen.kt`, `ConsolePartners.kt`, `data/ConsoleModels.kt`
+  `AddressChange`): a `console/partners/` row carrying `applicationId` AND `id` (`PartnerRow.applicationRow`) draws a bordered
+  `partner_app_door` (Building) → `ConsoleDest.Detail(row, back = Ortaklar)` with the row's `partnerId` + `status`, so the bar never
+  offers "create firm"; Başvurular unchanged. An account = `partnerId` in the detail or the row: the e-mail row reads
+  `account_email_label`, is locked for every seat and NEVER saves on cell exit; under the fields a card says `account_email_seal` and,
+  unless `workis.console.seat == "lead"`, a bordered `account_email_ask` (Envelope) opens the sheet — address in force (mono,
+  selectable), `account_email_new`, `account_email_ask_sub`, confirm `account_email_ask_confirm` once the trimmed text has "@",
+  busy-guarded → `applications/{id}/update/ {field: "email", value}`; asked = sheet closes, `message` in the note band, the row keeps
+  the old address, no tick; a refusal stays in the sheet in danger ink. Sorular: `tag == "address-change"` (ConsoleQuestion and the
+  summary's rows; never the text) → `AnswerSheet` teach starts OFF and `answer_address_change_sub` stands under the field.
 - Ledger 174: Sözleşmelerim = the LAST section of Firma bilgileri (`CompanySections.kt` `MyAgreementsSection`, Company mode only) from
   `GET company/agreements/` — only `latest` rows open (an absent `latest` reads true): title · v{version}, time · signer, then
   `my_agreements_in_force` (`current`) | `my_agreements_waits`, icon + word; the rest folded in "Önceki sürümler (n)" (`earlier_one`).

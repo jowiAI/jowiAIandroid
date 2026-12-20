@@ -42,6 +42,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import ai.workis.jowi.ui.theme.Kiremit500
+import ai.workis.jowi.ui.theme.readingStep
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.ViewModel
@@ -52,6 +67,7 @@ import ai.workis.jowi.ui.theme.PaperInk
 import ai.workis.jowi.Graph
 import ai.workis.jowi.R
 import ai.workis.jowi.data.ApiResult
+import ai.workis.jowi.data.AddressChange
 import ai.workis.jowi.data.AppReview
 import ai.workis.jowi.data.ApplicationDetail
 import ai.workis.jowi.data.ApplicationRow
@@ -116,11 +132,58 @@ class AppDetailViewModel : ViewModel() {
     private val dirty = mutableSetOf<String>()
     private var tickJob: Job? = null
     private var id: String? = null
+    /** The partner the opening row handed along (Ortaklar, ledger 190) — before the detail answers. */
+    private var rowPartnerId: String? = null
+
+    /** A login stands behind this application's address (ledger 190: the detail's or the row's `partnerId`). */
+    val hasAccount: Boolean get() = AddressChange.hasAccount(detail?.partnerId, rowPartnerId)
+
+    /** The address-change sheet is sending (ledger 190) — one request at a time. */
+    var askingAddress by mutableStateOf(false)
+        private set
 
     fun bind(appId: String, row: ApplicationRow) {
         if (id == appId) return
         id = appId
+        rowPartnerId = row.partnerId
         load(row)
+    }
+
+    /** The address in force — what the sheet shows (the last read's, else the field's seed). */
+    val addressInForce: String get() = emailInForce.ifEmpty { fields.value["email"].orEmpty() }
+
+    /**
+     * Ledger 190: the account's address change is ASKED, never a cell-exit save. 202 = nothing moved
+     * (the link went to the new address, the notice to the old one): the server's sentence goes to the
+     * note band, the row keeps the address in force, no tick. A refusal comes back to the sheet as the
+     * server's sentence ([onDone] with it); null = asked.
+     */
+    fun askAddress(value: String, onDone: (refusal: String?) -> Unit) {
+        val appId = id ?: return
+        if (askingAddress) return
+        askingAddress = true
+        val lang = Graph.language.value
+        viewModelScope.launch {
+            val refusal: String? = try {
+                val resp = Graph.api.applicationUpdate(appId, UpdateFieldBody("email", value.trim()))
+                if (!resp.isSuccessful) throw HttpException(resp)
+                val r = resp.body() ?: ai.workis.jowi.data.SimpleResult()
+                if (r.success) {
+                    fields.value = fields.value + ("email" to emailInForce)
+                    dirty -= "email"
+                    actionNote = r.message
+                    // a 200 would mean the address moved at once (no account after all): read it again
+                    if (resp.code() != 202) load()
+                    null
+                } else r.error ?: r.message ?: statusMessage(-1, lang)
+            } catch (e: HttpException) {
+                messageFromBody(e, lang)
+            } catch (e: Exception) {
+                statusMessage(null, lang)
+            }
+            askingAddress = false
+            onDone(refusal)
+        }
     }
 
     fun load(row: ApplicationRow? = null) {
@@ -163,6 +226,8 @@ class AppDetailViewModel : ViewModel() {
     fun commit(field: String) {
         val appId = id ?: return
         if (!dirty.remove(field)) return
+        // an account's address never saves on cell exit (ledger 190) — it is asked from its own sheet
+        if (field == "email" && !AddressChange.emailSavesOnExit(hasAccount)) return
         val value = fields.value[field] ?: return
         val lang = Graph.language.value
         viewModelScope.launch {
@@ -239,6 +304,11 @@ fun ApplicationDetailScreen(console: ConsoleViewModel, row: ApplicationRow, onBa
     LaunchedEffect(appId) { vm.bind(appId, row) }
     val detail = vm.detail
     val fields by vm.fields
+    // `workis.console.seat` (ledger 158 / 190): a field lead's e-mail row is locked and it is never
+    // offered the address change — the server's own seat label, never the role
+    val workspaces by Graph.workspaces.value.collectAsState()
+    val consoleSeat = workspaces?.workis?.consoleValue?.seat
+    var askingAddress by remember { mutableStateOf(false) }
 
     // Title follows the SAVED short name — never the list row's snapshot,
     // which goes stale on the first edit.
@@ -274,7 +344,8 @@ fun ApplicationDetailScreen(console: ConsoleViewModel, row: ApplicationRow, onBa
             when {
                 detail != null -> {
                     ReviewCard(vm.review)
-                    FieldsCard(vm, fields, editable = detail.canEdit ?: true)
+                    FieldsCard(vm, fields, editable = detail.canEdit ?: true, consoleSeat = consoleSeat)
+                    AccountAddressCard(vm.hasAccount, consoleSeat) { askingAddress = true }
                     AgreementCard(vm, detail)
                     PriorQuestionsCard(detail)
                 }
@@ -293,6 +364,10 @@ fun ApplicationDetailScreen(console: ConsoleViewModel, row: ApplicationRow, onBa
             }
             Spacer(Modifier.height(30.dp))
         }
+    }
+
+    if (askingAddress) {
+        AddressChangeSheet(vm, onClose = { askingAddress = false })
     }
 
     vm.signedPdf?.let { data ->
@@ -381,20 +456,21 @@ private fun Chip(text: String, color: Color) {
 }
 
 @Composable
-private fun FieldsCard(vm: AppDetailViewModel, fields: Map<String, String>, editable: Boolean) {
+private fun FieldsCard(vm: AppDetailViewModel, fields: Map<String, String>, editable: Boolean, consoleSeat: String?) {
     // a field lead may not change an application's e-mail (ledger 158; the server answers 403
-    // anyway) — the row is shown locked to that seat, keyed on the server's own seat label
-    val workspaces by Graph.workspaces.value.collectAsState()
-    val leadSeat = workspaces?.workis?.consoleValue?.seat == "lead"
+    // anyway) — the row is shown locked to that seat, keyed on the server's own seat label.
+    // A firm with an account (ledger 190): the address IS the account — its own label, locked for
+    // every seat, never saved on cell exit; the change is asked from the card below.
+    val account = vm.hasAccount
     @Composable
     fun row(
         field: String, labelRes: Int, keyboard: KeyboardType = KeyboardType.Text,
-        mono: Boolean = false, multiline: Boolean = false, locked: Boolean = false,
+        mono: Boolean = false, multiline: Boolean = false, locked: Boolean = false, saves: Boolean = true,
     ) = FormRow(
         label = stringResource(labelRes),
         value = fields[field].orEmpty(),
         onChange = { vm.edit(field, it) },
-        onCommit = { vm.commit(field) },
+        onCommit = { if (saves) vm.commit(field) },
         tick = vm.tickField == field,
         keyboardType = keyboard,
         mono = mono,
@@ -406,7 +482,12 @@ private fun FieldsCard(vm: AppDetailViewModel, fields: Map<String, String>, edit
     )
     FormSection(null) {
         row("shortName", R.string.f_short_name)
-        row("email", R.string.email_label, keyboard = KeyboardType.Email, mono = true, locked = leadSeat)
+        row(
+            "email", if (account) R.string.account_email_label else R.string.email_label,
+            keyboard = KeyboardType.Email, mono = true,
+            locked = AddressChange.emailLocked(account, consoleSeat),
+            saves = AddressChange.emailSavesOnExit(account),
+        )
         row("sector", R.string.f_sector, multiline = true)
         row("city", R.string.f_city)
         // legal identity from the tax certificate — server refuses writes
@@ -415,6 +496,112 @@ private fun FieldsCard(vm: AppDetailViewModel, fields: Map<String, String>, edit
         row("entityType", R.string.f_entity_type)
         row("address", R.string.f_address, multiline = true)
         row("catalogFormats", R.string.f_catalog_formats)
+    }
+}
+
+/**
+ * Ledger 190: under the fields, only on a firm with an account — the seal sentence and, unless the
+ * seat is a field lead, the bordered door to the address change (never a fill: the bar's action owns it).
+ */
+@Composable
+private fun AccountAddressCard(hasAccount: Boolean, consoleSeat: String?, onAsk: () -> Unit) {
+    if (!hasAccount) return
+    val colors = WorkisTheme.colors
+    EvidenceCard {
+        Text(stringResource(R.string.account_email_seal), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted)
+        if (AddressChange.mayAsk(hasAccount, consoleSeat)) {
+            TextButton(
+                onClick = onAsk,
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                modifier = Modifier.height(36.dp).border(1.dp, colors.border, CircleShape),
+            ) {
+                Icon(WorkisIcons.Envelope, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.account_email_ask), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
+            }
+        }
+    }
+}
+
+/**
+ * Ledger 190: the desk ASKS; nothing changes here. The address in force, the new one, the footer;
+ * confirm once the text has an "@", busy-guarded. Asked → the sheet closes and the server's sentence
+ * is the detail's note; a refusal stays here in the server's words, the typed value kept.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddressChangeSheet(vm: AppDetailViewModel, onClose: () -> Unit) {
+    val colors = WorkisTheme.colors
+    var address by remember { mutableStateOf("") }
+    var refusal by remember { mutableStateOf<String?>(null) }
+    val busy = vm.askingAddress
+    ModalBottomSheet(
+        onDismissRequest = { if (!busy) onClose() },
+        containerColor = colors.surface,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !vm.askingAddress }),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 30.dp).imePadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.account_email_ask), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.ink)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.account_email_in_force), fontSize = 13.sp, color = colors.muted)
+                Spacer(Modifier.width(10.dp))
+                SelectionContainer(Modifier.weight(1f)) {
+                    Text(
+                        vm.addressInForce.ifEmpty { "—" },
+                        fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.ink,
+                        textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = address,
+                onValueChange = { address = it; refusal = null },
+                placeholder = { Text(stringResource(R.string.account_email_new), color = colors.faint) },
+                singleLine = true,
+                enabled = !busy,
+                textStyle = TextStyle(fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = colors.ink).readingStep(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Done,
+                ),
+                shape = RoundedCornerShape(20.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Kiremit500,
+                    unfocusedBorderColor = colors.border,
+                    focusedTextColor = colors.ink,
+                    unfocusedTextColor = colors.ink,
+                    cursorColor = colors.blue,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(stringResource(R.string.account_email_ask_sub), fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted)
+            refusal?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onClose, enabled = !busy) {
+                    Text(stringResource(R.string.cancel), color = colors.muted, fontSize = 15.sp)
+                }
+                Spacer(Modifier.weight(1f))
+                Button(
+                    onClick = {
+                        refusal = null
+                        vm.askAddress(address) { sentence ->
+                            if (sentence == null) onClose() else refusal = sentence
+                        }
+                    },
+                    enabled = !busy && AddressChange.canSend(address),
+                    colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill),
+                    modifier = Modifier.height(46.dp),
+                ) {
+                    if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = OnKiremitFill)
+                    else Text(stringResource(R.string.account_email_ask_confirm), fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
     }
 }
 

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.workis.jowi.R
+import ai.workis.jowi.data.AddressChange
 import ai.workis.jowi.data.ConsoleQuestion
 import ai.workis.jowi.ui.components.AnswerSheet
 import ai.workis.jowi.ui.theme.Kiremit500
@@ -176,6 +177,9 @@ fun ConsoleQuestionsScreen(
         AnswerSheet(
             question = q.q ?: "",
             busy = vm.busyId != null,
+            // ledger 190: an address request (by its tag, never its text) is not taught by default
+            teachDefault = AddressChange.teachDefault(q.tag),
+            footnote = if (q.isAddressChange) stringResource(R.string.answer_address_change_sub) else null,
             onDismiss = { answering = null },
             onSend = { answer, teach ->
                 q.id?.let { id -> vm.answerQuestion(id, answer, teach) { answering = null } }

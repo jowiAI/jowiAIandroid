@@ -1,6 +1,10 @@
 package ai.workis.jowi.ui.screens.console
 
+import ai.workis.jowi.data.ApplicationRow
 import ai.workis.jowi.data.WorkisClock
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +47,12 @@ import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
 
 @Composable
-fun ConsolePartnersScreen(vm: ConsoleViewModel, initialSeat: String = "partner") {
+fun ConsolePartnersScreen(
+    vm: ConsoleViewModel,
+    initialSeat: String = "partner",
+    /** Ledger 190: the firm's own screen — the application detail, opened with the row's partner. */
+    onOpenApplication: (ApplicationRow) -> Unit = {},
+) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { if (vm.partners == null) vm.loadPartners() }
 
@@ -157,6 +166,20 @@ fun ConsolePartnersScreen(vm: ConsoleViewModel, initialSeat: String = "partner")
                                 " · ${a.lists ?: 0} " + stringResource(R.string.lists_unit) + " · ${a.quotes ?: 0} " + stringResource(R.string.quotes_unit) + " · ${a.orders ?: 0} " + stringResource(R.string.orders_unit),
                             fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint, maxLines = 2,
                         )
+                    }
+                    // ledger 190: the firm's own screen (fields, agreement, the account's address) —
+                    // only when the row carries both its application and its partner
+                    p.applicationRow?.let { app ->
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(
+                            onClick = { onOpenApplication(app) },
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            modifier = Modifier.height(32.dp).border(1.dp, colors.border, CircleShape),
+                        ) {
+                            Icon(WorkisIcons.Building, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(13.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(stringResource(R.string.partner_app_door), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
+                        }
                     }
                 }
             }

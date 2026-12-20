@@ -46,10 +46,14 @@ fun AnswerSheet(
     busy: Boolean,
     onDismiss: () -> Unit,
     onSend: (answer: String, teach: Boolean) -> Unit,
+    /** Where "teach Jowi" starts (ledger 190: off on an address request — still switchable). */
+    teachDefault: Boolean = true,
+    /** A line under the answer field (ledger 190: `answer_address_change_sub`); null = none. */
+    footnote: String? = null,
 ) {
     val colors = WorkisTheme.colors
     var answer by remember { mutableStateOf("") }
-    var teach by remember { mutableStateOf(true) }
+    var teach by remember { mutableStateOf(teachDefault) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surface) {
         Column(Modifier.padding(20.dp).imePadding()) {
             Text(question, color = colors.muted, fontSize = 13.sp)
@@ -69,6 +73,10 @@ fun AnswerSheet(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
+            footnote?.let {
+                Spacer(Modifier.height(6.dp))
+                Text(it, color = colors.muted, fontSize = 12.sp, lineHeight = 17.sp)
+            }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(

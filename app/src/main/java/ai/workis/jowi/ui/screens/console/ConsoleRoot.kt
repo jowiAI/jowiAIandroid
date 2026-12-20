@@ -75,7 +75,8 @@ sealed interface ConsoleDest {
     data class Partners(val initialSeat: String = "partner") : ConsoleDest
     data object Conversations : ConsoleDest
     data class Thread(val id: String, val partner: String?, val back: ConsoleDest = Conversations) : ConsoleDest
-    data class Detail(val row: ApplicationRow) : ConsoleDest
+    /** `back` (ledger 190): Başvurular, or Ortaklar when the firm's row opened it. */
+    data class Detail(val row: ApplicationRow, val back: ConsoleDest = Pipeline) : ConsoleDest
     data object Knowledge : ConsoleDest
     /** Ürünler (Phase C, 2026-09-16): the seller picker, then a seller's catalogue with `?seller=`. */
     data object CatalogSellers : ConsoleDest
@@ -145,7 +146,7 @@ fun ConsoleRoot(vm: ConsoleViewModel = viewModel()) {
     BackHandler(enabled = dest != ConsoleDest.Home) {
         dest = when (val d = dest) {
             is ConsoleDest.Thread -> d.back
-            is ConsoleDest.Detail -> ConsoleDest.Pipeline
+            is ConsoleDest.Detail -> d.back
             else -> ConsoleDest.Home
         }
     }
@@ -162,7 +163,7 @@ fun ConsoleRoot(vm: ConsoleViewModel = viewModel()) {
         is ConsoleDest.Pipeline -> ConsoleSub(stringResource(R.string.console_all_apps), { dest = ConsoleDest.Home }) {
             ConsolePipeline(vm) { dest = ConsoleDest.Detail(it) }
         }
-        is ConsoleDest.Detail -> ApplicationDetailScreen(vm, d.row) { dest = ConsoleDest.Pipeline }
+        is ConsoleDest.Detail -> ApplicationDetailScreen(vm, d.row) { dest = d.back }
         ConsoleDest.CatalogSellers -> ConsoleSub(stringResource(R.string.catalog_title), { dest = ConsoleDest.Home }) {
             ConsoleCatalogSellersScreen { s -> dest = ConsoleDest.Catalog(s.partnerId.orEmpty(), s.name) }
         }
@@ -192,7 +193,7 @@ fun ConsoleRoot(vm: ConsoleViewModel = viewModel()) {
             }
         }
         is ConsoleDest.Partners -> ConsoleSub(stringResource(R.string.partners_title), { dest = ConsoleDest.Home }) {
-            ConsolePartnersScreen(vm, initialSeat = d.initialSeat)
+            ConsolePartnersScreen(vm, initialSeat = d.initialSeat) { app -> dest = ConsoleDest.Detail(app, back = d) }
         }
         is ConsoleDest.Conversations -> ConsoleSub(stringResource(R.string.conversations_title), { dest = ConsoleDest.Home }) {
             ConsoleConversationsScreen(vm) { id, partner -> dest = ConsoleDest.Thread(id, partner) }

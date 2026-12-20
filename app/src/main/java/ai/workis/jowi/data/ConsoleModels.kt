@@ -104,7 +104,11 @@ data class UnansweredQuestion(
     val q: String? = null,
     val days: Int? = null,
     val kind: String? = null, // "handoff" | "unmatched"
-)
+    /** What the row IS, as the server names it (ledger 190): "address-change" | "" | absent. */
+    val tag: String? = null,
+) {
+    val isAddressChange: Boolean get() = AddressChange.isRequest(tag)
+}
 
 @Serializable
 data class ConsoleSummary(
@@ -343,7 +347,15 @@ data class ConsoleQuestion(
     val qLocalized: String? = null,
     val qLang: String? = null,
     val localizedIsMachine: Boolean? = null,
+    /**
+     * The matched node as the server names it (ledger 190). "address-change" = a firm's admin seat
+     * asked Jowi to move the account's address — one firm's own matter, never taught. `""` = an
+     * ordinary question; absent on an older server. The text is never parsed for it.
+     */
+    val tag: String? = null,
 ) {
+    val isAddressChange: Boolean get() = AddressChange.isRequest(tag)
+
     /** What the expert reads first; the original rides underneath. */
     val display: String get() = qLocalized?.takeIf { it.isNotEmpty() } ?: q.orEmpty()
 }
@@ -366,7 +378,53 @@ data class PartnerRow(
     val activity: PartnerActivity? = null,
     /** The seller opened its catalogue to its lead (2026-09-15) → a line on the row. */
     val catalogHelper: PartnerCatalogHelper? = null,
-)
+    /** The firm's application (ledger 190, an int on the wire): the door to its detail screen. Absent on a virtual seller / an expert row. */
+    @Serializable(with = FlexString::class) val applicationId: String? = null,
+) {
+    /**
+     * The application row the detail screen opens with (ledger 190): what the Ortaklar row already
+     * knows; the screen reads the rest. `partnerId` rides along, so no "create firm" is ever offered.
+     * Null = no door (either id missing).
+     */
+    val applicationRow: ApplicationRow?
+        get() {
+            val app = applicationId?.takeIf { it.isNotEmpty() } ?: return null
+            val pid = id?.takeIf { it.isNotEmpty() } ?: return null
+            return ApplicationRow(
+                applicationId = app, company = name, shortName = shortName, city = city,
+                partnerId = pid, partnerStatus = status,
+            )
+        }
+}
+
+/**
+ * The desk reaches an account's address change (ledger 190) — the small decisions, kept pure.
+ * An account = a partner stands behind the application (the server's own `has_account`).
+ */
+object AddressChange {
+    const val TAG = "address-change"
+
+    /** The Sorular row is an address request — by its tag alone, never by its text. */
+    fun isRequest(tag: String?): Boolean = tag == TAG
+
+    /** "Jowi'ye öğret" arrives off on an address request (still switchable), on otherwise. */
+    fun teachDefault(tag: String?): Boolean = !isRequest(tag)
+
+    fun hasAccount(detailPartnerId: String?, rowPartnerId: String?): Boolean =
+        !(detailPartnerId ?: rowPartnerId).isNullOrEmpty()
+
+    /** The e-mail row: locked for every seat on an account, for a field lead otherwise (ledger 158). */
+    fun emailLocked(hasAccount: Boolean, consoleSeat: String?): Boolean = hasAccount || consoleSeat == "lead"
+
+    /** Cell exit saves the e-mail only without an account — an account's change is ASKED. */
+    fun emailSavesOnExit(hasAccount: Boolean): Boolean = !hasAccount
+
+    /** "Adres değişimi iste" — on an account, never for a field lead (the server 403s it). */
+    fun mayAsk(hasAccount: Boolean, consoleSeat: String?): Boolean = hasAccount && consoleSeat != "lead"
+
+    /** The sheet's confirm: once the trimmed text carries an "@". */
+    fun canSend(typed: String): Boolean = typed.trim().contains('@')
+}
 
 @Serializable
 data class ConsolePartners(val partners: List<PartnerRow>? = null)
