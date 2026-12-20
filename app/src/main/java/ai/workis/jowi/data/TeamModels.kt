@@ -87,6 +87,10 @@ data class Team(
         get() = seatNote?.takeIf { it.isNotBlank() }
             ?: viewSeatNote?.takeIf { canTrade == false && it.isNotBlank() }
             ?: ""
+
+    /** Ledger 189: the note's icon. `canTrade` is false for a preparing seat too, so it cannot tell the two
+     *  apart; `viewSeatNote` is filled for a view seat ONLY (team_seat.py) — filled = eye, empty = pencil. */
+    val readsOnly: Boolean get() = !viewSeatNote.isNullOrBlank()
 }
 
 /** An invitation waiting for THIS person — no token: `accept/` goes by id. */

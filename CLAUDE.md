@@ -235,8 +235,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   (`approvals/seat/{id}/approve|decline|withdraw/`, decline's dialog sends `{note}` only when written) — a changed row offers "Aç" first
   and accented and no approve; "Aç" = the list (`list_rfq` / `list_award`, `objectId`) or the seller's requests (`quote_send`). The answer's
   `message` (a refusal's `error`) is the note, a 2xx's `waiting` replaces the board. The Panel's door count is `doorCount` (`counts.total`,
-  else the board's rows). Ekip: `Team.seatSentence` = `seatNote`, else `viewSeatNote` under `canTrade == false`; eye when the seat may not
-  trade, pencil otherwise (the server sends `canTrade: false` for a preparing seat too).
+  else the board's rows). Ekip: `Team.seatSentence` = `seatNote`, else `viewSeatNote` under `canTrade == false`; the icon (ledger 189, `Team.readsOnly`)
+  is the eye while `viewSeatNote` is filled (a view seat only), the pencil otherwise — never by `canTrade`, false for a preparing seat too.
 - The invitation by its link (ledger 188, `data/InviteLinkModels.kt`, `SeatlessScreen.kt` `InviteLinkFlow`): the token is the UUID after
   `/davet/` (`InviteLink.token`: inside a whole pasted message, or bare; lower-cased; none → `invite_link_bad`, no request) →
   `GET team/invitations/link/{token}/` → the SAME `AcceptSheet` (`ownAddress` not blank → `invite_link_own_address` + the address above the
