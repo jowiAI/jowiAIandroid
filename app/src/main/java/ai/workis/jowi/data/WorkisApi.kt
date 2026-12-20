@@ -1019,6 +1019,13 @@ interface WorkisApi {
     @POST("workis/team/invitations/{id}/accept/")
     suspend fun acceptInvitation(@Path("id") id: String, @Body body: InvitationAcceptBody): InvitationAcceptResult
 
+    /** The invitation behind a LINK (ledger 188) — the token is the UUID after `/davet/`, lower-case. */
+    @GET("workis/team/invitations/link/{token}/")
+    suspend fun linkInvitation(@Path("token") token: String): LinkInvitation
+
+    @POST("workis/team/invitations/link/{token}/accept/")
+    suspend fun acceptLinkInvitation(@Path("token") token: String, @Body body: InvitationAcceptBody): InvitationAcceptResult
+
     // --- "the missing doors" (2026-09-30): badges · Cari · Takvim · the carrier seat — money a JSON number ---
     /** The web menu poll verbatim; read once per Pazar visit, no timer. */
     @GET("workis/badges/")

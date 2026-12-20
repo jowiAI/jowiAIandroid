@@ -125,4 +125,6 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.core)
     debugImplementation(libs.androidx.ui.tooling)
+    // pure-Kotlin unit tests (ledger 188: the invitation link's token)
+    testImplementation("junit:junit:4.13.2")
 }

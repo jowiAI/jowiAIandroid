@@ -179,6 +179,19 @@ fun MainScreen() {
         ApplyScreen(onClose = { showApply = false })
         return
     }
+    // an invitation link the app caught (ledger 188, `MainActivity` → `InviteLinkInbox`): answered
+    // here, where a session stands — whatever the seat; a seat that may not take it hears the
+    // server's sentence. Cleared when the flow closes, accepted or not.
+    val caughtLink by ai.workis.jowi.data.InviteLinkInbox.token.collectAsState()
+    caughtLink?.let { tok ->
+        androidx.compose.runtime.key(tok) {
+            ai.workis.jowi.ui.screens.partner.InviteLinkFlow(
+                token = tok,
+                onClose = { ai.workis.jowi.data.InviteLinkInbox.token.value = null },
+                onAccepted = { ai.workis.jowi.data.InviteLinkInbox.token.value = null },
+            )
+        }
+    }
 
     Scaffold(
         containerColor = colors.canvas,

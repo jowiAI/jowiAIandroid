@@ -34,6 +34,19 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- ledger 188: a firm's invitation link — ONLY /workis/panel/davet/<36-char token>[/],
+                 never a page under it (…/sohbet/, …/teklif-yukle/ stay in the browser). pathPattern's
+                 "." is any one character; MainActivity checks the token itself (InviteLink.tokenFromLink).
+                 Verified once https://workis.ai/.well-known/assetlinks.json names ai.workis.jowi. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="workis.ai" />
+                <data android:pathPattern="/workis/panel/davet/...................................." />
+                <data android:pathPattern="/workis/panel/davet/..................................../" />
+            </intent-filter>
         </activity>
 
         <!-- push (ledger 45): FCM's token and messages → PushService; the banner is the system's

@@ -47,6 +47,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -291,6 +292,17 @@ fun ApplyScreen(onClose: () -> Unit, prefillEmail: String? = null, vm: ApplyView
         ExpertApplyScreen(onClose = { vm.showExpert = false })
         return
     }
+    // ledger 188: a signed-in person whose firm sent a link (a carrier's driver) needs no form;
+    // the wizard is also reached from the login without a session — then there is no door
+    val signedIn by Graph.auth.isAuthenticated.collectAsState()
+    var showInviteLink by rememberSaveable { mutableStateOf(false) }
+    if (showInviteLink) {
+        // the seat exists from the yes on: the form leaves, the caller re-reads `company/`
+        ai.workis.jowi.ui.screens.partner.InviteLinkFlow(
+            onClose = { showInviteLink = false },
+            onAccepted = { showInviteLink = false; onClose() },
+        )
+    }
 
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -351,7 +363,7 @@ fun ApplyScreen(onClose: () -> Unit, prefillEmail: String? = null, vm: ApplyView
                 .verticalScroll(rememberScrollState()),
         ) {
             when (vm.step) {
-                ApplyStep.Intro -> IntroStep(vm)
+                ApplyStep.Intro -> IntroStep(vm, onInviteLink = if (signedIn) ({ showInviteLink = true }) else null)
                     ApplyStep.Tax -> TaxStep(vm) { picker.launch(arrayOf("application/pdf", "image/*")) }
                 ApplyStep.Email -> EmailStep(vm)
                 ApplyStep.Sign -> SignStep(vm)
@@ -418,7 +430,7 @@ private fun ApplyField(value: String, onChange: (String) -> Unit, hintRes: Int, 
 }
 
 @Composable
-private fun IntroStep(vm: ApplyViewModel) {
+private fun IntroStep(vm: ApplyViewModel, onInviteLink: (() -> Unit)? = null) {
     val colors = WorkisTheme.colors
     Spacer(Modifier.height(24.dp))
     WorkisMark(size = 30)
@@ -469,6 +481,14 @@ private fun IntroStep(vm: ApplyViewModel) {
             sub = stringResource(R.string.expert_card_sub),
             onClick = { vm.showExpert = true },
         )
+        onInviteLink?.let {
+            DoorCard(
+                icon = WorkisIcons.Link,
+                title = stringResource(R.string.invite_link_door),
+                sub = stringResource(R.string.invite_link_door_sub),
+                onClick = it,
+            )
+        }
     }
     Spacer(Modifier.height(24.dp))
     PrimaryButton(stringResource(R.string.next), enabled = true) { vm.start() }
