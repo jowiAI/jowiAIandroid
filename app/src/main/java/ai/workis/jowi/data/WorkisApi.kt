@@ -1055,6 +1055,15 @@ interface WorkisApi {
     @POST("workis/cargo/transport/{id}/quote/")
     suspend fun cargoTransportQuote(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): TransportQuoteResult
 
+    /** Ledger 188, the inner round: `{action: "ask", drivers: [driverId]}` → the transport board again (`crew` refreshed).
+     *  Refusals `{error}`: nobody (400) · closed (409) · not_found (404). */
+    @POST("workis/cargo/transport/{id}/crew/")
+    suspend fun cargoTransportCrewAsk(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): TransportBoard
+
+    /** Ledger 188: `{action: "choose", id}` → `{vehicle, cost, currency}` — nothing reaches the buyer; 400 no_answer · 404. */
+    @POST("workis/cargo/transport/{id}/crew/")
+    suspend fun cargoTransportCrewChoose(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): CrewChooseReply
+
     /** The buyer accepts one transport quote (order stage `job.kind == "transport"`); 409 `closed` once chosen. */
     @POST("workis/transport/{requestId}/quotes/{quoteId}/accept/")
     suspend fun transportQuoteAccept(@Path("requestId") requestId: String, @Path("quoteId") quoteId: String): SimpleResult
@@ -1114,10 +1123,16 @@ interface WorkisApi {
     @POST("workis/cargo/driver/")
     suspend fun cargoDriverAvailable(@Body body: DriverAvailableBody): DriverReply
 
+    /** Ledger 188: the driver's price `{price, currency?, vehicle?, note?}` | `{decline: true}` → the driver's home again.
+     *  Refusals `{error}`: price · vehicle (400) · closed · late (409) · not_found (404). */
+    @POST("workis/cargo/driver/quotes/{id}/")
+    suspend fun cargoDriverQuote(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): DriverHome
+
     @GET("workis/cargo/drivers/")
     suspend fun cargoDrivers(): CargoDriversBoard
 
-    /** `{name, phone, email}` (invitation) · `{self: true, phone}` · `{id, name, phone}` → 201 `{driver}`. */
+    /** `{name, phone, email?}` (invitation; ledger 188: the address optional) · `{self: true, phone}` · `{id, name, phone}` ·
+     *  `{id, invite: true, name, phone}` (a new invitation for an `inviteGone` row) → 201 `{driver}`. */
     @POST("workis/cargo/drivers/")
     suspend fun cargoDriverSave(@Body body: kotlinx.serialization.json.JsonObject): DriverReply
 

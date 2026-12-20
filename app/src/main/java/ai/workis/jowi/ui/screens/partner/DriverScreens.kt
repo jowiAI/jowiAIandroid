@@ -1,5 +1,7 @@
 package ai.workis.jowi.ui.screens.partner
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -153,6 +157,17 @@ class DriverViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Ledger 188: the driver's price (or "Almıyorum") → the server answers with the driver's whole home, which
+     * replaces the screen; null = taken, else the refusal's sentence for the ask's own card.
+     */
+    suspend fun answerAsk(askId: String, body: kotlinx.serialization.json.JsonObject): String? {
+        val (r, err) = partnerCall(lang) { Graph.api.cargoDriverQuote(askId, body) }
+        if (r == null) return err ?: ""
+        home = r; r.driver?.let { driver = it }; note = null
+        return null
+    }
+
     /** `cargo/runs/{id}/stops/` with the label's code (ledger 89) → null when recorded, else the sheet's sentence. */
     suspend fun pickup(run: CargoRun, stop: CargoStop, code: String, via: String): String? {
         val runId = run.id ?: return null
@@ -215,6 +230,13 @@ fun DriverView(onBack: (() -> Unit)?, vm: DriverViewModel = viewModel()) {
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { DriverHead(vm, home.carrier) }
                     item { NoteBand(vm.note) }
+                    // ledger 188: what the firm asks a price for — above the route, one section per ask
+                    items(home.asks.orEmpty(), key = { "ask-" + it.id }) { ask ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(stringResource(R.string.driver_ask_title), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
+                            DriverAskCard(ask, home.currencies.orEmpty(), home.vehicles.orEmpty()) { body -> vm.answerAsk(ask.id, body) }
+                        }
+                    }
                     if (runs.isEmpty()) item {
                         Text(stringResource(R.string.driver_no_work), fontSize = 14.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                     }
@@ -503,14 +525,15 @@ private fun CrewRow(m: CrewTurn, driverWord: String) {
 
 /** The server's three states; an unknown one is printed as sent. */
 @Composable
-internal fun driverStateWord(s: String?): String = when (s) {
+internal fun driverStateWord(s: String?, gone: Boolean = false): String = if (gone) stringResource(R.string.driver_invite_gone) else when (s) {
     "invited" -> stringResource(R.string.driver_invited)
     "available" -> stringResource(R.string.driver_available)
     "busy" -> stringResource(R.string.driver_busy)
     else -> s.orEmpty()
 }
 
-internal fun driverStateIcon(s: String?): ImageVector = when (s) {
+/** Ledger 188: an invitation that ran out reads as a clock (iOS clock-with-mark), with its own words. */
+internal fun driverStateIcon(s: String?, gone: Boolean = false): ImageVector = if (gone) WorkisIcons.Hourglass else when (s) {
     "invited" -> WorkisIcons.Envelope
     "available" -> WorkisIcons.CheckCircle
     else -> WorkisIcons.PauseCircle
@@ -518,12 +541,12 @@ internal fun driverStateIcon(s: String?): ImageVector = when (s) {
 
 /** A driver's state: icon + word, muted — never a colour alone. */
 @Composable
-internal fun DriverState(s: String?) {
+internal fun DriverState(s: String?, gone: Boolean = false) {
     val colors = WorkisTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(driverStateIcon(s), contentDescription = null, tint = colors.muted, modifier = Modifier.size(13.dp))
+        Icon(driverStateIcon(s, gone), contentDescription = null, tint = colors.muted, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(4.dp))
-        Text(driverStateWord(s), fontSize = 12.sp, color = colors.muted)
+        Text(driverStateWord(s, gone), fontSize = 12.sp, color = colors.muted)
     }
 }
 
@@ -542,6 +565,9 @@ fun CarrierDriversScreen(onBack: () -> Unit, onMyPage: () -> Unit) {
     var note by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
     var retireTarget by remember { mutableStateOf<CargoDriver?>(null) }
+    // ledger 188: the row whose new invitation is on its way (one at a time)
+    var reinviting by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
     fun load() {
         scope.launch {
             val (r, err) = partnerCall(lang) { Graph.api.cargoDrivers() }
@@ -570,8 +596,30 @@ fun CarrierDriversScreen(onBack: () -> Unit, onMyPage: () -> Unit) {
                     Text(stringResource(R.string.drivers_empty), fontSize = 14.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 items(rows, key = { it.id ?: it.hashCode().toString() }) { d ->
-                    if (canManage) RetireSwipe(stringResource(R.string.driver_retire), onRetire = { retireTarget = d }) { DriverRow(d) }
-                    else DriverRow(d)
+                    val row: @Composable () -> Unit = {
+                        DriverRow(
+                            d, canManage = canManage, reinviting = reinviting,
+                            onWhatsApp = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+                            onShare = { text ->
+                                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                                runCatching { context.startActivity(Intent.createChooser(send, null)) }
+                            },
+                            onReinvite = {
+                                val id = d.id
+                                if (id != null && reinviting == null) {
+                                    reinviting = id; note = null
+                                    scope.launch {
+                                        val (r, err) = partnerCall(lang) { Graph.api.cargoDriverSave(DriverBodies.reinvite(id, d.name.orEmpty(), d.phone.orEmpty())) }
+                                        if (r == null || r.success == false) note = r?.error ?: err
+                                        reinviting = null
+                                        load()
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    if (canManage) RetireSwipe(stringResource(R.string.driver_retire), onRetire = { retireTarget = d }) { row() }
+                    else row()
                 }
                 // what adding a driver means — the server's sentence
                 b.consent?.takeIf { it.isNotEmpty() }?.let { c ->
@@ -610,22 +658,64 @@ fun CarrierDriversScreen(onBack: () -> Unit, onMyPage: () -> Unit) {
     if (adding) DriverAddSheet(offersSelf = !hasMe, onClose = { adding = false }, onDone = { adding = false; load() })
 }
 
+/**
+ * Name, `phoneMasked`, the state (icon + words). Ledger 188: `inviteGone` → "Davetin süresi doldu" and, on the admin
+ * seat, "Yeniden davet et"; a live `invite` → "WhatsApp'tan gönder" (`waUrl` as sent, hidden when empty) and "Paylaş"
+ * (`text` to the system share sheet), one under the other — the carrier hands the link over itself.
+ */
 @Composable
-private fun DriverRow(d: CargoDriver) {
+private fun DriverRow(
+    d: CargoDriver, canManage: Boolean, reinviting: String?,
+    onWhatsApp: (String) -> Unit, onShare: (String) -> Unit, onReinvite: () -> Unit,
+) {
     val colors = WorkisTheme.colors
+    val gone = d.inviteGone == true
     SurfaceCard {
         Text(d.name.orEmpty(), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             d.phoneMasked?.takeIf { it.isNotEmpty() }?.let {
                 Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted)
             }
-            DriverState(d.state)
+            DriverState(d.state, gone)
+        }
+        val invite = d.invite
+        if (gone && canManage) {
+            val busy = reinviting != null
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onReinvite, enabled = !busy, modifier = Modifier.height(34.dp)) {
+                    Icon(WorkisIcons.Retry, contentDescription = null, tint = if (busy) colors.faint else colors.ink, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.driver_invite_again), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = if (busy) colors.faint else colors.ink)
+                }
+                if (reinviting == d.id) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = Kiremit500)
+            }
+        } else if (invite != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                invite.waUrl?.takeIf { it.isNotEmpty() }?.let { wa ->
+                    InviteDoor(stringResource(R.string.driver_invite_whats_app), WorkisIcons.Bubble) { onWhatsApp(wa) }
+                }
+                invite.text?.takeIf { it.isNotEmpty() }?.let { text ->
+                    InviteDoor(stringResource(R.string.driver_invite_share), Icons.Filled.Share) { onShare(text) }
+                }
+            }
         }
     }
 }
 
+/** A borderless door: accent icon + words — the list keeps no fill of its own. */
+@Composable
+private fun InviteDoor(text: String, icon: ImageVector, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp)) {
+        Icon(icon, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.accentText)
+    }
+}
+
 /**
- * "+ Sürücü": name, phone and the address the invitation goes to. The admin may also seat its OWN
+ * "+ Sürücü": name, phone and — if known — the address the invitation is ALSO mailed to (ledger 188: optional;
+ * `driver_invite_note` under the fields). The admin may also seat its OWN
  * account as a driver ("Kendim sürüyorum") — phone only, no invitation; hidden once a `me` row exists.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -652,7 +742,8 @@ private fun DriverAddSheet(offersSelf: Boolean, onClose: () -> Unit, onDone: () 
             if (r != null && r.success != false) onDone() else error = r?.error ?: err ?: fallback
         }
     }
-    val canAdd = name.isNotBlank() && phone.isNotBlank() && email.isNotBlank() && !busy
+    // ledger 188: the address is optional — without it the carrier hands the link over itself
+    val canAdd = name.isNotBlank() && phone.isNotBlank() && !busy
     ModalBottomSheet(
         onDismissRequest = { if (!busy) onClose() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface,
@@ -681,6 +772,7 @@ private fun DriverAddSheet(offersSelf: Boolean, onClose: () -> Unit, onDone: () 
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
                 shape = RoundedCornerShape(14.dp), colors = fieldColors, modifier = Modifier.fillMaxWidth(),
             )
+            Text(stringResource(R.string.driver_invite_note), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
             if (offersSelf) {
                 OutlinedButton(
                     onClick = { send(DriverBodies.self(phone.trim())) },

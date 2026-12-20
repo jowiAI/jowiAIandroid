@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.workis.jowi.R
+import ai.workis.jowi.data.CrewCost
 import ai.workis.jowi.data.OrderJob
 import ai.workis.jowi.data.TransportAnswer
 import ai.workis.jowi.data.TransportBoard
@@ -199,10 +200,18 @@ private fun ReadBackRow(typed: String, currency: String?) {
  * jobs' total. An earlier quote fills everything. Send waits only for a price and a vehicle and
  * runs once at a time; [send] answers null when the form may close, else the server's sentence,
  * printed here.
+ *
+ * Ledger 188: [cost] = the answer taken in the firm's inner round — shown on top as the carrier's cost, NEVER
+ * sent and never put into the price. [fillVehicle] = "Bunu al" was just pressed: its vehicle goes into the form
+ * (when the form offers it); opened another way, the taken vehicle fills only an empty form.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TransportQuoteSheet(r: TransportRequest, board: TransportBoard, onClose: () -> Unit, send: suspend (JsonObject) -> String?) {
+fun TransportQuoteSheet(
+    r: TransportRequest, board: TransportBoard, onClose: () -> Unit,
+    cost: CrewCost? = null, fillVehicle: Boolean = false,
+    send: suspend (JsonObject) -> String?,
+) {
     val colors = WorkisTheme.colors
     val scope = rememberCoroutineScope()
     val currencies = board.currencies.orEmpty()
@@ -210,7 +219,9 @@ fun TransportQuoteSheet(r: TransportRequest, board: TransportBoard, onClose: () 
         v.key.orEmpty() to listOf(v.label?.takeIf { it.isNotEmpty() } ?: v.key.orEmpty(), v.measures.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
     }
     fun vehicleWords(key: String) = vehicles.firstOrNull { it.first == key }?.second ?: key
-    var answer by remember(r.id) { mutableStateOf(TransportAnswer.of(r, currencies)) }
+    var answer by remember(r.id) {
+        mutableStateOf(TransportAnswer.of(r, currencies).take(cost, force = fillVehicle, known = board.vehicles.orEmpty().mapNotNull { it.key }))
+    }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val fallback = stringResource(R.string.st_error)
@@ -224,6 +235,18 @@ fun TransportQuoteSheet(r: TransportRequest, board: TransportBoard, onClose: () 
             Text(r.number?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.transport_title), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink)
             board.exclusiveNote?.takeIf { it.isNotEmpty() }?.let { NoteBand(it) }
             error?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger) }
+            cost?.let { c ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FormSection(null) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.crew_round_cost), fontSize = 14.sp, color = colors.muted, modifier = Modifier.weight(1f))
+                            Spacer(Modifier.width(8.dp))
+                            Text(c.amount?.let { WorkisMoney.text(it, c.currency) } ?: listOf(c.cost, c.currency).filter { it.isNotEmpty() }.joinToString(" "), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
+                        }
+                    }
+                    Text(stringResource(R.string.crew_round_cost_note), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+            }
             FormSection(r.route?.takeIf { it.isNotEmpty() }) {
                 FormRow(
                     stringResource(R.string.transport_price), answer.price, { answer = answer.copy(price = it) }, {}, false,
