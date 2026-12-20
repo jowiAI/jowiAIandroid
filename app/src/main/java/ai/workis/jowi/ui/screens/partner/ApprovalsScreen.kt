@@ -423,6 +423,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
  * triangle and the words. Plain text buttons only (the screen has no fill): a changed row offers the
  * screen FIRST and accented, never a yes (it would send nothing); otherwise "Aç" is last and quiet.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun SeatSection(
     rows: List<SeatApprovalRow>,
@@ -458,7 +459,7 @@ private fun SeatSection(
                         Text(stringResource(R.string.ap_seat_changed), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Beige)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (changed) SeatAction(stringResource(R.string.ap_seat_open), quiet = false, enabled = true) { onOpen(r) }
                     if (r.canApprove == true) {
                         if (!changed) SeatAction(stringResource(R.string.ap_seat_approve), quiet = false, enabled = !busy) { onApprove(r) }

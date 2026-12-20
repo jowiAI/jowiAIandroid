@@ -227,6 +227,37 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   waits for `ownerName`), "Sürücüler" ticks — a driver not `ready && available` shows its state and cannot be ticked, `driverUserIds`
   sends only tickable ones; the row adds "Sözleşmeli · owner" / "Özmal" and the drivers' names. Order card: `shipment.driver.plate`
   → "plate · vehicle · name" (truck), `phone` → "Sürücüyü ara · number" = ACTION_DIAL (no permission).
+- The preparing seat (ledger 188, `data/SeatApprovalModels.kt`): `request-quotes/`, `seller/invitations/{id}/quote/` and `lists/{id}/award/`
+  may answer 202 `code: "sent_for_approval"` (`SeatApproval.SENT`, no `held` / `invitation` / `orderIds`) — NOTHING moved: the sheet closes,
+  `message` is the page note, the screen is re-read; an award keeps its picks and opens no order. Onaylar's FIRST section is `GET
+  approvals/seat/` (`ApprovalsViewModel.seat`, read beside the inbox, a failed read draws nothing): title `ap_seat_title` (`canApprove`) |
+  `ap_seat_mine`; row `actLabel` · `label` · "`ap_seat_by` name · stamp", `changed` = triangle + words; plain text actions, one POST each
+  (`approvals/seat/{id}/approve|decline|withdraw/`, decline's dialog sends `{note}` only when written) — a changed row offers "Aç" first
+  and accented and no approve; "Aç" = the list (`list_rfq` / `list_award`, `objectId`) or the seller's requests (`quote_send`). The answer's
+  `message` (a refusal's `error`) is the note, a 2xx's `waiting` replaces the board. The Panel's door count is `doorCount` (`counts.total`,
+  else the board's rows). Ekip: `Team.seatSentence` = `seatNote`, else `viewSeatNote` under `canTrade == false`; eye when the seat may not
+  trade, pencil otherwise (the server sends `canTrade: false` for a preparing seat too).
+- The invitation by its link (ledger 188, `data/InviteLinkModels.kt`, `SeatlessScreen.kt` `InviteLinkFlow`): the token is the UUID after
+  `/davet/` (`InviteLink.token`: inside a whole pasted message, or bare; lower-cased; none → `invite_link_bad`, no request) →
+  `GET team/invitations/link/{token}/` → the SAME `AcceptSheet` (`ownAddress` not blank → `invite_link_own_address` + the address above the
+  consent), the yes to `…/link/{token}/accept/`, then `company/` + `auth/workspaces/` re-read; refusals are the server's sentences
+  (`linkCall`). Doors: the link icon on the seatless screen, a third dashed door on the wizard's intro (signed in only). App Link: the
+  manifest takes ONLY `https://workis.ai/workis/panel/davet/<36 chars>[/]` (`pathPattern`, never a prefix — the quote correspondence under
+  it stays in the browser), `MainActivity.takeInviteLink` checks the path (`tokenFromLink`; not ours → handed back to the browser) and
+  keeps the token in `InviteLinkInbox` (memory only); `MainScreen` opens the flow once a session stands. Verified only when Django serves
+  `/.well-known/assetlinks.json` for `ai.workis.jowi`.
+- The driver's invitation and the inner price round (ledger 188, `CrewRoundViews.kt`, `DriverModels.kt`, `TransportModels.kt`): the add
+  form needs name + phone (`email` sent only when written, `driver_invite_note` under it); a row's `invite` → `driver_invite_whats_app`
+  (ACTION_VIEW `waUrl` as sent, hidden when empty) and `driver_invite_share` (ACTION_SEND `text`); `inviteGone` → `driver_invite_gone` +
+  `driver_invite_again` (`{id, invite: true, name, phone}`, `canManage` only). Rotam: one section per `asks[]` row above the runs
+  (`DriverAskCard`) — `note`, number · day · answer-by while `open`, pickups / drop-off by district with item lines, NOTHING beyond `facts`;
+  the form sends `price` (wire text) always, `currency` / `vehicle` only when it holds them: pickers are drawn from `currencies[]` /
+  `vehicles[{key, label}]` when the home carries them, else "TRY" is shown and no currency sent; the answer is the home again. Kargo: under
+  an OPEN transport request whose `crew[id]` is not empty, `CrewRoundCard` (answers in the server's order, `crew_round_take` | ✓ taken,
+  askable drivers ticked + `crew_round_ask` → the board again). "Bunu al" → `{vehicle, cost, currency}` → `TransportQuoteSheet(cost,
+  fillVehicle)`: the vehicle only if the form offers it, the cost shown on top with `crew_round_cost_note` — NEVER sent, never the price;
+  opened by "Teklif ver" the chosen row's cost shows again and the vehicle fills only an empty form. Money on these rows is decimal TEXT.
+- Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of
   `url` made on the phone (zxing `core` only — encoder, EC M, 4-module quiet zone, pure black on white in both themes, `FilterQuality.None`)
