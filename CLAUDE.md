@@ -391,6 +391,10 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   = no line) draws `AddressPendingLine` (Clock + `account_email_pending` with `new` and `expiresAt` through `WorkisClock.stamp`, beige
   ink) right under the account's e-mail row and under the sheet's form, there with `account_email_pending_again`; the ask button stays
   open. After a 202 only `addressChange` is read again (`rereadAddressChange`, typed fields stay); nothing is kept.
+  Ledger 191: the address card is the LAST card of the page (after the agreement and the prior questions); the sheet's title is
+  `account_email_ask_title` and the address in force stands under its label. A read-only `FormRow` (`locked` / `frozen`, every
+  screen — `ReadOnlyRow` in FormRows.kt): label and value on ONE line when both fit (measured), else the label with its lock on top
+  and the value under it, left-aligned, whole, selectable — no line limit; editable rows unchanged. `FormSection` clips to its shape.
 - Ledger 174: Sözleşmelerim = the LAST section of Firma bilgileri (`CompanySections.kt` `MyAgreementsSection`, Company mode only) from
   `GET company/agreements/` — only `latest` rows open (an absent `latest` reads true): title · v{version}, time · signer, then
   `my_agreements_in_force` (`current`) | `my_agreements_waits`, icon + word; the rest folded in "Önceki sürümler (n)" (`earlier_one`).

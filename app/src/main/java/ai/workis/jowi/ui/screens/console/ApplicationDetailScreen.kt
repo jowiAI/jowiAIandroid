@@ -358,9 +358,10 @@ fun ApplicationDetailScreen(console: ConsoleViewModel, row: ApplicationRow, onBa
                 detail != null -> {
                     ReviewCard(vm.review)
                     FieldsCard(vm, fields, editable = detail.canEdit ?: true, consoleSeat = consoleSeat)
-                    AccountAddressCard(vm.hasAccount, consoleSeat) { askingAddress = true }
                     AgreementCard(vm, detail)
                     PriorQuestionsCard(detail)
+                    // the last card on the page (ledger 191): used a few times a year
+                    AccountAddressCard(vm.hasAccount, consoleSeat) { askingAddress = true }
                 }
                 vm.loadError != null -> Column(
                     Modifier.fillMaxWidth().padding(vertical = 24.dp),
@@ -559,15 +560,15 @@ private fun AddressChangeSheet(vm: AppDetailViewModel, onClose: () -> Unit) {
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 30.dp).imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.account_email_ask), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.ink)
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.account_email_ask_title), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = colors.ink)
+            // the address in force under its label, whole (ledger 191)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.account_email_in_force), fontSize = 13.sp, color = colors.muted)
-                Spacer(Modifier.width(10.dp))
-                SelectionContainer(Modifier.weight(1f)) {
+                SelectionContainer {
                     Text(
                         vm.addressInForce.ifEmpty { "—" },
                         fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.ink,
-                        textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }

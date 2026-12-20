@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -35,6 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import ai.workis.jowi.ui.theme.readingStep
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -71,7 +77,9 @@ fun FormSection(header: String?, content: @Composable ColumnScope.() -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.surface, RoundedCornerShape(14.dp))
+                // clipped to its shape: the last row's divider never shows below the corner (ledger 191)
+                .clip(RoundedCornerShape(14.dp))
+                .background(colors.surface)
                 .border(1.dp, colors.border, RoundedCornerShape(14.dp)),
             content = content,
         )
@@ -151,6 +159,10 @@ fun FormRow(
         }
     }
 
+    if (readOnly) {
+        ReadOnlyRow(label, value, locked, mono)
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -193,6 +205,60 @@ fun FormRow(
                 .height(1.dp)
                 .background(colors.border),
         )
+    }
+}
+
+/**
+ * A read-only row (ledger 191): label and value side by side on ONE line when both fit; otherwise the
+ * label (with its lock) on top and the value under it, left-aligned and whole — no line limit, never
+ * broken mid-word to fit beside the label. The value stays selectable.
+ */
+@Composable
+private fun ReadOnlyRow(label: String, value: String, locked: Boolean, mono: Boolean) {
+    val colors = WorkisTheme.colors
+    val shown = value.ifEmpty { "—" }
+    val ink = if (value.isEmpty()) colors.faint else colors.ink
+    val family = if (mono) WorkisMono else WorkisSans
+    val weight = if (mono) FontWeight.Medium else FontWeight.Normal
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val lock: @Composable () -> Unit = {
+        if (locked) {
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.faint, modifier = Modifier.size(11.dp))
+        }
+    }
+    Column(Modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+            val fits = remember(label, shown, mono, maxWidth, density) {
+                val l = measurer.measure(label, TextStyle(fontFamily = WorkisSans, fontSize = 14.sp).readingStep(), maxLines = 1).size.width
+                val v = measurer.measure(shown, TextStyle(fontFamily = family, fontWeight = weight, fontSize = 14.sp).readingStep(), maxLines = 1).size.width
+                val gaps = with(density) { ((if (locked) 17 else 0) + 12).dp.roundToPx() }
+                !shown.contains('\n') && l + v + gaps <= constraints.maxWidth
+            }
+            if (fits) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 42.dp)) {
+                    Text(label, fontFamily = WorkisSans, fontSize = 14.sp, color = colors.muted, maxLines = 1)
+                    lock()
+                    Spacer(Modifier.weight(1f))
+                    SelectionContainer {
+                        Text(shown, fontFamily = family, fontWeight = weight, fontSize = 14.sp, color = ink, maxLines = 1)
+                    }
+                }
+            } else {
+                Column(Modifier.padding(vertical = 10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, fontFamily = WorkisSans, fontSize = 13.sp, color = colors.muted)
+                        lock()
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    SelectionContainer {
+                        Text(shown, fontFamily = family, fontWeight = weight, fontSize = 14.sp, lineHeight = 20.sp, color = ink, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
     }
 }
 
