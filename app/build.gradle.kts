@@ -75,6 +75,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Signed with the upload key whenever keystore.properties is here: the one fingerprint Django's
+            // assetlinks.json names (App Link, passkeys), and a debug build installs over a tester build
+            // without wiping it. Without the file (another machine) it falls back to the default debug key.
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
         release {
             isMinifyEnabled = false
             signingConfigs.findByName("release")?.let { signingConfig = it }

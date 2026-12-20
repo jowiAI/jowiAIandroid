@@ -24,6 +24,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   Auth = the Firebase CLI login on this Mac (`firebase login`, interactive — the owner runs it). Testers / groups:
   `firebase appdistribution:testers:add --group-alias ekip a@b.c --project workis-app`, groups `appdistribution:group:create`.
   The Play Console (internal testing, AAB) is the store road later; nothing here depends on it.
+  DEBUG builds are signed with the same upload key whenever `keystore.properties` is here (the one fingerprint Django's
+  `assetlinks.json` names — the debug key is not on that list): App Link and passkeys work against prod, and a debug build
+  installs over a tester build. Without the file the default debug key signs and neither is verified.
 - In place: Retrofit + OkHttp + kotlinx.serialization, EncryptedSharedPreferences (token),
   BiometricPrompt gate on launch (ui/BiometricGate.kt — skips when no lock/biometric enrolled),
   per-app locale via AppCompat, prefs in SharedPreferences (`workis_lang`, `workis_appearance`).
