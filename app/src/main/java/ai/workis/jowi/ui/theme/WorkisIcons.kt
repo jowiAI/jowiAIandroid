@@ -366,6 +366,18 @@ object WorkisIcons {
         }
     }
 
+    /** SF "eye" — a seat that reads and may not trade (Ekip, ledger 188); always beside its sentence. */
+    val Eye: ImageVector = stroked("Eye") {
+        path(
+            fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(2.5f, 12f); curveTo(5f, 7.5f, 8.2f, 5.5f, 12f, 5.5f); curveTo(15.8f, 5.5f, 19f, 7.5f, 21.5f, 12f)
+            curveTo(19f, 16.5f, 15.8f, 18.5f, 12f, 18.5f); curveTo(8.2f, 18.5f, 5f, 16.5f, 2.5f, 12f); close()
+            moveTo(15f, 12f); arcToRelative(3f, 3f, 0f, true, true, -6f, 0f); arcToRelative(3f, 3f, 0f, true, true, 6f, 0f); close()
+        }
+    }
+
     /** SF "pencil.line" — knowledge tile. */
     val Pencil: ImageVector = stroked("Pencil") {
         path(

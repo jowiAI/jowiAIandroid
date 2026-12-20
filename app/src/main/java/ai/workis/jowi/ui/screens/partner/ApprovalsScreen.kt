@@ -18,7 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
@@ -46,6 +50,9 @@ import ai.workis.jowi.R
 import ai.workis.jowi.data.ApLine
 import ai.workis.jowi.data.Approvals
 import ai.workis.jowi.data.SatisfactionAsk
+import ai.workis.jowi.data.SeatApproval
+import ai.workis.jowi.data.SeatApprovalRow
+import ai.workis.jowi.data.SeatApprovals
 import ai.workis.jowi.data.WorkisMoney
 import ai.workis.jowi.data.jsonBody
 import ai.workis.jowi.data.partnerCall
@@ -55,6 +62,7 @@ import ai.workis.jowi.ui.components.PaymentWebView
 import ai.workis.jowi.ui.screens.console.ConsoleSub
 import ai.workis.jowi.ui.screens.expert.NoteBand
 import ai.workis.jowi.ui.theme.Beige
+import ai.workis.jowi.ui.theme.WorkisIcons
 import ai.workis.jowi.ui.theme.Kiremit500
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
@@ -83,6 +91,39 @@ class ApprovalsViewModel : ViewModel() {
         viewModelScope.launch {
             val (r, err) = partnerCall(lang) { Graph.api.approvals() }
             if (r != null) { data = r; loadError = null } else if (data == null) loadError = err
+        }
+        loadSeat()
+    }
+
+    /**
+     * Ledger 188: what a preparing seat sent for a full seat's yes — its own door, read beside
+     * the inbox. A failed read (an older server's 404 included) changes nothing and sinks nothing.
+     */
+    var seat by mutableStateOf<SeatApprovals?>(null)
+        private set
+    val seatRows: List<SeatApprovalRow> get() = seat?.waiting.orEmpty()
+    /** The Panel's door count: `counts.total`, else the board's rows (a preparer's own sends). */
+    val doorCount get() = SeatApproval.doorCount(total, seatRows.size)
+
+    private fun loadSeat() {
+        viewModelScope.launch {
+            val (r, _) = partnerCall(lang) { Graph.api.seatApprovals() }
+            if (r != null) seat = r
+        }
+    }
+
+    /** One tap, one POST: the server's sentence is the note, success or refusal; a 2xx carries
+     *  the board (it replaces this one), a refusal carries none — the board is read again. */
+    fun decideSeat(id: String, action: String, note: String? = null) {
+        if (busy) return
+        busy = true; this.note = null
+        viewModelScope.launch {
+            val (r, err) = partnerCall(lang) { Graph.api.seatApprovalDecide(id, action, SeatApproval.declineBody(note)) }
+            busy = false
+            this@ApprovalsViewModel.note = r?.message?.takeIf { it.isNotBlank() } ?: r?.error ?: err
+            if (r?.waiting != null) seat = r
+            // the inbox moves too (an approved award opens orders); a refusal re-reads the board
+            load()
         }
     }
 
@@ -177,8 +218,10 @@ private data class ApForm(
 )
 
 @Composable
-fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String) -> Unit) {
+fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String) -> Unit, onQuotes: () -> Unit = {}) {
     val colors = WorkisTheme.colors
+    // the seat row whose decline asks for its (optional) reason
+    var declining by remember { mutableStateOf<SeatApprovalRow?>(null) }
     var form by remember { mutableStateOf<ApForm?>(null) }
     // whether the tap destroys something is the caller's word, not a guess from
     // its title: "Teslimatı onayla" and "yeni tarihi kabul et" build something
@@ -214,8 +257,18 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                 // the ask the confirmation just carried — right here, first
                 vm.ask?.let { tick(it, true) }
                 val satisfaction = d.satisfaction.orEmpty().filter { !it.lineId.isNullOrEmpty() && it.lineId != vm.ask?.lineId }
-                val empty = (d.counts?.total ?: 0) == 0 && d.returnOffer.orEmpty().isEmpty() && satisfaction.isEmpty() && vm.ask == null
+                val empty = (d.counts?.total ?: 0) == 0 && d.returnOffer.orEmpty().isEmpty() && satisfaction.isEmpty() && vm.ask == null && vm.seatRows.isEmpty()
                 if (empty) Text(stringResource(R.string.approvals_empty), fontSize = 14.sp, color = colors.muted, modifier = Modifier.padding(4.dp))
+
+                // 0 · what a preparing seat sent for a full seat's yes (ledger 188) — or, on the
+                // preparing seat, what it sent itself. "Aç" = the list, or the seller's requests.
+                SeatSection(
+                    vm.seatRows, canApprove = vm.seat?.canApprove == true, busy = vm.busy,
+                    onApprove = { r -> r.id?.let { vm.decideSeat(it, "approve") } },
+                    onDecline = { r -> declining = r },
+                    onWithdraw = { r -> r.id?.let { vm.decideSeat(it, "withdraw") } },
+                    onOpen = { r -> r.listId?.let(onList) ?: onQuotes() },
+                )
 
                 // 1 · quotes ready to award — a link to the list the app already has
                 Section(stringResource(R.string.ap_award), d.award.orEmpty().size) {
@@ -356,7 +409,107 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
         ConfirmDialog(c.title, c.body, c.destructive, onDismiss = { confirm = null }) { c.run() }
     }
     form?.let { f -> ApFormSheet(f, vm) { form = null } }
+    declining?.let { r ->
+        SeatDeclineDialog(r.label.orEmpty(), onDismiss = { declining = null }) { why ->
+            declining = null
+            r.id?.let { vm.decideSeat(it, "decline", why) }
+        }
+    }
     vm.payPage?.let { u -> PaymentWebView(u) { vm.payPage = null; vm.load() } }
+}
+
+/**
+ * The preparing seat's board: act · what · "hazırlayan: name · stamp", a changed row says so with a
+ * triangle and the words. Plain text buttons only (the screen has no fill): a changed row offers the
+ * screen FIRST and accented, never a yes (it would send nothing); otherwise "Aç" is last and quiet.
+ */
+@Composable
+private fun SeatSection(
+    rows: List<SeatApprovalRow>,
+    canApprove: Boolean,
+    busy: Boolean,
+    onApprove: (SeatApprovalRow) -> Unit,
+    onDecline: (SeatApprovalRow) -> Unit,
+    onWithdraw: (SeatApprovalRow) -> Unit,
+    onOpen: (SeatApprovalRow) -> Unit,
+) {
+    val colors = WorkisTheme.colors
+    val by = stringResource(R.string.ap_seat_by)
+    Section(stringResource(if (canApprove) R.string.ap_seat_title else R.string.ap_seat_mine), rows.size) {
+        rows.forEach { r ->
+            val changed = r.changed == true
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface, RoundedCornerShape(16.dp))
+                    .border(1.dp, colors.border, RoundedCornerShape(16.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                r.actLabel?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.muted) }
+                r.label?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink) }
+                SeatApproval.byline(by, r.askedBy, WorkisClock.stamp(r.askedAt)).takeIf { it.isNotEmpty() }?.let {
+                    Text(it, fontSize = 12.sp, color = colors.muted)
+                }
+                if (changed) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(WorkisIcons.Warning, contentDescription = null, tint = Beige, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.ap_seat_changed), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Beige)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (changed) SeatAction(stringResource(R.string.ap_seat_open), quiet = false, enabled = true) { onOpen(r) }
+                    if (r.canApprove == true) {
+                        if (!changed) SeatAction(stringResource(R.string.ap_seat_approve), quiet = false, enabled = !busy) { onApprove(r) }
+                        SeatAction(stringResource(R.string.ap_seat_decline), quiet = true, enabled = !busy) { onDecline(r) }
+                    }
+                    if (r.canWithdraw == true) SeatAction(stringResource(R.string.ap_seat_withdraw), quiet = true, enabled = !busy) { onWithdraw(r) }
+                    if (!changed) SeatAction(stringResource(R.string.ap_seat_open), quiet = true, enabled = true) { onOpen(r) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeatAction(label: String, quiet: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    Text(
+        label, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+        color = if (!enabled) colors.faint else if (quiet) colors.muted else colors.accentText,
+        modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
+    )
+}
+
+/** "Geri çevir" asks for one optional reason; `{note}` leaves only when something was written. */
+@Composable
+private fun SeatDeclineDialog(label: String, onDismiss: () -> Unit, onDecline: (String) -> Unit) {
+    val colors = WorkisTheme.colors
+    var why by remember { mutableStateOf("") }
+    val title = stringResource(R.string.ap_seat_decline)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = { Text(title, color = colors.ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (label.isNotBlank()) Text(label, fontSize = 13.sp, color = colors.muted)
+                OutlinedTextField(
+                    value = why, onValueChange = { why = it },
+                    placeholder = { Text(stringResource(R.string.ap_seat_decline_why), color = colors.faint, fontSize = 13.sp) },
+                    minLines = 2, maxLines = 4,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border,
+                        focusedTextColor = colors.ink, unfocusedTextColor = colors.ink, cursorColor = colors.blue,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onDecline(why) }) { Text(title, color = colors.danger, fontWeight = FontWeight.SemiBold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = colors.muted) } },
+    )
 }
 
 @Composable

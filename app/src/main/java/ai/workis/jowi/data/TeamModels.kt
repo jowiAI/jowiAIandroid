@@ -71,13 +71,23 @@ data class Team(
     val canChangeScope: Boolean? = null,
     /** The one line saying what THIS seat is — empty unless it is a view seat. */
     val viewSeatNote: String? = null,
+    /** Ledger 188: the reader's own seat in one sentence — filled for a view AND a preparing seat,
+     *  "" for a full one. Read before `viewSeatNote` (`seatSentence`). */
+    val seatNote: String? = null,
     val scopes: List<TeamScope>? = null,
     val supportEmail: String? = null,
     /** Where an admin handover goes, in the server's words. */
     val adminTransfer: String? = null,
     val seats: List<TeamSeat>? = null,
     val invitations: List<TeamInvitation>? = null,
-)
+) {
+    /** The reader's own seat in the server's words: `seatNote` when sent, else the older
+     *  `viewSeatNote` under `canTrade == false`; "" = a full seat, nothing is said. */
+    val seatSentence: String
+        get() = seatNote?.takeIf { it.isNotBlank() }
+            ?: viewSeatNote?.takeIf { canTrade == false && it.isNotBlank() }
+            ?: ""
+}
 
 /** An invitation waiting for THIS person — no token: `accept/` goes by id. */
 @Serializable

@@ -1120,7 +1120,11 @@ data class RequestQuotesResult(
 )
 
 @Serializable
-data class AwardResult(val success: Boolean? = null, val orderIds: List<@Serializable(with = FlexString::class) String>? = null, val message: String? = null, val error: String? = null)
+data class AwardResult(
+    val success: Boolean? = null, val orderIds: List<@Serializable(with = FlexString::class) String>? = null, val message: String? = null, val error: String? = null,
+    /** Ledger 188: `sent_for_approval` (202) = a preparing seat's award waits for a full seat's yes — no `orderIds`, nothing placed. */
+    val code: String? = null,
+)
 
 // ---------- Seller quotes ----------
 
@@ -1324,7 +1328,11 @@ data class SellerInvitation(
 data class SellerInvitations(val invitations: List<SellerInvitation>? = null)
 
 @Serializable
-data class QuoteSubmitResult(val success: Boolean = false, val message: String? = null, val error: String? = null)
+data class QuoteSubmitResult(
+    val success: Boolean = false, val message: String? = null, val error: String? = null,
+    /** Ledger 188: `sent_for_approval` (202) = kept for a full seat's yes, nothing went to the buyer; the sentence is printed all the same. */
+    val code: String? = null,
+)
 
 @Serializable
 data class PolishResult(val suggestion: String? = null, val error: String? = null)

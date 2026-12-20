@@ -182,19 +182,17 @@ fun TeamScreen(onBack: () -> Unit) {
                 return@ConsoleSub
             }
 
-            // What THIS seat is, said by the server. The condition is the FLAG:
-            // a scope comparison would break the day a third scope lands and
-            // the sentence would simply go unsaid (entry 17).
-            if (t.canTrade == false) {
-                t.viewSeatNote?.takeIf { it.isNotBlank() }?.let { note ->
-                    Row(
-                        Modifier.fillMaxWidth().background(BeigeBg, RoundedCornerShape(16.dp)).padding(14.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Icon(WorkisIcons.PersonKey, contentDescription = null, tint = Beige, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text(note, fontSize = 13.sp, lineHeight = 19.sp, color = Beige)
-                    }
+            // What THIS seat is, said by the server (ledger 188: `seatNote` for a view AND a
+            // preparing seat, else the older `viewSeatNote` under the FLAG — never a scope
+            // comparison). Eye = a seat that may not trade, pencil = one that prepares.
+            t.seatSentence.takeIf { it.isNotEmpty() }?.let { note ->
+                Row(
+                    Modifier.fillMaxWidth().background(BeigeBg, RoundedCornerShape(16.dp)).padding(14.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Icon(if (t.canTrade == false) WorkisIcons.Eye else WorkisIcons.Pencil, contentDescription = null, tint = Beige, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(note, fontSize = 13.sp, lineHeight = 19.sp, color = Beige)
                 }
             }
 

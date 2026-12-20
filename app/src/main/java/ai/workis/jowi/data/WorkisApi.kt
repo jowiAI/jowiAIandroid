@@ -462,6 +462,14 @@ interface WorkisApi {
     @POST("workis/approvals/outward/{mid}/")
     suspend fun approvalOutward(@Path("mid") mid: String, @Body body: kotlinx.serialization.json.JsonObject): SimpleResult
 
+    /** Ledger 188: what a preparing seat sent for a full seat's yes (`seat_approval.board`). */
+    @GET("workis/approvals/seat/")
+    suspend fun seatApprovals(): SeatApprovals
+
+    /** `action` = approve · decline · withdraw; body `{note}` only on a decline with words. → the board again. */
+    @POST("workis/approvals/seat/{id}/{action}/")
+    suspend fun seatApprovalDecide(@Path("id") id: String, @Path("action") action: String, @Body body: Map<String, String>): SeatApprovals
+
     @POST("workis/orders/{id}/delay-cancel/")
     suspend fun orderDelayCancel(@Path("id") id: String): SimpleResult
 

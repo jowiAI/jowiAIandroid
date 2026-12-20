@@ -181,7 +181,9 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         MarketDest.Approvals -> ApprovalsScreen(
             approvalsVm,
             onBack = { dest = MarketDest.Home },
-            onList = { dest = MarketDest.ListDetail(it) },
+            onList = { dest = MarketDest.ListDetail(it, back = MarketDest.Approvals) },
+            // ledger 188: a quote kept for a full seat's yes opens the seller's requests
+            onQuotes = { dest = MarketDest.Quotes },
         )
         is MarketDest.Thread -> ThreadScreen(
             d.door,
@@ -294,7 +296,8 @@ private fun MarketHome(
             val lists = listsVm.lists
             val orders = ordersVm.orders
             val openInv = quotesVm.invitations?.count { it.isOpen }
-            val nApprovals = approvalsVm.data?.counts?.total ?: 0
+            // ledger 188: a preparing seat's own sends are not in `counts` — the board's rows keep the door
+            val nApprovals = approvalsVm.doorCount
             val rows = mineRows(orders, ordersVm.quoting, quotesVm.invitations, c.isBuyer, c.isSeller)
             val footer = buildList {
                 add(DeskCount(nApprovals, stringResource(R.string.panel_approvals_word)))

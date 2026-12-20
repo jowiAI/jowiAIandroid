@@ -426,7 +426,11 @@ class ListDetailViewModel : ViewModel() {
             val (r, err) = partnerCall(lang) { Graph.api.listAwardSelections(listId, body) }
             placing = false
             note = r?.message ?: r?.error ?: err
-            if (r != null && r.success != false && !r.orderIds.isNullOrEmpty()) {
+            if (r?.code == ai.workis.jowi.data.SeatApproval.SENT) {
+                // ledger 188: a preparing seat's award waits for a full seat's yes — no order was
+                // placed; the sheet closes onto the comparison with the server's sentence, the picks stay
+                onPlaced()
+            } else if (r != null && r.success != false && !r.orderIds.isNullOrEmpty()) {
                 picks = emptyMap(); sellerNotes = emptyMap(); shown = null
                 // the award carried the field's words: nothing is left to save, the re-read brings the note
                 decisionTyped = false; reasonJob?.cancel()
