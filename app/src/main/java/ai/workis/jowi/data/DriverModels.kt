@@ -56,6 +56,19 @@ data class CargoDriver(
     val assignable: Boolean get() = ready == true && available == true && !userId.isNullOrEmpty()
 }
 
+/** Ledger 199: a vehicle and its drivers show each other — matched by `vehicles[].driverUserIds` = `drivers[].userId`. */
+object VehicleCrew {
+    /** The drivers written on the vehicle, in the vehicle's own order; an account not in the drivers' list is left out — no name is made up. */
+    fun of(v: CargoVehicle, drivers: List<CargoDriver>): List<CargoDriver> =
+        v.driverUserIds.orEmpty().mapNotNull { id -> drivers.firstOrNull { !it.userId.isNullOrEmpty() && it.userId == id } }
+
+    /** The plates a driver is written on, in the vehicles' order — a driver on none cannot be given a job. */
+    fun plates(d: CargoDriver, vehicles: List<CargoVehicle>): List<String> {
+        val uid = d.userId?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return vehicles.filter { uid in it.driverUserIds.orEmpty() }.mapNotNull { it.plate }.filter { it.isNotEmpty() }
+    }
+}
+
 /**
  * `carrier_seat._invite_json`. Workis writes to nobody: the carrier's own WhatsApp (`waUrl`, "" when the
  * number could not be read) or the system share sheet (`text`) sends it.

@@ -287,6 +287,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   true, name, phone}`, `canManage` only). The INNER PRICE ROUND of that ledger is gone (ledger 198): no `crew` / `asks` read, no
   "Bunu al", no cost row — the two old doors answer 410 and are not in `WorkisApi`; the `crew_round_*` / `driver_ask_*` keys stay
   unused (only `driver_ask_decline` is drawn).
+- A vehicle and its drivers show each other (ledger 199, `VehicleCrew` in `DriverModels.kt`; no server change — `vehicles[].driverUserIds`
+  = `drivers[].userId`): an Araçlar row draws one line per written driver in the vehicle's own order, "name · state word" (an account
+  not in `drivers[]` is skipped, no name made up), and `vehicle_no_driver` (Warning, beige) when `driverUserIds` is empty AND the
+  drivers were read (`driversRead`). The vehicle sheet's picker lists EVERY driver with its state under it (`inviteGone` → its word);
+  only `assignable` ones tick; its last row `driver_add` opens `DriverAddSheet` over the sheet, then the drivers are read again and
+  the typed values stay. A Sürücüler row with a `userId`, once `cargo/vehicles/` was read: its plates joined " · " (Truck, mono) or
+  `driver_no_vehicle`; neither for an unaccepted driver or after a failed vehicle read.
 - The job offered to a driver (ledger 198, `data/CrewOfferModels.kt` + `ui/screens/partner/CrewOfferViews.kt`; Django
   `2026-12-21_surucuye_is_teklifi.md`, rule `crew_offer.py` — the app computes none of it). Kargo reads `GET cargo/offers/` with its
   other reads (a failed read changes nothing) and draws `crew_offer_title` after the transport requests, before the open jobs, footer

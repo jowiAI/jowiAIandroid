@@ -127,6 +127,14 @@ class CargoRunsViewModel : ViewModel() {
     /** Ledger 187: the firm's drivers — names for the vehicle rows and the sheet's picker; a refusal leaves them out. */
     var drivers by mutableStateOf<List<CargoDriver>>(emptyList())
         private set
+    /** Ledger 199: the drivers' list was read — only then "no driver" is a fact worth a warning. */
+    var driversRead by mutableStateOf(false)
+        private set
+
+    /** Ledger 199: the vehicle sheet reads the drivers again after "Sürücü ekle"; a refusal keeps what stands. */
+    suspend fun fetchDrivers() {
+        partnerCall(lang) { Graph.api.cargoDrivers() }.first?.let { drivers = it.drivers.orEmpty(); driversRead = true }
+    }
     private val lang get() = Graph.language.value
 
     fun load() {
@@ -152,7 +160,7 @@ class CargoRunsViewModel : ViewModel() {
     private suspend fun fetchVehicles() {
         val (r, err) = partnerCall(lang) { Graph.api.cargoVehicles() }
         if (r != null) { vehicles = r.vehicles.orEmpty(); vehicleKinds = r.kinds; vehiclesError = null } else if (vehicles == null) vehiclesError = err
-        partnerCall(lang) { Graph.api.cargoDrivers() }.first?.let { drivers = it.drivers.orEmpty() }
+        fetchDrivers()
     }
 
     /**
@@ -528,7 +536,7 @@ private fun VehiclesPageView(vm: CargoRunsViewModel, onBack: () -> Unit) {
                 }
                 items(list, key = { it.id ?: it.hashCode().toString() }) { v ->
                     RetireSwipe(stringResource(R.string.cargo_vehicle_retire), onRetire = { retireTarget = v }) {
-                        VehicleRow(v, vm.drivers) { editing = v }
+                        VehicleRow(v, vm.drivers, vm.driversRead) { editing = v }
                     }
                 }
                 item { Spacer(Modifier.height(30.dp)) }
@@ -574,12 +582,8 @@ private fun whose(v: CargoVehicle): String? = when (v.ownership) {
     else -> null
 }
 
-/** The names of the drivers written on the vehicle, in the vehicle's own order. */
-private fun driverNames(v: CargoVehicle, drivers: List<CargoDriver>): List<String> =
-    v.driverUserIds.orEmpty().mapNotNull { id -> drivers.firstOrNull { it.userId == id }?.name }.filter { it.isNotEmpty() }
-
 @Composable
-private fun VehicleRow(v: CargoVehicle, drivers: List<CargoDriver>, onOpen: () -> Unit) {
+private fun VehicleRow(v: CargoVehicle, drivers: List<CargoDriver>, driversRead: Boolean, onOpen: () -> Unit) {
     val colors = WorkisTheme.colors
     val locale = Locale.forLanguageTag(Graph.language.value)
     val packagesWord = stringResource(R.string.cargo_packages_word)
@@ -596,11 +600,19 @@ private fun VehicleRow(v: CargoVehicle, drivers: List<CargoDriver>, onOpen: () -
         )
         if (caps.isNotEmpty()) Text(caps.joinToString(" · "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted)
         whose(v)?.let { Text(it, fontSize = 12.sp, color = colors.muted) }
-        val names = driverNames(v, drivers)
-        if (names.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(WorkisIcons.SteeringWheel, contentDescription = null, tint = colors.muted, modifier = Modifier.size(13.dp))
+        // ledger 199: who drives it, one line each with its state — the route goes to the first ready and available
+        // one (the server's rule, only drawn here)
+        ai.workis.jowi.data.VehicleCrew.of(v, drivers).forEach { d ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(WorkisIcons.SteeringWheel, contentDescription = null, tint = colors.muted, modifier = Modifier.size(13.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("${d.name.orEmpty()} · ${driverStateWord(d.state)}", fontSize = 12.sp, color = colors.muted)
+            }
+        }
+        if (driversRead && v.driverUserIds.isNullOrEmpty()) Row(verticalAlignment = Alignment.Top) {
+            Icon(WorkisIcons.Warning, contentDescription = null, tint = colors.beige, modifier = Modifier.padding(top = 2.dp).size(13.dp))
             Spacer(Modifier.width(4.dp))
-            Text(names.joinToString(", "), fontSize = 12.sp, color = colors.muted)
+            Text(stringResource(R.string.vehicle_no_driver), fontSize = 12.sp, lineHeight = 16.sp, color = colors.beige)
         }
     }
 }
@@ -628,8 +640,8 @@ private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose
     var ownership by remember { mutableStateOf(if (vehicle?.ownership == "contracted") "contracted" else "own") }
     var ownerName by remember { mutableStateOf(vehicle?.ownerName.orEmpty()) }
     var picked by remember { mutableStateOf(vehicle?.driverUserIds.orEmpty()) }
-    // drivers with an account — an invited one has nothing to write yet
-    val seated = vm.drivers.filter { !it.userId.isNullOrEmpty() }
+    // ledger 199: "Sürücü ekle" opens the invitation over this sheet — what was typed here stays
+    var addingDriver by remember { mutableStateOf(false) }
     val canSave = plate.isNotBlank() && kind != null && (ownership != "contracted" || ownerName.isNotBlank())
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -683,11 +695,21 @@ private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose
                 )
             }
             Eyebrow(stringResource(R.string.drivers_title).uppercase())
-            seated.forEach { d ->
-                val uid = d.userId ?: return@forEach
-                DriverPickRow(d, selected = d.assignable && uid in picked) {
-                    picked = if (uid in picked) picked - uid else picked + uid
+            // ledger 199: every driver of the firm with its state; one without an account or not ready and available
+            // cannot be picked — the server would drop it
+            vm.drivers.forEach { d ->
+                val uid = d.userId?.takeIf { it.isNotEmpty() }
+                DriverPickRow(d, selected = d.assignable && uid != null && uid in picked) {
+                    if (uid != null) picked = if (uid in picked) picked - uid else picked + uid
                 }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) { addingDriver = true }.padding(horizontal = 4.dp, vertical = 8.dp),
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.driver_add), fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.accentText)
             }
             Text(stringResource(R.string.vehicle_drivers_note), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
             error?.let { Text(it, fontSize = 13.sp, color = colors.danger) }
@@ -714,6 +736,11 @@ private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose
             }
         }
     }
+    if (addingDriver) DriverAddSheet(
+        offersSelf = vm.drivers.none { it.me == true },
+        onClose = { addingDriver = false },
+        onDone = { addingDriver = false; scope.launch { vm.fetchDrivers() } },
+    )
 }
 
 /** Ledger 193: the type picker — the chosen row's label as sent, `cargo_vehicle_kind_choose` until one is chosen. */
@@ -778,7 +805,7 @@ private fun DriverPickRow(d: CargoDriver, selected: Boolean, onClick: () -> Unit
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(d.name.orEmpty(), fontSize = 14.sp, color = if (enabled) colors.ink else colors.muted)
-            if (!enabled) DriverState(d.state)
+            DriverState(d.state, d.inviteGone == true)
         }
         if (selected) Icon(WorkisIcons.Check, contentDescription = null, tint = Kiremit500, modifier = Modifier.size(16.dp))
     }

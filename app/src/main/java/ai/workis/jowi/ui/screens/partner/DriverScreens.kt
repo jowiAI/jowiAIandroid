@@ -568,11 +568,15 @@ fun CarrierDriversScreen(onBack: () -> Unit, onMyPage: () -> Unit) {
     // ledger 188: the row whose new invitation is on its way (one at a time)
     var reinviting by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    // ledger 199: the firm's vehicles, for the plates under each driver; null until read — a refusal leaves the
+    // plates out and nothing is warned about
+    var vehicles by remember { mutableStateOf<List<ai.workis.jowi.data.CargoVehicle>?>(null) }
     fun load() {
         scope.launch {
             val (r, err) = partnerCall(lang) { Graph.api.cargoDrivers() }
             if (r != null) { board = r; loadError = null } else if (board == null) loadError = err
         }
+        scope.launch { partnerCall(lang) { Graph.api.cargoVehicles() }.first?.let { vehicles = it.vehicles.orEmpty() } }
     }
     LaunchedEffect(Unit) { load() }
     val canManage = board?.canManage == true
@@ -598,7 +602,7 @@ fun CarrierDriversScreen(onBack: () -> Unit, onMyPage: () -> Unit) {
                 items(rows, key = { it.id ?: it.hashCode().toString() }) { d ->
                     val row: @Composable () -> Unit = {
                         DriverRow(
-                            d, canManage = canManage, reinviting = reinviting,
+                            d, vehicles = vehicles, canManage = canManage, reinviting = reinviting,
                             onWhatsApp = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
                             onShare = { text ->
                                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
@@ -665,7 +669,7 @@ fun CarrierDriversScreen(onBack: () -> Unit, onMyPage: () -> Unit) {
  */
 @Composable
 private fun DriverRow(
-    d: CargoDriver, canManage: Boolean, reinviting: String?,
+    d: CargoDriver, vehicles: List<ai.workis.jowi.data.CargoVehicle>?, canManage: Boolean, reinviting: String?,
     onWhatsApp: (String) -> Unit, onShare: (String) -> Unit, onReinvite: () -> Unit,
 ) {
     val colors = WorkisTheme.colors
@@ -677,6 +681,20 @@ private fun DriverRow(
                 Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted)
             }
             DriverState(d.state, gone)
+        }
+        // ledger 199: the vehicles it is written on — "İşi ver" takes the plate from there; neither line for a driver
+        // that has not accepted yet, nor while the vehicles are unread
+        if (vehicles != null && !d.userId.isNullOrEmpty()) {
+            val plates = ai.workis.jowi.data.VehicleCrew.plates(d, vehicles)
+            if (plates.isEmpty()) Row(verticalAlignment = Alignment.Top) {
+                Icon(WorkisIcons.Warning, contentDescription = null, tint = colors.beige, modifier = Modifier.padding(top = 2.dp).size(13.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.driver_no_vehicle), fontSize = 12.sp, lineHeight = 16.sp, color = colors.beige)
+            } else Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(WorkisIcons.Truck, contentDescription = null, tint = colors.muted, modifier = Modifier.size(13.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(plates.joinToString(" · "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted)
+            }
         }
         val invite = d.invite
         if (gone && canManage) {
@@ -720,7 +738,7 @@ private fun InviteDoor(text: String, icon: ImageVector, onClick: () -> Unit) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DriverAddSheet(offersSelf: Boolean, onClose: () -> Unit, onDone: () -> Unit) {
+internal fun DriverAddSheet(offersSelf: Boolean, onClose: () -> Unit, onDone: () -> Unit) {
     val colors = WorkisTheme.colors
     val scope = rememberCoroutineScope()
     val lang = Graph.language.value
