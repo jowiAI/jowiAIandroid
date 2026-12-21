@@ -665,6 +665,7 @@
     <string name="driver_invited">Waiting for the driver\'s yes</string>
     <string name="driver_my_page">My driver page</string>
     <string name="driver_name">Full name</string>
+    <string name="driver_no_vehicle">Written on no vehicle; no job can be given.</string>
     <string name="driver_no_work">No work is assigned to you for today or tomorrow.</string>
     <string name="driver_offer_accept">I take it</string>
     <string name="driver_offer_accepted">You accepted — your firm gives the job.</string>
@@ -2051,6 +2052,7 @@
     <string name="vat_word">VAT</string>
     <string name="vehicle_contracted">Contracted</string>
     <string name="vehicle_drivers_note">Only a driver that has accepted its invitation and marked itself available can be put on a vehicle. A plate stands in one carrier\'s record on Workis.</string>
+    <string name="vehicle_no_driver">No driver is written on this vehicle; no route is planned for a vehicle without a driver.</string>
     <string name="vehicle_own">Own</string>
     <string name="vehicle_owner_name">Name on the registration</string>
     <string name="vehicle_ownership">Whose vehicle</string>

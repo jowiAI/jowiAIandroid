@@ -665,6 +665,7 @@
     <string name="driver_invited">Sürücünün kabulü bekleniyor</string>
     <string name="driver_my_page">Sürücü sayfam</string>
     <string name="driver_name">Ad soyad</string>
+    <string name="driver_no_vehicle">Hiçbir araca yazılı değil; iş verilemez.</string>
     <string name="driver_no_work">Bugün ve yarın için size atanmış iş yok.</string>
     <string name="driver_offer_accept">Kabul ediyorum</string>
     <string name="driver_offer_accepted">Kabul ettiniz; işi firmanız verir.</string>
@@ -2051,6 +2052,7 @@
     <string name="vat_word">KDV</string>
     <string name="vehicle_contracted">Sözleşmeli</string>
     <string name="vehicle_drivers_note">Araca yalnızca davetini kabul etmiş ve kendini müsait olarak işaretlemiş sürücü yazılabilir. Bir plaka Workis\'te tek bir taşıyıcının kaydında durur.</string>
+    <string name="vehicle_no_driver">Bu araca sürücü yazılmadı; sürücüsü olmayan araç için rota planlanmaz.</string>
     <string name="vehicle_own">Özmal</string>
     <string name="vehicle_owner_name">Ruhsat sahibinin adı</string>
     <string name="vehicle_ownership">Araç kimin</string>
