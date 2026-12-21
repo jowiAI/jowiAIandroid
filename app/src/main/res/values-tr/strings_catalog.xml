@@ -323,7 +323,11 @@
     <string name="cargo_title">Kargo</string>
     <string name="cargo_vehicle_add">Araç ekle</string>
     <string name="cargo_vehicle_capacity_kg">Kapasite (kg)</string>
+    <string name="cargo_vehicle_door">Kapı açıklığı</string>
     <string name="cargo_vehicle_kind">Tür</string>
+    <string name="cargo_vehicle_kind_choose">Seçin</string>
+    <string name="cargo_vehicle_load_space">Yük alanı</string>
+    <string name="cargo_vehicle_load_space_note">Yük alanı en × boy × yükseklik, kapı açıklığı en × yükseklik sırasıyladır. Bu tipin piyasadaki tipik değerleridir; aracınız farklı olabilir.</string>
     <string name="cargo_vehicle_plate">Plaka</string>
     <string name="cargo_vehicle_retire">Kaldır</string>
     <string name="cargo_vehicle_retire_confirm">Araç listeden çıkar; rotaları ve gönderileri plakayı korur.</string>

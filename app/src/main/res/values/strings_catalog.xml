@@ -323,7 +323,11 @@
     <string name="cargo_title">Cargo</string>
     <string name="cargo_vehicle_add">Add vehicle</string>
     <string name="cargo_vehicle_capacity_kg">Capacity (kg)</string>
+    <string name="cargo_vehicle_door">Door opening</string>
     <string name="cargo_vehicle_kind">Type</string>
+    <string name="cargo_vehicle_kind_choose">Choose</string>
+    <string name="cargo_vehicle_load_space">Load space</string>
+    <string name="cargo_vehicle_load_space_note">Load space is width × length × height, door opening is width × height. These are the typical figures of this type; your vehicle may differ.</string>
     <string name="cargo_vehicle_plate">Plate</string>
     <string name="cargo_vehicle_retire">Retire</string>
     <string name="cargo_vehicle_retire_confirm">The vehicle leaves the list; its routes and shipments keep the plate.</string>
