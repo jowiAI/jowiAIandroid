@@ -1407,6 +1407,14 @@
     <string name="quote_from_title">Kimden teklif isteyelim?</string>
     <string name="quote_from_understood">Şöyle anladım</string>
     <string name="quote_list_word">liste</string>
+    <string name="quote_load_h">yükseklik</string>
+    <string name="quote_load_hint">İsteğe bağlı. Kargocular taşıma teklifi verirken okur. Parçanın üç ölçüsü metre cinsinden ve birlikte yazılır.</string>
+    <string name="quote_load_l">uzunluk</string>
+    <string name="quote_load_packages">Koli / palet sayısı</string>
+    <string name="quote_load_piece">En büyük parça (m)</string>
+    <string name="quote_load_title">Yük</string>
+    <string name="quote_load_w">en</string>
+    <string name="quote_load_weight">Toplam ağırlık (kg)</string>
     <string name="quote_number_label">Teklif no.</string>
     <string name="quote_pdf">Teklif PDF</string>
     <string name="quote_request_tag">Teklif talebi</string>
@@ -1933,6 +1941,7 @@
     <string name="transport_combined">Güzergâhtaki başka bir Workis siparişiyle birleşik — tek başına %s olurdu</string>
     <string name="transport_correct">Teklifimi düzelt</string>
     <string name="transport_days">Teslim günleri: %1$s ve %2$s — hiçbiri gecikemez.</string>
+    <string name="transport_load_said">Yük, satıcının söylediği</string>
     <string name="transport_my_quote">Teklifiniz</string>
     <string name="transport_none">Henüz taşıma teklifi gelmedi.</string>
     <string name="transport_note">Not (isteğe bağlı)</string>
@@ -1945,6 +1954,8 @@
     <string name="transport_together">İkisinin toplamı</string>
     <string name="transport_together_ask">Kabul edilmiş %1$s işinizle aynı güzergâh (%2$s). İkisini birlikte taşırsanız iki işin TOPLAM bedelini yazın.</string>
     <string name="transport_together_title">İki iş birlikte (isteğe bağlı)</string>
+    <string name="transport_vehicle_hint">Araç ipucu</string>
+    <string name="transport_vehicle_hint_note">yalnız en büyük parçaya göre; aracı siz seçersiniz</string>
     <string name="transport_will_send">Gönderilecek tutar</string>
     <string name="try_sample">Örnek projeyle dene</string>
     <string name="unbind_action">Seçimi kaldır</string>

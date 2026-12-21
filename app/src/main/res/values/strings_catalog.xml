@@ -1407,6 +1407,14 @@
     <string name="quote_from_title">Whom shall we ask for quotes?</string>
     <string name="quote_from_understood">I understood</string>
     <string name="quote_list_word">list</string>
+    <string name="quote_load_h">height</string>
+    <string name="quote_load_hint">Optional. Carriers read it when they quote the transport. The piece\'s three measures are written together, in metres.</string>
+    <string name="quote_load_l">length</string>
+    <string name="quote_load_packages">Parcels / pallets</string>
+    <string name="quote_load_piece">Largest piece (m)</string>
+    <string name="quote_load_title">Load</string>
+    <string name="quote_load_w">width</string>
+    <string name="quote_load_weight">Total weight (kg)</string>
     <string name="quote_number_label">Quote no.</string>
     <string name="quote_pdf">Quote PDF</string>
     <string name="quote_request_tag">Quote request</string>
@@ -1933,6 +1941,7 @@
     <string name="transport_combined">Combined with another Workis order on the route — alone it would be %s</string>
     <string name="transport_correct">Correct my quote</string>
     <string name="transport_days">Delivery days: %1$s and %2$s — neither may be delayed.</string>
+    <string name="transport_load_said">Load, as the seller said</string>
     <string name="transport_my_quote">Your quote</string>
     <string name="transport_none">No transport quote yet.</string>
     <string name="transport_note">Note (optional)</string>
@@ -1945,6 +1954,8 @@
     <string name="transport_together">Total for both</string>
     <string name="transport_together_ask">Same route as your accepted job %1$s (%2$s). If you carry both together, write the TOTAL for the two.</string>
     <string name="transport_together_title">Both jobs together (optional)</string>
+    <string name="transport_vehicle_hint">Vehicle hint</string>
+    <string name="transport_vehicle_hint_note">by the largest piece only; you choose the vehicle</string>
     <string name="transport_will_send">Amount to be sent</string>
     <string name="try_sample">Try the example project</string>
     <string name="unbind_action">Clear selection</string>
