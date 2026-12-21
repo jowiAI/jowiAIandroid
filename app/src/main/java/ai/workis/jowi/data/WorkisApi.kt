@@ -546,6 +546,14 @@ interface WorkisApi {
     @POST("workis/console/cargo/routes/{vehicleId}/plan/")
     suspend fun consoleCargoPlan(@Path("vehicleId") vehicleId: String, @Body body: kotlinx.serialization.json.JsonObject): CargoNetResult
 
+    /** Ledger 195: the ONE vehicle type table — `{types, classes, canWrite}`. */
+    @GET("workis/console/cargo/vehicle-types/")
+    suspend fun consoleVehicleTypes(): ConsoleVehicleTypes
+
+    /** `{key?, tr, en, w, l, h, dw, dh, klass, pos}` (no key = new) or `{key, on}` → `{success, types}`; 400 `{error, code}`. */
+    @POST("workis/console/cargo/vehicle-types/")
+    suspend fun consoleVehicleTypeSave(@Body body: kotlinx.serialization.json.JsonObject): ConsoleVehicleTypes
+
     // --- Console SOURCING (Tedarik) (ledger 128) ---
     /** Console → Tedarik: the board (one row per request out for quotes, the lane's state). */
     @GET("workis/console/sourcing/")

@@ -237,6 +237,17 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   row FIRST with its `kindLabel` — saving never changes its type. The chosen type's non-empty `measures` / `door` are read-only rows
   (`cargo_vehicle_load_space`, `cargo_vehicle_door` under it) as sent, `cargo_vehicle_load_space_note` when either stands. A refused
   `kind` (400) is the server's sentence in the sheet. The console's type table (`console/cargo/vehicle-types/`) stays web-only.
+- Vehicle type table (ledger 195, `ui/screens/console/ConsoleVehicleTypesScreen.kt` + `data/VehicleTypeModels.kt`, `GET|POST
+  console/cargo/vehicle-types/`): Kargo's "Tarife" face ends with ONE bare row `console_vt_title` (Truck) → the table as Kargo's inner
+  page (`ConsoleCargoScreen(onBack)` draws its own `ConsoleSub`; back returns to the same face). Rows in the server's order: `label`,
+  under it `measures` · `console_vt_door_word` + `door` (non-empty) as sent, trailing `volume` "%.2f m³"; `on: false` = faint +
+  MinusCircle + `console_vt_closed`. Footer `console_vt_hint` (+ `console_vt_read_only`). `canWrite` alone draws the "+" and makes rows
+  open the sheet — never the role. Sheet: TR / EN names, `console_vt_class` dropdown over `classes` (the `cargo_kind_*` words, an
+  unknown class as sent), `console_vt_place` stepper 1 … count (count + 1, preset there, for a new type), load space / door measures
+  seeded "%.2f" (a point, as iOS) and sent AS TYPED as strings ("" = none); no `key` on a new type. Confirm `console_vt_add` |
+  `cargo_vehicle_save`, waits for the TR name, busy-guarded, the sheet does not dismiss mid-call; an existing type's last row
+  `console_vt_close` | `console_vt_reopen` → `{key, on}`. No delete. A 2xx's `types` is the list (it carries no `classes` / `canWrite`
+  — the page keeps the ones it read); a 400's `error` stays in the sheet (`code` unread).
 - The preparing seat (ledger 188, `data/SeatApprovalModels.kt`): `request-quotes/`, `seller/invitations/{id}/quote/` and `lists/{id}/award/`
   may answer 202 `code: "sent_for_approval"` (`SeatApproval.SENT`, no `held` / `invitation` / `orderIds`) — NOTHING moved: the sheet closes,
   `message` is the page note, the screen is re-read; an award keeps its picks and opens no order. Onaylar's FIRST section is `GET

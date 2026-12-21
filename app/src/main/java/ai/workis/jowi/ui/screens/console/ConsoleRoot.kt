@@ -153,7 +153,7 @@ fun ConsoleRoot(vm: ConsoleViewModel = viewModel()) {
 
     when (val d = dest) {
         is ConsoleDest.Home -> ConsoleHome(vm, console, pages) { dest = it }
-        ConsoleDest.Cargo -> ConsoleSub(stringResource(R.string.cargo_net_title), { dest = ConsoleDest.Home }) { ConsoleCargoScreen() }
+        ConsoleDest.Cargo -> ConsoleCargoScreen(onBack = { dest = ConsoleDest.Home })
         ConsoleDest.Sourcing -> ConsoleSourcingScreen(onBack = { dest = ConsoleDest.Home })
         ConsoleDest.Coverage -> ConsoleCoverageScreen(onBack = { dest = ConsoleDest.Home })
         ConsoleDest.Market -> ConsoleMarketScreen(onBack = { dest = ConsoleDest.Home })

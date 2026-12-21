@@ -1,6 +1,8 @@
 package ai.workis.jowi.ui.screens.console
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -223,13 +228,21 @@ private data class Deciding(val objection: CargoNetObjection, val decision: Stri
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConsoleCargoScreen(vm: ConsoleCargoViewModel = viewModel()) {
+fun ConsoleCargoScreen(onBack: () -> Unit, vm: ConsoleCargoViewModel = viewModel()) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { ScreenContext.clear(); vm.load() }
     var deciding by androidx.compose.runtime.remember { mutableStateOf<Deciding?>(null) }
     var decisionNote by androidx.compose.runtime.remember { mutableStateOf("") }
     var face by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("net") }
+    // ledger 195: the vehicle type table is this page's inner page — back returns here, on the same face
+    var vehicleTypes by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (vehicleTypes) {
+        BackHandler { vehicleTypes = false }
+        ConsoleVehicleTypesScreen(onBack = { vehicleTypes = false })
+        return
+    }
     val page = vm.page
+    ConsoleSub(stringResource(R.string.cargo_net_title), onBack) {
     when {
         page == null && vm.loadError != null -> Text(vm.loadError.orEmpty(), fontSize = 13.sp, color = colors.danger)
         page == null -> Box(Modifier.fillMaxWidth().padding(top = 30.dp), contentAlignment = Alignment.Center) {
@@ -348,9 +361,29 @@ fun ConsoleCargoScreen(vm: ConsoleCargoViewModel = viewModel()) {
                         }
                     }
                 }
+                if (face != "net") item {
+                    // the ONE vehicle table (ledger 195) — its own page, the tariff face's last section
+                    // a section of one row, no heading (iOS: a bare Section around the link)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(colors.surface)
+                            .border(1.dp, colors.border, RoundedCornerShape(20.dp))
+                            .clickable { vehicleTypes = true }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                    ) {
+                            Icon(WorkisIcons.Truck, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(stringResource(R.string.console_vt_title), fontSize = 14.sp, color = colors.ink, modifier = Modifier.weight(1f))
+                            Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
+                    }
+                }
                 item { Spacer(Modifier.height(30.dp)) }
             }
         }
+    }
     }
     deciding?.let { d ->
         val remove = d.decision == "remove"
