@@ -158,11 +158,11 @@ class DriverViewModel : ViewModel() {
     }
 
     /**
-     * Ledger 188: the driver's price (or "Almıyorum") → the server answers with the driver's whole home, which
-     * replaces the screen; null = taken, else the refusal's sentence for the ask's own card.
+     * Ledger 198: the driver's word on an offer (`{accept|decline: true, note?}`) → the server answers with the driver's
+     * whole home, which replaces the screen; null = taken, else the refusal's sentence for the offer's own card.
      */
-    suspend fun answerAsk(askId: String, body: kotlinx.serialization.json.JsonObject): String? {
-        val (r, err) = partnerCall(lang) { Graph.api.cargoDriverQuote(askId, body) }
+    suspend fun answerOffer(offerId: String, body: kotlinx.serialization.json.JsonObject): String? {
+        val (r, err) = partnerCall(lang) { Graph.api.cargoDriverOffer(offerId, body) }
         if (r == null) return err ?: ""
         home = r; r.driver?.let { driver = it }; note = null
         return null
@@ -230,11 +230,11 @@ fun DriverView(onBack: (() -> Unit)?, vm: DriverViewModel = viewModel()) {
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { DriverHead(vm, home.carrier) }
                     item { NoteBand(vm.note) }
-                    // ledger 188: what the firm asks a price for — above the route, one section per ask
-                    items(home.asks.orEmpty(), key = { "ask-" + it.id }) { ask ->
+                    // ledger 198: the jobs the firm offers — above the route, one section per offer (the push leads here)
+                    items(home.offers.orEmpty(), key = { "offer-" + it.id }) { offer ->
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(stringResource(R.string.driver_ask_title), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
-                            DriverAskCard(ask, home.currencies.orEmpty(), home.vehicles.orEmpty()) { body -> vm.answerAsk(ask.id, body) }
+                            Text(stringResource(R.string.driver_offer_title), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
+                            DriverOfferCard(offer) { body -> vm.answerOffer(offer.id, body) }
                         }
                     }
                     if (runs.isEmpty()) item {

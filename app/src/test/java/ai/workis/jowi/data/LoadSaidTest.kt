@@ -48,24 +48,9 @@ class LoadSaidTest {
         assertEquals("the vehicle is the carrier's decision", "doblo", b.vehicle)
         val c = TransportAnswer.of(r, listOf("TRY")).suggest(r.loadHint, listOf("doblo"))
         assertEquals("a vehicle the form does not offer is left out", "", c.vehicle)
-        // "Bunu al" wins: take first, then the hint finds the form no longer empty
-        val d = TransportAnswer.of(r, listOf("TRY"))
-            .take(CrewCost("doblo", "4200.00", "TRY"), force = true, known = listOf("doblo", "van_8"))
-            .suggest(r.loadHint, listOf("doblo", "van_8"))
-        assertEquals("doblo", d.vehicle)
         // an earlier quote's vehicle wins too
         val quoted = request("""{"id":"r3","status":"open","quote":{"legs":[{"vehicle":"doblo"}]},"loadHint":{"vehicle":"van_8","hint":"x"}}""")
         assertEquals("doblo", TransportAnswer.of(quoted, listOf("TRY")).suggest(quoted.loadHint, listOf("doblo", "van_8")).vehicle)
-    }
-
-    @Test fun theDriversFactsCarryTheSameLines() {
-        val home = WorkisJson.decodeFromString(DriverHome.serializer(),
-            """{"asks":[{"id":"a1","open":true,"facts":{"number":"TR-12","pickups":[{"city":"İstanbul","district":"Tuzla",
-               "lines":[],"load":{"packaging":"","words":"240 kg","hint":"","vehicle":""}}],"dropoff":{"city":"İzmir"},
-               "loadHint":{"vehicle":"van_8","hint":"en az 8 m³ panelvan"}}}]}""")
-        val f = home.asks!!.single().facts!!
-        assertEquals("240 kg", f.pickups!!.single().load?.line)
-        assertEquals("en az 8 m³ panelvan", f.loadHint?.shown)
     }
 
     @Test fun theSellersLoadGoesAsTypedAndOnlyWhenWritten() {

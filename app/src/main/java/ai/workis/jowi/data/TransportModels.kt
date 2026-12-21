@@ -29,10 +29,8 @@ data class TransportBoard(
     /** The form's options — the app keeps no vehicle list of its own. */
     @Serializable(with = TransportVehiclesTolerant::class) val vehicles: List<TransportVehicle>? = null,
     @Serializable(with = StringsTolerant::class) val currencies: List<String>? = null,
-    /** Printed above the form as sent. */
+    /** Printed above the form as sent. Ledger 198: the inner round's `crew` (ledger 188) is no longer read. */
     val exclusiveNote: String? = null,
-    /** Ledger 188: the carrier's inner round with its own drivers, keyed by request id (a bad entry drops alone). */
-    @Serializable(with = CrewRoundsTolerant::class) val crew: Map<String, CrewRound>? = null,
 )
 
 @Serializable
@@ -102,7 +100,11 @@ data class TransportOwnQuote(
     val status: String? = null,
 )
 
-/** A job this carrier already holds on the same route: it may say what the two cost together. */
+/**
+ * The accepted job(s) this carrier holds near this delivery day: it may say what they all cost together with this
+ * one. Ledger 198: `n` > 1 = a group already carried together — `number` then names them all ("WTT-A + WTT-B") and
+ * `aloneWords` is what the carrier receives for them today. `members` is not drawn.
+ */
 @Serializable
 data class TransportMate(
     val number: String? = null,
@@ -111,7 +113,11 @@ data class TransportMate(
     /** The mate's delivery day and this request's — both, or the days line is not drawn. */
     val day: String? = null,
     val myDay: String? = null,
-)
+    @Serializable(with = FlexInt::class) val n: Int? = null,
+) {
+    /** Several jobs: the footer reads `transport_together_ask_many`; one (or an older server) the sentence for two. */
+    val isGroup: Boolean get() = (n ?: 1) > 1
+}
 
 @Serializable
 data class TransportRequest(
@@ -149,19 +155,9 @@ data class TransportAnswer(
     val ready: Boolean get() = WorkisMoney.wire(price).isNotEmpty() && vehicle.isNotEmpty()
 
     /**
-     * Ledger 188: the inner round's taken answer fills the VEHICLE only — never the price (what the buyer reads is the
-     * carrier's own number). `force` = "Bunu al" was just pressed; without it a vehicle already on the form stays. A
-     * vehicle the form does not offer ([known]) is left out.
-     */
-    fun take(cost: CrewCost?, force: Boolean, known: List<String>): TransportAnswer {
-        val v = cost?.vehicle?.takeIf { it.isNotEmpty() && it in known } ?: return this
-        return if (force || vehicle.isEmpty()) copy(vehicle = v) else this
-    }
-
-    /**
      * Ledger 196: the seller's load hint pre-fills the vehicle of an EMPTY form — a start, never a lock: the picker
-     * stays the carrier's. Applied AFTER [take], so an earlier quote's vehicle and "Bunu al" win. A vehicle the form
-     * does not offer ([known]) is left out.
+     * stays the carrier's. An earlier quote's vehicle wins (ledger 198: "Bunu al" is gone). A vehicle the form does not
+     * offer ([known]) is left out.
      */
     fun suggest(hint: TransportLoadHint?, known: List<String>): TransportAnswer {
         val v = hint?.vehicle?.takeIf { it.isNotEmpty() && it in known } ?: return this
@@ -214,66 +210,6 @@ data class TransportAnswer(
             )
         }
     }
-}
-
-// --- ledger 188: the carrier's INNER round (Django services/crew_quote.py) ---------------------------------------
-
-/** Who may still be asked (a driver that accepted its seat and was not asked on this request yet). */
-@Serializable
-data class CrewMember(@Serializable(with = FlexString::class) val id: String = "", val name: String? = null)
-
-/**
- * `cargo/transport/` › `crew[requestId]`: the answers in the SERVER's order (cheapest first, then who has not
- * answered), who may still be asked, and the sentence at the head of the section. The server sends an entry
- * for every open request — an empty one (`asks` and `crew` both empty) draws nothing.
- */
-@Serializable
-data class CrewRound(
-    @Serializable(with = DriverAsksTolerant::class) val asks: List<DriverAsk>? = null,
-    @Serializable(with = CrewMembersTolerant::class) val crew: List<CrewMember>? = null,
-    val note: String? = null,
-) {
-    val isEmpty: Boolean get() = asks.isNullOrEmpty() && crew.isNullOrEmpty()
-}
-
-/**
- * What "Bunu al" hands the carrier's own form: the vehicle to pre-fill and the cost to show BESIDE the form.
- * `cost` is the wire's decimal text; it is never sent, never summed, never converted.
- */
-data class CrewCost(val vehicle: String, val cost: String, val currency: String) {
-    val amount: Double? get() = cost.toDoubleOrNull()
-
-    companion object {
-        /** The row already taken in a round, if any (the form opened later through "Teklif ver"). */
-        fun chosenIn(round: CrewRound?): CrewCost? {
-            val a = round?.asks?.firstOrNull { it.chosen == true } ?: return null
-            val p = a.price?.takeIf { it.isNotEmpty() } ?: return null
-            return CrewCost(a.vehicle.orEmpty(), p, a.currency.orEmpty())
-        }
-    }
-}
-
-/** `POST cargo/transport/{id}/crew/ {action: "choose", id}` → `{success, vehicle, cost, currency}` (`cost` a decimal string). */
-@Serializable
-data class CrewChooseReply(
-    val success: Boolean? = null,
-    val error: String? = null,
-    val vehicle: String? = null,
-    @Serializable(with = FlexString::class) val cost: String? = null,
-    val currency: String? = null,
-) {
-    val taken: CrewCost? get() = cost?.takeIf { it.isNotEmpty() }?.let { CrewCost(vehicle.orEmpty(), it, currency.orEmpty()) }
-}
-
-object CrewRoundBodies {
-    /** The carrier asks some of its drivers → the transport board again. */
-    fun ask(drivers: List<String>): JsonObject = buildJsonObject {
-        put("action", "ask")
-        put("drivers", buildJsonArray { drivers.forEach { add(JsonPrimitive(it)) } })
-    }
-
-    /** The carrier takes one answer. NOTHING goes to the buyer. */
-    fun choose(askId: String): JsonObject = buildJsonObject { put("action", "choose"); put("id", askId) }
 }
 
 /** One carrier's price for this buyer's transport; `priceWords` is what the buyer PAYS. */
@@ -331,14 +267,6 @@ object TransportOffersTolerant : KSerializer<List<TransportOffer>?> {
     override fun serialize(encoder: Encoder, value: List<TransportOffer>?) = encoder.encodeNull()
 }
 
-object TransportPlacesTolerant : KSerializer<List<TransportPlace>?> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("TransportPlaces", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): List<TransportPlace>? = tolerantRows(decoder) { j, el ->
-        j.json.decodeFromJsonElement(TransportPlace.serializer(), el)
-    }
-    override fun serialize(encoder: Encoder, value: List<TransportPlace>?) = encoder.encodeNull()
-}
-
 object TransportPlaceTolerant : KSerializer<TransportPlace?> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("TransportPlace", PrimitiveKind.STRING)
     override fun deserialize(decoder: Decoder): TransportPlace? {
@@ -369,27 +297,6 @@ object TransportLoadHintTolerant : KSerializer<TransportLoadHint?> {
         return runCatching { json.json.decodeFromJsonElement(TransportLoadHint.serializer(), el) }.getOrNull()
     }
     override fun serialize(encoder: Encoder, value: TransportLoadHint?) = encoder.encodeNull()
-}
-
-object CrewMembersTolerant : KSerializer<List<CrewMember>?> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("CrewMembers", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): List<CrewMember>? = tolerantRows(decoder) { j, el ->
-        j.json.decodeFromJsonElement(CrewMember.serializer(), el).takeIf { it.id.isNotEmpty() }
-    }
-    override fun serialize(encoder: Encoder, value: List<CrewMember>?) = encoder.encodeNull()
-}
-
-/** `crew {<requestId>: {asks, crew, note}}` — entry by entry; anything but an object reads null, a bad entry drops alone. */
-object CrewRoundsTolerant : KSerializer<Map<String, CrewRound>?> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("CrewRounds", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): Map<String, CrewRound>? {
-        val json = decoder as? JsonDecoder ?: return null
-        val obj = json.decodeJsonElement() as? JsonObject ?: return null
-        return obj.mapNotNull { (k, v) ->
-            runCatching { json.json.decodeFromJsonElement(CrewRound.serializer(), v) }.getOrNull()?.let { k to it }
-        }.toMap()
-    }
-    override fun serialize(encoder: Encoder, value: Map<String, CrewRound>?) = encoder.encodeNull()
 }
 
 /** The stage's `job`: anything but a readable object reads as null — an unknown or malformed job never sinks the stage. */

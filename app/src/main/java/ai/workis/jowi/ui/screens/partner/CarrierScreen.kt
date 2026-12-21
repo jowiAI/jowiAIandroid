@@ -74,6 +74,10 @@ import ai.workis.jowi.data.CargoJob
 import ai.workis.jowi.data.CargoParty
 import ai.workis.jowi.data.CargoShipment
 import ai.workis.jowi.data.CargoStatusBody
+import ai.workis.jowi.data.CrewOfferBoard
+import ai.workis.jowi.data.CrewOfferBodies
+import ai.workis.jowi.data.CrewOfferRefusal
+import ai.workis.jowi.data.CrewOfferShipment
 import ai.workis.jowi.data.TransportBoard
 import ai.workis.jowi.data.TransportRequest
 import ai.workis.jowi.data.WORKIS_BASE_URL
@@ -126,11 +130,46 @@ class CargoViewModel : ViewModel() {
     /** Ledger 176: the transport requests to price — its own read; a failed one keeps what stands. */
     var transport by mutableStateOf<TransportBoard?>(null)
         private set
+    /** Ledger 198: the shipments a job may be offered to a driver for — its own read; a failed one keeps what stands. */
+    var offers by mutableStateOf<CrewOfferBoard?>(null)
+        private set
     private val lang get() = Graph.language.value
 
     fun load() {
         viewModelScope.launch { fetch() }
         viewModelScope.launch { fetchTransport() }
+        viewModelScope.launch { fetchOffers() }
+    }
+
+    /** A 404 (an older server), a refusal or a shape the app cannot read: nothing changes, nothing is drawn. */
+    private suspend fun fetchOffers() {
+        val (r, _) = partnerCall(lang) { Graph.api.cargoOffers() }
+        if (r != null) offers = r
+    }
+
+    /**
+     * Ledger 198: one body to `cargo/shipments/{id}/offer/` → the board it answers replaces the section, the screen's
+     * other reads follow (a given job moves a plate and a run); null = done. A refusal is its sentence, with the plates
+     * when a 409 asks which vehicle.
+     */
+    suspend fun postCrewOffer(shipmentId: String, body: kotlinx.serialization.json.JsonObject): CrewOfferRefusal? {
+        val refused = try {
+            offers = Graph.api.cargoShipmentOffer(shipmentId, body)
+            null
+        } catch (e: retrofit2.HttpException) {
+            // the body is read once: the sentence and the plates together
+            val r = ai.workis.jowi.data.refusalBody(e, lang)
+            CrewOfferRefusal(r.sentence, CrewOfferBodies.platesIn(r.body))
+        } catch (_: java.io.IOException) {
+            CrewOfferRefusal(ai.workis.jowi.data.statusMessage(null, lang))
+        } catch (_: Exception) {
+            CrewOfferRefusal(ai.workis.jowi.data.statusMessage(-1, lang))
+        }
+        if (refused == null) {
+            viewModelScope.launch { fetch() }
+            viewModelScope.launch { fetchTransport() }
+        }
+        return refused
     }
 
     /** A 404 (an older server), a refusal or a shape the app cannot read: nothing changes, the jobs stand. */
@@ -162,22 +201,6 @@ class CargoViewModel : ViewModel() {
         return null
     }
 
-    /** Ledger 188: the carrier asks some of its drivers → the board again replaces what stands; else the sentence. */
-    suspend fun askCrew(r: TransportRequest, body: kotlinx.serialization.json.JsonObject): String? {
-        val (b, err) = partnerCall(lang) { Graph.api.cargoTransportCrewAsk(r.id, body) }
-        if (b == null) return err ?: ""
-        transport = b
-        return null
-    }
-
-    /** Ledger 188: "Bunu al" → the taken cost (nothing reaches the buyer), else the sentence. The board is read again for its ✓. */
-    suspend fun chooseCrew(r: TransportRequest, body: kotlinx.serialization.json.JsonObject): Pair<ai.workis.jowi.data.CrewCost?, String?> {
-        val (reply, err) = partnerCall(lang) { Graph.api.cargoTransportCrewChoose(r.id, body) }
-        val cost = reply?.taken ?: return null to (reply?.error ?: err ?: "")
-        viewModelScope.launch { fetchTransport() }
-        return cost to null
-    }
-
     fun refresh() { refreshing = true; load() }
 
     private suspend fun fetch() {
@@ -195,6 +218,7 @@ class CargoViewModel : ViewModel() {
             note = msg
             fetch()
             fetchTransport()
+            fetchOffers()
         }
     }
 
@@ -371,7 +395,8 @@ private fun stamp(s: String?): String? {
 private sealed interface CargoRow {
     data object Note : CargoRow
     data class Transport(val request: TransportRequest) : CargoRow
-    data class Crew(val request: TransportRequest, val round: ai.workis.jowi.data.CrewRound) : CargoRow
+    data class Offer(val shipment: CrewOfferShipment) : CargoRow
+    data class Footer(val text: Int) : CargoRow
     data class Header(val text: Int) : CargoRow
     data class Empty(val text: Int) : CargoRow
     data class Job(val job: CargoJob) : CargoRow
@@ -394,8 +419,8 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
     var pickupTarget by remember { mutableStateOf<CargoShipment?>(null) }
     // ledger 176: the transport request whose quote form is open
     var quoteFor by remember { mutableStateOf<TransportRequest?>(null) }
-    // ledger 188: the answer "Bunu al" just took, on its way into the carrier's own form
-    var takenCost by remember { mutableStateOf<ai.workis.jowi.data.CrewCost?>(null) }
+    // ledger 198: the shipment whose offer sheet is open
+    var offerFor by remember { mutableStateOf<CrewOfferShipment?>(null) }
     // Google's code scanner draws its own camera UI — the app asks no camera permission
     val startScan = { scanLabel(context, onUnavailable = { vm.note = unavailable }, onRead = vm::scan) }
     val perform: (String, CargoShipment) -> Unit = { key, sh ->
@@ -435,11 +460,14 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
                     val asked = vm.transport?.requests.orEmpty()
                     if (asked.isNotEmpty()) {
                         add(CargoRow.Header(R.string.transport_title))
-                        asked.forEach { r ->
-                            add(CargoRow.Transport(r))
-                            // ledger 188: the firm's inner round with its own drivers — open requests only, never an empty one
-                            vm.transport?.crew?.get(r.id)?.takeIf { r.isOpen && !it.isEmpty }?.let { add(CargoRow.Crew(r, it)) }
-                        }
+                        asked.forEach { add(CargoRow.Transport(it)) }
+                    }
+                    // ledger 198: the job offered to the firm's own drivers — after the requests, before the open jobs
+                    val offered = vm.offers?.shipments.orEmpty()
+                    if (offered.isNotEmpty()) {
+                        add(CargoRow.Header(R.string.crew_offer_title))
+                        offered.forEach { add(CargoRow.Offer(it)) }
+                        add(CargoRow.Footer(R.string.crew_offer_hint))
                     }
                     add(CargoRow.Header(R.string.cargo_jobs_header))
                     val jobs = board.jobs.orEmpty()
@@ -459,13 +487,13 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
                         items(rows) { row ->
                             when (row) {
                                 CargoRow.Note -> NoteBand(vm.note)
-                                is CargoRow.Transport -> TransportRequestCard(row.request, enabled = !vm.busy) { takenCost = null; quoteFor = row.request }
-                                is CargoRow.Crew -> CrewRoundCard(
-                                    row.request.id, row.round, enabled = !vm.busy,
-                                    ask = { body -> vm.askCrew(row.request, body) },
-                                    take = { body -> vm.chooseCrew(row.request, body) },
-                                    onTaken = { cost -> takenCost = cost; quoteFor = row.request },
+                                is CargoRow.Transport -> TransportRequestCard(row.request, enabled = !vm.busy) { quoteFor = row.request }
+                                is CargoRow.Offer -> CrewOfferCard(
+                                    row.shipment, enabled = !vm.busy,
+                                    post = { body -> vm.postCrewOffer(row.shipment.id, body) },
+                                    onOffer = { offerFor = row.shipment },
                                 )
+                                is CargoRow.Footer -> Text(stringResource(row.text), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                                 is CargoRow.Header -> Eyebrow(stringResource(row.text).uppercase())
                                 is CargoRow.Empty -> Text(stringResource(row.text), fontSize = 13.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                                 is CargoRow.Job -> JobCard(row.job, vm) { dispatchFor = row.job }
@@ -495,12 +523,11 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
     }
     val transport = vm.transport
     quoteFor?.let { r ->
-        if (transport != null) TransportQuoteSheet(
-            r, transport, onClose = { quoteFor = null; takenCost = null },
-            // the cost is shown beside the form only — never sent; a later "Teklif ver" shows the chosen row's again
-            cost = takenCost ?: ai.workis.jowi.data.CrewCost.chosenIn(transport.crew?.get(r.id)),
-            fillVehicle = takenCost != null,
-        ) { body -> vm.sendTransportQuote(r, body) }
+        if (transport != null) TransportQuoteSheet(r, transport, onClose = { quoteFor = null }) { body -> vm.sendTransportQuote(r, body) }
+    }
+    val offers = vm.offers
+    offerFor?.let { sh ->
+        if (offers != null) CrewOfferSheet(sh, offers, onClose = { offerFor = null }) { body -> vm.postCrewOffer(sh.id, body)?.sentence }
     }
     labelFor?.let { sh ->
         PdfViewerDialog(

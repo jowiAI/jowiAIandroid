@@ -40,7 +40,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.workis.jowi.R
-import ai.workis.jowi.data.CrewCost
 import ai.workis.jowi.data.OrderJob
 import ai.workis.jowi.data.TransportAnswer
 import ai.workis.jowi.data.TransportBoard
@@ -173,7 +172,7 @@ internal fun LoadHintLine(hint: TransportLoadHint?) {
 
 /** A plain door: accent icon + words, no fill — the screen keeps its one tinted control. */
 @Composable
-private fun TransportDoor(text: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
+internal fun TransportDoor(text: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
     val colors = WorkisTheme.colors
     val tint = if (enabled) colors.accentText else colors.faint
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable(enabled = enabled, onClick = onClick).padding(vertical = 4.dp)) {
@@ -185,7 +184,7 @@ private fun TransportDoor(text: String, icon: ImageVector, enabled: Boolean, onC
 
 /** A picker row of a grouped form over the server's (key, words) pairs. */
 @Composable
-private fun KeyPickerRow(label: String, value: String, options: List<Pair<String, String>>, enabled: Boolean, onPick: (String) -> Unit) {
+internal fun KeyPickerRow(label: String, value: String, options: List<Pair<String, String>>, enabled: Boolean, onPick: (String) -> Unit) {
     val colors = WorkisTheme.colors
     var open by remember { mutableStateOf(false) }
     Box {
@@ -206,16 +205,19 @@ private fun KeyPickerRow(label: String, value: String, options: List<Pair<String
     }
 }
 
-/** "Gönderilecek tutar · 1,25 TRY + KDV" (ledger 179) under a typed amount; nothing while it is empty or not a number. */
+/**
+ * "Gönderilecek tutar · 1,25 TRY + KDV" (ledger 179) under a typed amount; nothing while it is empty or not a number.
+ * [vat] false = no "+ KDV" (ledger 198: what a carrier pays its own driver is not a price to the buyer).
+ */
 @Composable
-private fun ReadBackRow(typed: String, currency: String?) {
+internal fun ReadBackRow(typed: String, currency: String?, vat: Boolean = true) {
     val amount = TransportAnswer.readBack(typed, currency) ?: return
     val colors = WorkisTheme.colors
     Box {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.transport_will_send), fontSize = 14.sp, color = colors.muted, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
-            Text("$amount + ${stringResource(R.string.vat_word)}", fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
+            Text(if (vat) "$amount + ${stringResource(R.string.vat_word)}" else amount, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
         }
         Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border).align(Alignment.BottomStart))
     }
@@ -228,15 +230,13 @@ private fun ReadBackRow(typed: String, currency: String?) {
  * runs once at a time; [send] answers null when the form may close, else the server's sentence,
  * printed here.
  *
- * Ledger 188: [cost] = the answer taken in the firm's inner round — shown on top as the carrier's cost, NEVER
- * sent and never put into the price. [fillVehicle] = "Bunu al" was just pressed: its vehicle goes into the form
- * (when the form offers it); opened another way, the taken vehicle fills only an empty form.
+ * Ledger 198: the vehicle starts only from an earlier quote or from the seller's load hint (196) — the inner round's
+ * cost row and "Bunu al" are gone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransportQuoteSheet(
     r: TransportRequest, board: TransportBoard, onClose: () -> Unit,
-    cost: CrewCost? = null, fillVehicle: Boolean = false,
     send: suspend (JsonObject) -> String?,
 ) {
     val colors = WorkisTheme.colors
@@ -248,8 +248,8 @@ fun TransportQuoteSheet(
     fun vehicleWords(key: String) = vehicles.firstOrNull { it.first == key }?.second ?: key
     var answer by remember(r.id) {
         val known = board.vehicles.orEmpty().mapNotNull { it.key }
-        // an earlier quote, then "Bunu al", then (ledger 196) the seller's load hint — only into an EMPTY form
-        mutableStateOf(TransportAnswer.of(r, currencies).take(cost, force = fillVehicle, known = known).suggest(r.loadHint, known))
+        // an earlier quote, then (ledger 196) the seller's load hint — only into an EMPTY form
+        mutableStateOf(TransportAnswer.of(r, currencies).suggest(r.loadHint, known))
     }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -264,18 +264,6 @@ fun TransportQuoteSheet(
             Text(r.number?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.transport_title), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink)
             board.exclusiveNote?.takeIf { it.isNotEmpty() }?.let { NoteBand(it) }
             error?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger) }
-            cost?.let { c ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FormSection(null) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.crew_round_cost), fontSize = 14.sp, color = colors.muted, modifier = Modifier.weight(1f))
-                            Spacer(Modifier.width(8.dp))
-                            Text(c.amount?.let { WorkisMoney.text(it, c.currency) } ?: listOf(c.cost, c.currency).filter { it.isNotEmpty() }.joinToString(" "), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
-                        }
-                    }
-                    Text(stringResource(R.string.crew_round_cost_note), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
-                }
-            }
             FormSection(r.route?.takeIf { it.isNotEmpty() }) {
                 FormRow(
                     stringResource(R.string.transport_price), answer.price, { answer = answer.copy(price = it) }, {}, false,
@@ -313,8 +301,11 @@ fun TransportQuoteSheet(
                     ReadBackRow(answer.combined, m.currency)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(horizontal = 4.dp)) {
-                    // %1$s = the accepted job's number, %2$s = its price on its own
-                    Text(stringResource(R.string.transport_together_ask, m.number.orEmpty(), m.aloneWords.orEmpty()), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
+                    // ledger 198: a group (n > 1) — %1$s = how many, %2$s = their numbers, %3$s = what they bring now;
+                    // else %1$s = the accepted job's number, %2$s = its price on its own. `members` is not drawn.
+                    val ask = if (m.isGroup) stringResource(R.string.transport_together_ask_many, (m.n ?: 0).toString(), m.number.orEmpty(), m.aloneWords.orEmpty())
+                    else stringResource(R.string.transport_together_ask, m.number.orEmpty(), m.aloneWords.orEmpty())
+                    Text(ask, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
                     val a = m.day?.takeIf { it.isNotEmpty() }
                     val b = m.myDay?.takeIf { it.isNotEmpty() }
                     // %1$s = the mate's delivery day, %2$s = this request's

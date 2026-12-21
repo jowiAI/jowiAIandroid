@@ -1,7 +1,6 @@
 package ai.workis.jowi.data
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
@@ -73,18 +72,16 @@ data class DriverInvite(
 
 /**
  * `GET cargo/driver/` — `runs` has the shape of `cargo/runs/`, its own only; each stop also carries `talk`.
- * Ledger 188: `asks` = what the firm asks THIS driver a price for (a bad row drops alone, Rotam stands);
- * `currencies` / `vehicles` = the answer form's options (Django 2026-12-20 "Ek") — absent = the form sends neither.
- * The same shape comes back from `POST cargo/driver/quotes/{id}/`.
+ * Ledger 198: `offers` = the jobs the firm OFFERS this driver at its own price (a bad row drops alone, Rotam stands);
+ * the inner price round's `asks` (ledger 188) is always empty since and is not read. The same shape comes back from
+ * `POST cargo/driver/offers/{id}/`.
  */
 @Serializable
 data class DriverHome(
     val driver: CargoDriver? = null,
     val carrier: String? = null,
     val runs: List<CargoRun>? = null,
-    @Serializable(with = DriverAsksTolerant::class) val asks: List<DriverAsk>? = null,
-    @Serializable(with = StringsTolerant::class) val currencies: List<String>? = null,
-    @Serializable(with = TransportVehiclesTolerant::class) val vehicles: List<TransportVehicle>? = null,
+    @Serializable(with = DriverOffersTolerant::class) val offers: List<DriverOffer>? = null,
 )
 
 /** `POST cargo/driver/ {available}` → the driver as the server now holds it. */
@@ -142,20 +139,6 @@ object DriverBodies {
         put("name", JsonPrimitive(name)); put("phone", JsonPrimitive(phone))
     }
 
-    /**
-     * Ledger 188 — the driver's price: `price` always (the wire's text, judged by the server), `currency` /
-     * `vehicle` (a KEY) only when the form holds them, `note` only when typed.
-     */
-    fun askAnswer(price: String, currency: String?, vehicle: String?, note: String): JsonObject = buildJsonObject {
-        put("price", JsonPrimitive(WorkisMoney.wire(price)))
-        if (!currency.isNullOrEmpty()) put("currency", JsonPrimitive(currency))
-        if (!vehicle.isNullOrEmpty()) put("vehicle", JsonPrimitive(vehicle))
-        note.trim().takeIf { it.isNotEmpty() }?.let { put("note", JsonPrimitive(it)) }
-    }
-
-    /** "Almıyorum". */
-    fun askDecline(): JsonObject = buildJsonObject { put("decline", JsonPrimitive(true)) }
-
     /** The admin's own account becomes a driver — no invitation. */
     fun self(phone: String): JsonObject = buildJsonObject { put("self", JsonPrimitive(true)); put("phone", JsonPrimitive(phone)) }
 
@@ -187,108 +170,6 @@ fun crewByline(name: String?, driver: Boolean, driverWord: String, at: String?):
 
 /** "Firmaya yaz" · "Firmaya yaz · 3" — the count is the server's `talk`. */
 fun talkTitle(title: String, n: Int?): String = if (n != null && n > 0) "$title · $n" else title
-
-// --- ledger 188: the carrier's INNER price round (Django services/crew_quote.py, note 2026-12-20_ic_fiyat_turu.md)
-
-/**
- * One driver's row in a round (`crew_quote._ask_json`). Money here is the wire's DECIMAL TEXT (`price` "4200.00",
- * "" = none) — read through `FlexString`, never summed. On the DRIVER's screen the row also carries `facts`, `open`,
- * the server's sentence in `note` and its own words in `note_own`; on the carrier's board `note` is what the driver wrote.
- */
-@Serializable
-data class DriverAsk(
-    @Serializable(with = FlexString::class) val id: String = "",
-    @Serializable(with = FlexString::class) val driverId: String? = null,
-    val driver: String? = null,
-    /** asked · answered · declined · chosen */
-    val state: String? = null,
-    @Serializable(with = FlexBool::class) val chosen: Boolean? = null,
-    @Serializable(with = FlexString::class) val price: String? = null,
-    val currency: String? = null,
-    val priceWords: String? = null,
-    val vehicle: String? = null,
-    val vehicleLabel: String? = null,
-    val note: String? = null,
-    @SerialName("note_own") val noteOwn: String? = null,
-    val dueAt: String? = null,
-    @Serializable(with = DriverAskFactsTolerant::class) val facts: DriverAskFacts? = null,
-    @Serializable(with = FlexBool::class) val open: Boolean? = null,
-) {
-    val answered: Boolean get() = state == "answered" || state == "chosen"
-    val declined: Boolean get() = state == "declined"
-}
-
-/**
- * Where from, where to, what, how much, which day — by DISTRICT (`crew_quote.facts`). No firm's name, no street,
- * no phone, no price of the goods: the server sends none and the app draws nothing else.
- */
-@Serializable
-data class DriverAskFacts(
-    @Serializable(with = FlexString::class) val number: String? = null,
-    val day: String? = null,
-    @Serializable(with = TransportPlacesTolerant::class) val pickups: List<TransportPlace>? = null,
-    @Serializable(with = TransportPlaceTolerant::class) val dropoff: TransportPlace? = null,
-    /** Ledger 196: the request's vehicle hint, drawn as on Kargo; the driver's vehicle picker is NOT pre-filled by it. */
-    @Serializable(with = TransportLoadHintTolerant::class) val loadHint: TransportLoadHint? = null,
-)
-
-/** "Kadıköy / İstanbul" — the district and the city, nothing finer. */
-fun askTown(p: TransportPlace?): String = listOfNotNull(p?.district, p?.city).filter { it.isNotEmpty() }.joinToString(" / ")
-
-/** "Seramik 60×60 · 120 m²" */
-fun askLine(l: TransportLine): String {
-    val qty = listOf(WorkisMoney.qty(l.qty), l.unit.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
-    return listOf(l.name.orEmpty(), qty).filter { it.isNotEmpty() }.joinToString(" · ")
-}
-
-/**
- * The answer form's starting values (iOS `WorkisDriverAskCard.init`): the price as an editable field, an answer's own
- * currency or else the list's first ("" when no list came — the server's default holds and the field shows
- * [DEFAULT_CURRENCY]), the answer's own vehicle, the driver's own words.
- */
-data class DriverAskForm(val price: String, val currency: String, val vehicle: String, val note: String) {
-    /** What is printed beside the price: never a number without its currency. */
-    val shownCurrency: String get() = currency.ifEmpty { DEFAULT_CURRENCY }
-
-    fun body(): JsonObject = DriverBodies.askAnswer(price, currency, vehicle, note)
-
-    companion object {
-        /** `crew_quote.answer`'s default when no currency is sent. */
-        const val DEFAULT_CURRENCY = "TRY"
-
-        fun of(a: DriverAsk, currencies: List<String>): DriverAskForm = DriverAskForm(
-            price = WorkisMoney.field(a.price?.takeIf { it.isNotEmpty() }?.toDoubleOrNull()),
-            currency = a.currency?.takeIf { it.isNotEmpty() } ?: currencies.firstOrNull().orEmpty(),
-            vehicle = a.vehicle.orEmpty(),
-            note = a.noteOwn.orEmpty(),
-        )
-    }
-}
-
-/** A list of asks read row by row: a row that cannot be read (or has no id) drops alone — Rotam never sinks. */
-object DriverAsksTolerant : KSerializer<List<DriverAsk>?> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("DriverAsks", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): List<DriverAsk>? {
-        val json = decoder as? JsonDecoder ?: return null
-        val arr = json.decodeJsonElement() as? JsonArray ?: return null
-        return arr.mapNotNull { el ->
-            // the id must be a plain value: the answer is posted to it
-            if ((el as? JsonObject)?.get("id") !is JsonPrimitive) return@mapNotNull null
-            runCatching { json.json.decodeFromJsonElement(DriverAsk.serializer(), el) }.getOrNull()?.takeIf { it.id.isNotEmpty() && it.id != "null" }
-        }
-    }
-    override fun serialize(encoder: Encoder, value: List<DriverAsk>?) = encoder.encodeNull()
-}
-
-object DriverAskFactsTolerant : KSerializer<DriverAskFacts?> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("DriverAskFacts", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): DriverAskFacts? {
-        val json = decoder as? JsonDecoder ?: return null
-        val el = json.decodeJsonElement() as? JsonObject ?: return null
-        return runCatching { json.json.decodeFromJsonElement(DriverAskFacts.serializer(), el) }.getOrNull()
-    }
-    override fun serialize(encoder: Encoder, value: DriverAskFacts?) = encoder.encodeNull()
-}
 
 object DriverInviteTolerant : KSerializer<DriverInvite?> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("DriverInvite", PrimitiveKind.STRING)

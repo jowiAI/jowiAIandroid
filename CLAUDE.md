@@ -281,17 +281,30 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   it stays in the browser), `MainActivity.takeInviteLink` checks the path (`tokenFromLink`; not ours → handed back to the browser) and
   keeps the token in `InviteLinkInbox` (memory only); `MainScreen` opens the flow once a session stands. Verified only when Django serves
   `/.well-known/assetlinks.json` for `ai.workis.jowi`.
-- The driver's invitation and the inner price round (ledger 188, `CrewRoundViews.kt`, `DriverModels.kt`, `TransportModels.kt`): the add
-  form needs name + phone (`email` sent only when written, `driver_invite_note` under it); a row's `invite` → `driver_invite_whats_app`
-  (ACTION_VIEW `waUrl` as sent, hidden when empty) and `driver_invite_share` (ACTION_SEND `text`); `inviteGone` → `driver_invite_gone` +
-  `driver_invite_again` (`{id, invite: true, name, phone}`, `canManage` only). Rotam: one section per `asks[]` row above the runs
-  (`DriverAskCard`) — `note`, number · day · answer-by while `open`, pickups / drop-off by district with item lines, NOTHING beyond `facts`;
-  the form sends `price` (wire text) always, `currency` / `vehicle` only when it holds them: pickers are drawn from `currencies[]` /
-  `vehicles[{key, label}]` when the home carries them, else "TRY" is shown and no currency sent; the answer is the home again. Kargo: under
-  an OPEN transport request whose `crew[id]` is not empty, `CrewRoundCard` (answers in the server's order, `crew_round_take` | ✓ taken,
-  askable drivers ticked + `crew_round_ask` → the board again). "Bunu al" → `{vehicle, cost, currency}` → `TransportQuoteSheet(cost,
-  fillVehicle)`: the vehicle only if the form offers it, the cost shown on top with `crew_round_cost_note` — NEVER sent, never the price;
-  opened by "Teklif ver" the chosen row's cost shows again and the vehicle fills only an empty form. Money on these rows is decimal TEXT.
+- The driver's invitation (ledger 188, `CarrierRunsScreen.kt`, `DriverModels.kt`): the add form needs name + phone (`email` sent only
+  when written, `driver_invite_note` under it); a row's `invite` → `driver_invite_whats_app` (ACTION_VIEW `waUrl` as sent, hidden when
+  empty) and `driver_invite_share` (ACTION_SEND `text`); `inviteGone` → `driver_invite_gone` + `driver_invite_again` (`{id, invite:
+  true, name, phone}`, `canManage` only). The INNER PRICE ROUND of that ledger is gone (ledger 198): no `crew` / `asks` read, no
+  "Bunu al", no cost row — the two old doors answer 410 and are not in `WorkisApi`; the `crew_round_*` / `driver_ask_*` keys stay
+  unused (only `driver_ask_decline` is drawn).
+- The job offered to a driver (ledger 198, `data/CrewOfferModels.kt` + `ui/screens/partner/CrewOfferViews.kt`; Django
+  `2026-12-21_surucuye_is_teklifi.md`, rule `crew_offer.py` — the app computes none of it). Kargo reads `GET cargo/offers/` with its
+  other reads (a failed read changes nothing) and draws `crew_offer_title` after the transport requests, before the open jobs, footer
+  `crew_offer_hint`: per shipment `route`, "number · day · `crew_offer_parcels`". `given` → tick + `crew_offer_given`, "driver ·
+  plate", `priceWords`, bordered `crew_offer_withdraw` behind a confirmation — nothing else. Otherwise `crew_offer_own_plate` when
+  `plate` stands, the offers (driver, `priceWords`, state icon + word — an unknown state reads waiting —, `replyNote` in quotes,
+  `crew_offer_give` on `accepted`), then `CrewOfferShipment.door`: the `crew_offer_action` door | `crew_offer_no_crew` | the `early`
+  sentence as sent. "İşi ver": more than one `vehicles` → the `crew_offer_which_plate` chooser first and `vehicleId` in the body,
+  else `{action: "assign", id}` at once and a 409 carrying `vehicles` opens the same chooser. `CrewOfferSheet`: crew ticks (sent in
+  the server's order), `crew_offer_price` as `WorkisMoney.wire` text with its read-back (no VAT word), currency from `currencies`
+  (first preset), `crew_offer_note` only when written, footer = the board's `note`; the confirm is that sheet's one fill. Every POST
+  (`cargo/shipments/{id}/offer/`) answers the board, which replaces the section (jobs and requests re-read); a refusal is the
+  server's sentence on the card / in the sheet. Rotam: one `DriverOfferCard` per `offers[]` row above the runs (`driver_offer_title`)
+  — `note`, number · day, pickup / drop-off "district / city", lines, `packageNote`, ledger 196's two lines from `facts.load`,
+  `priceWords` large, `driver_offer_firm_note`, `driver_offer_accepted` on `accepted`; note field, bordered `driver_offer_accept`
+  (only while `offered`) and `driver_ask_decline` → `cargo/driver/offers/{id}/ {accept|decline: true, note?}`, the answer is the home
+  again. Together is a group: `mate.n > 1` (`TransportMate.isGroup`) → `transport_together_ask_many` (n, `number`, `aloneWords`);
+  `members` not drawn.
 - Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of

@@ -1063,14 +1063,15 @@ interface WorkisApi {
     @POST("workis/cargo/transport/{id}/quote/")
     suspend fun cargoTransportQuote(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): TransportQuoteResult
 
-    /** Ledger 188, the inner round: `{action: "ask", drivers: [driverId]}` → the transport board again (`crew` refreshed).
-     *  Refusals `{error}`: nobody (400) · closed (409) · not_found (404). */
-    @POST("workis/cargo/transport/{id}/crew/")
-    suspend fun cargoTransportCrewAsk(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): TransportBoard
+    /** Ledger 198: the carrier's shipments still to be collected and the jobs it offered its drivers (`crew_offer.board`). */
+    @GET("workis/cargo/offers/")
+    suspend fun cargoOffers(): CrewOfferBoard
 
-    /** Ledger 188: `{action: "choose", id}` → `{vehicle, cost, currency}` — nothing reaches the buyer; 400 no_answer · 404. */
-    @POST("workis/cargo/transport/{id}/crew/")
-    suspend fun cargoTransportCrewChoose(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): CrewChooseReply
+    /** Ledger 198: `{action: "offer", drivers, price, currency?, note?}` · `{action: "assign", id, vehicleId?}` ·
+     *  `{action: "withdraw"}` → the board again. Refusals `{error}` (400 · 404 · 409); a 409 on `assign` may carry
+     *  `vehicles[{id, plate}]` — the driver stands on several vehicles, the plate is asked. */
+    @POST("workis/cargo/shipments/{id}/offer/")
+    suspend fun cargoShipmentOffer(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): CrewOfferBoard
 
     /** The buyer accepts one transport quote (order stage `job.kind == "transport"`); 409 `closed` once chosen. */
     @POST("workis/transport/{requestId}/quotes/{quoteId}/accept/")
@@ -1131,10 +1132,10 @@ interface WorkisApi {
     @POST("workis/cargo/driver/")
     suspend fun cargoDriverAvailable(@Body body: DriverAvailableBody): DriverReply
 
-    /** Ledger 188: the driver's price `{price, currency?, vehicle?, note?}` | `{decline: true}` → the driver's home again.
-     *  Refusals `{error}`: price · vehicle (400) · closed · late (409) · not_found (404). */
-    @POST("workis/cargo/driver/quotes/{id}/")
-    suspend fun cargoDriverQuote(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): DriverHome
+    /** Ledger 198: the driver's word on an offer `{accept: true, note?}` | `{decline: true, note?}` → the driver's home again.
+     *  Refusals `{error}`: closed (409) · not_found (404). */
+    @POST("workis/cargo/driver/offers/{id}/")
+    suspend fun cargoDriverOffer(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): DriverHome
 
     @GET("workis/cargo/drivers/")
     suspend fun cargoDrivers(): CargoDriversBoard
