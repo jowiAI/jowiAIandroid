@@ -43,6 +43,10 @@ import ai.workis.jowi.ui.theme.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.ArrowDropDown
+import ai.workis.jowi.data.VehicleKind
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -137,13 +141,17 @@ class CargoRunsViewModel : ViewModel() {
         if (r != null) { runs = r.runs.orEmpty(); loadError = null } else if (runs == null) loadError = err
     }
 
+    /** Ledger 193: the type picker's list as the last `cargo/vehicles/` answer sent it (null = an older server). */
+    var vehicleKinds by mutableStateOf<List<VehicleKind>?>(null)
+        private set
+
     fun loadVehicles() {
         viewModelScope.launch { fetchVehicles() }
     }
 
     private suspend fun fetchVehicles() {
         val (r, err) = partnerCall(lang) { Graph.api.cargoVehicles() }
-        if (r != null) { vehicles = r.vehicles.orEmpty(); vehiclesError = null } else if (vehicles == null) vehiclesError = err
+        if (r != null) { vehicles = r.vehicles.orEmpty(); vehicleKinds = r.kinds; vehiclesError = null } else if (vehicles == null) vehiclesError = err
         partnerCall(lang) { Graph.api.cargoDrivers() }.first?.let { drivers = it.drivers.orEmpty() }
     }
 
@@ -202,8 +210,6 @@ class CargoRunsViewModel : ViewModel() {
 
 private enum class RunsPage { Runs, Vehicles, Drivers, MyDriverPage }
 
-/** The vehicle kinds `POST cargo/vehicles/` takes (CarrierVehicle.KIND). */
-private val vehicleKinds = listOf("motosiklet", "panelvan", "kamyonet", "kamyon")
 
 @Composable
 private fun kindWord(k: String): String = when (k) {
@@ -611,14 +617,20 @@ private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose
     val colors = WorkisTheme.colors
     val scope = rememberCoroutineScope()
     var plate by remember { mutableStateOf(vehicle?.plate.orEmpty()) }
-    var kind by remember { mutableStateOf(vehicle?.kind?.takeIf { it.isNotEmpty() } ?: "panelvan") }
+    // ledgers 193 / 194: the picker is the server's `kinds`; the four words only without it
+    val fallbackKinds = VehicleKind.FALLBACK.map { VehicleKind(it, kindWord(it)) }
+    val options = VehicleKind.options(vm.vehicleKinds, fallbackKinds, vehicle?.kind, vehicle?.kindLabel)
+    var kind by remember { mutableStateOf(VehicleKind.initial(vm.vehicleKinds, vehicle?.kind)) }
+    val chosen = options.firstOrNull { it.key == kind }
+    val loadSpace = chosen?.measures?.takeIf { it.isNotBlank() }
+    val door = chosen?.door?.takeIf { it.isNotBlank() }
     var capacity by remember { mutableStateOf(vehicle?.capacityKg?.toString().orEmpty()) }
     var ownership by remember { mutableStateOf(if (vehicle?.ownership == "contracted") "contracted" else "own") }
     var ownerName by remember { mutableStateOf(vehicle?.ownerName.orEmpty()) }
     var picked by remember { mutableStateOf(vehicle?.driverUserIds.orEmpty()) }
     // drivers with an account — an invited one has nothing to write yet
     val seated = vm.drivers.filter { !it.userId.isNullOrEmpty() }
-    val canSave = plate.isNotBlank() && (ownership != "contracted" || ownerName.isNotBlank())
+    val canSave = plate.isNotBlank() && kind != null && (ownership != "contracted" || ownerName.isNotBlank())
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val fallback = stringResource(R.string.st_error)
@@ -642,7 +654,12 @@ private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose
                 modifier = Modifier.fillMaxWidth(),
             )
             Eyebrow(stringResource(R.string.cargo_vehicle_kind).uppercase())
-            vehicleKinds.forEach { k -> ChoiceRow(kindWord(k), kind == k) { kind = k } }
+            KindPickerRow(options, chosen) { kind = it }
+            loadSpace?.let { FactRow(stringResource(R.string.cargo_vehicle_load_space), it) }
+            door?.let { FactRow(stringResource(R.string.cargo_vehicle_door), it) }
+            if (loadSpace != null || door != null) {
+                Text(stringResource(R.string.cargo_vehicle_load_space_note), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
+            }
             OutlinedTextField(
                 value = capacity, onValueChange = { v -> capacity = v.filter { it.isDigit() }.take(6) },
                 singleLine = true,
@@ -681,7 +698,7 @@ private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose
                         // only who can be given work now is sent — what the server would keep anyway
                         val ok = vm.drivers.filter { it.assignable }.mapNotNull { it.userId }.toSet()
                         val msg = vm.saveVehicle(
-                            vehicle?.id, plate.trim(), kind, capacity.toIntOrNull(),
+                            vehicle?.id, plate.trim(), kind.orEmpty(), capacity.toIntOrNull(),
                             ownership, ownerName.trim(), picked.filter { it in ok },
                         )
                         busy = false
@@ -696,6 +713,48 @@ private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose
                 else Text(stringResource(R.string.cargo_vehicle_save), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             }
         }
+    }
+}
+
+/** Ledger 193: the type picker — the chosen row's label as sent, `cargo_vehicle_kind_choose` until one is chosen. */
+@Composable
+private fun KindPickerRow(options: List<VehicleKind>, chosen: VehicleKind?, onPick: (String) -> Unit) {
+    val colors = WorkisTheme.colors
+    val shape = RoundedCornerShape(14.dp)
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().background(colors.surface, shape).border(1.dp, colors.border, shape)
+                .clickable { open = true }.padding(horizontal = 14.dp, vertical = 13.dp),
+        ) {
+            Text(
+                chosen?.label?.takeIf { it.isNotBlank() } ?: chosen?.key ?: stringResource(R.string.cargo_vehicle_kind_choose),
+                fontSize = 15.sp, color = if (chosen == null) colors.faint else colors.ink, modifier = Modifier.weight(1f),
+            )
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = colors.muted)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.surface) {
+            options.forEach { k ->
+                val key = k.key ?: return@forEach
+                DropdownMenuItem(
+                    text = { Text(k.label?.takeIf { it.isNotBlank() } ?: key, fontSize = 15.sp, color = colors.ink) },
+                    trailingIcon = { if (key == chosen?.key) Icon(WorkisIcons.Check, contentDescription = null, tint = Kiremit500, modifier = Modifier.size(16.dp)) },
+                    onClick = { open = false; onPick(key) },
+                )
+            }
+        }
+    }
+}
+
+/** A read-only fact of the chosen type (load space, door opening): label left, the server's sentence right. */
+@Composable
+private fun FactRow(label: String, value: String) {
+    val colors = WorkisTheme.colors
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 13.sp, color = colors.muted)
+        Spacer(Modifier.width(10.dp))
+        Text(value, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f))
     }
 }
 

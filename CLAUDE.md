@@ -230,6 +230,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   waits for `ownerName`), "Sürücüler" ticks — a driver not `ready && available` shows its state and cannot be ticked, `driverUserIds`
   sends only tickable ones; the row adds "Sözleşmeli · owner" / "Özmal" and the drivers' names. Order card: `shipment.driver.plate`
   → "plate · vehicle · name" (truck), `phone` → "Sürücüyü ara · number" = ACTION_DIAL (no permission).
+- A vehicle's type (ledgers 193 / 194, `VehicleKind` in `LogisticsModels.kt`, `CarrierRunsScreen.kt` `VehicleSheet`): the picker
+  (`KindPickerRow`, a dropdown) is `cargo/vehicles/` › `kinds[{key, label, measures, door}]` in the server's order, labels as sent,
+  the `key` sent as `kind`; the four old words only for a reply without `kinds`. A new vehicle starts with NO type
+  (`cargo_vehicle_kind_choose`, Save waits; the fallback list keeps `panelvan`); a record whose `kind` is not on the list gets its own
+  row FIRST with its `kindLabel` — saving never changes its type. The chosen type's non-empty `measures` / `door` are read-only rows
+  (`cargo_vehicle_load_space`, `cargo_vehicle_door` under it) as sent, `cargo_vehicle_load_space_note` when either stands. A refused
+  `kind` (400) is the server's sentence in the sheet. The console's type table (`console/cargo/vehicle-types/`) stays web-only.
 - The preparing seat (ledger 188, `data/SeatApprovalModels.kt`): `request-quotes/`, `seller/invitations/{id}/quote/` and `lists/{id}/award/`
   may answer 202 `code: "sent_for_approval"` (`SeatApproval.SENT`, no `held` / `invitation` / `orderIds`) — NOTHING moved: the sheet closes,
   `message` is the page note, the screen is re-read; an award keeps its picks and opens no order. Onaylar's FIRST section is `GET

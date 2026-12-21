@@ -268,7 +268,46 @@ data class CargoVehicle(
 )
 
 @Serializable
-data class CargoVehiclesReply(val vehicles: List<CargoVehicle>? = null)
+data class CargoVehiclesReply(
+    val vehicles: List<CargoVehicle>? = null,
+    /** Ledger 193: the server's one table of vehicle types, in its order; absent on an older server. */
+    val kinds: List<VehicleKind>? = null,
+)
+
+/**
+ * One vehicle type of `cargo/vehicles/` › `kinds` (ledgers 193 / 194). `measures` (load space) and `door`
+ * (door opening) are the server's ready sentences — printed as sent, "" or absent = none.
+ */
+@Serializable
+data class VehicleKind(
+    val key: String? = null,
+    val label: String? = null,
+    val measures: String? = null,
+    val door: String? = null,
+) {
+    companion object {
+        /** The four old words — the list only for a reply without `kinds`; labels are the app's. */
+        val FALLBACK = listOf("motosiklet", "panelvan", "kamyonet", "kamyon")
+
+        /**
+         * The picker's rows: the server's `kinds` (rows with a key, its order), else [fallback]. A record
+         * whose `kind` is not among them (a closed type, the general `panelvan`) gets a row of its own
+         * FIRST with its own `kindLabel` — opening and saving a record never changes its type.
+         */
+        fun options(kinds: List<VehicleKind>?, fallback: List<VehicleKind>, recordKind: String?, recordLabel: String?): List<VehicleKind> {
+            val sent = kinds.orEmpty().filter { !it.key.isNullOrEmpty() }
+            val base = sent.ifEmpty { fallback }
+            val own = recordKind?.takeIf { it.isNotEmpty() } ?: return base
+            if (base.any { it.key == own }) return base
+            return listOf(VehicleKind(own, recordLabel?.takeIf { it.isNotBlank() } ?: own)) + base
+        }
+
+        /** A new vehicle starts with no type on the server's list; the fallback list keeps the old default. */
+        fun initial(kinds: List<VehicleKind>?, recordKind: String?): String? =
+            recordKind?.takeIf { it.isNotEmpty() }
+                ?: if (kinds.orEmpty().any { !it.key.isNullOrEmpty() }) null else "panelvan"
+    }
+}
 
 // the vehicle's body (add or correct) is built by `DriverBodies.vehicle` (ledger 187)
 
