@@ -40,8 +40,10 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.focus.onFocusChanged
 import ai.workis.jowi.data.WORKIS_BASE_URL
 import ai.workis.jowi.ui.components.FormRow
+import ai.workis.jowi.data.QuoteLoad
 import ai.workis.jowi.ui.components.FormSection
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -765,6 +767,27 @@ private fun JsonObject.text(vararg keys: String): String? {
     return null
 }
 
+/**
+ * Ledger 196: one measure of the largest piece — a decimal field, centred, its word as the placeholder. Leaving it
+ * saves the draft at once (cell-exit autosave; the 1.5 s timer covers the rest).
+ */
+@Composable
+private fun LoadPieceField(word: String, value: String, onChange: (String) -> Unit, fc: androidx.compose.material3.TextFieldColors, modifier: Modifier, onCommit: () -> Unit) {
+    val colors = WorkisTheme.colors
+    val piece = stringResource(R.string.quote_load_piece)
+    var hadFocus by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value, onValueChange = onChange, singleLine = true,
+        placeholder = { Text(word, color = colors.faint, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+        shape = RoundedCornerShape(10.dp), colors = fc,
+        textStyle = TextStyle(fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.ink, textAlign = TextAlign.Center).readingStep(),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = modifier
+            .semantics { contentDescription = "$piece $word" }
+            .onFocusChanged { f -> if (f.isFocused) hadFocus = true else if (hadFocus) { hadFocus = false; onCommit() } },
+    )
+}
+
 /** A typed figure as the API reads it (dot decimal); left as typed when it is not a number. */
 private fun apiNumber(text: String): String = WorkisMoney.parse(text)?.let { WorkisMoney.plain(it) } ?: text
 
@@ -812,6 +835,12 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     var warrantyMonths by rememberSaveable { mutableStateOf("") }
     var warrantyText by rememberSaveable { mutableStateOf("") }
     var returnsText by rememberSaveable { mutableStateOf("") }
+    // ledger 196: the load the seller states beside the packaging — all optional, never in the Send guard
+    var pieceW by rememberSaveable { mutableStateOf("") }
+    var pieceL by rememberSaveable { mutableStateOf("") }
+    var pieceH by rememberSaveable { mutableStateOf("") }
+    var weightKg by rememberSaveable { mutableStateOf("") }
+    var packages by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var letter by rememberSaveable(inv.id) { mutableStateOf(inv.defaultLetter.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
@@ -857,9 +886,11 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
         }
     })
     // only what was stated
-    fun terms(): JsonObject = jsonBody(
-        "packaging" to packaging.trim().ifEmpty { null }, "warrantyMonths" to warrantyMonths.trim().toIntOrNull(),
-        "warrantyText" to warrantyText.trim().ifEmpty { null }, "returnsText" to returnsText.trim().ifEmpty { null },
+    fun terms(): JsonObject = JsonObject(
+        jsonBody(
+            "packaging" to packaging.trim().ifEmpty { null }, "warrantyMonths" to warrantyMonths.trim().toIntOrNull(),
+            "warrantyText" to warrantyText.trim().ifEmpty { null }, "returnsText" to returnsText.trim().ifEmpty { null },
+        ) + QuoteLoad(pieceW, pieceL, pieceH, weightKg, packages).terms().mapValues { JsonPrimitive(it.value) },
     )
     fun body(): JsonObject = jsonBody(
         "lines" to pricedLines(), "vadeDays" to vade, "deliveryMode" to delivery,
@@ -913,6 +944,9 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
             tm.text("warranty_months", "warrantyMonths")?.let { warrantyMonths = it }
             tm.text("warranty_text", "warrantyText")?.let { warrantyText = it }
             tm.text("returns_text", "returnsText")?.let { returnsText = it }
+            QuoteLoad.fromDraft(tm, QuoteLoad(pieceW, pieceL, pieceH, weightKg, packages)).let { l ->
+                pieceW = l.pieceW; pieceL = l.pieceL; pieceH = l.pieceH; weightKg = l.weightKg; packages = l.packages
+            }
         }
     }
     fun saveDraftNow() {
@@ -1067,6 +1101,25 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                     }
                     Text(stringResource(R.string.quote_terms_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
                     Text(stringResource(R.string.term_returns_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
+                }
+                // ledger 196: what the carriers read when they price the transport — optional, the server judges it
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FormSection(stringResource(R.string.quote_load_title).uppercase()) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(stringResource(R.string.quote_load_piece), fontSize = 14.sp, color = colors.ink)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                LoadPieceField(stringResource(R.string.quote_load_w), pieceW, { pieceW = it }, fc, Modifier.weight(1f)) { saveDraftNow() }
+                                Text("×", color = colors.faint)
+                                LoadPieceField(stringResource(R.string.quote_load_l), pieceL, { pieceL = it }, fc, Modifier.weight(1f)) { saveDraftNow() }
+                                Text("×", color = colors.faint)
+                                LoadPieceField(stringResource(R.string.quote_load_h), pieceH, { pieceH = it }, fc, Modifier.weight(1f)) { saveDraftNow() }
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+                        FormRow(stringResource(R.string.quote_load_weight), weightKg, { weightKg = it }, onCommit = { saveDraftNow() }, tick = false, placeholder = "—", keyboardType = KeyboardType.Decimal, mono = true)
+                        FormRow(stringResource(R.string.quote_load_packages), packages, { packages = it }, onCommit = { saveDraftNow() }, tick = false, placeholder = "—", keyboardType = KeyboardType.Number, mono = true)
+                    }
+                    Text(stringResource(R.string.quote_load_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
                 }
                 Text("🔍 " + stringResource(R.string.preview_pdf), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (canSend) colors.accentText else colors.faint, modifier = Modifier.clickable(enabled = canSend) { busy = true; error = null; scope.launch { val (b, msg) = vm.preview(invitationId, body()); busy = false; if (b != null) previewPdf = b else error = msg } }.padding(horizontal = 4.dp))
                 Text(stringResource(R.string.preview_hint), fontSize = 12.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))

@@ -525,6 +525,24 @@ object WorkisIcons {
         }
     }
 
+    /** SF "lightbulb" — a hint that starts a choice and locks nothing (ledger 196's vehicle hint). */
+    val Lightbulb: ImageVector = stroked("Lightbulb") {
+        path(
+            fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+        ) {
+            // the glass: a round top narrowing into the neck
+            moveTo(9f, 17f); lineTo(9f, 15.2f)
+            curveTo(7.2f, 14.1f, 6f, 12.2f, 6f, 10f)
+            arcToRelative(6f, 6f, 0f, false, true, 12f, 0f)
+            curveTo(18f, 12.2f, 16.8f, 14.1f, 15f, 15.2f)
+            lineTo(15f, 17f); close()
+            // the base
+            moveTo(9.5f, 19.5f); lineTo(14.5f, 19.5f)
+            moveTo(10.5f, 21.8f); lineTo(13.5f, 21.8f)
+        }
+    }
+
     /** SF "hourglass" — a proposed term card, waiting for the other seat. */
     val Hourglass: ImageVector = stroked("Hourglass") {
         path(

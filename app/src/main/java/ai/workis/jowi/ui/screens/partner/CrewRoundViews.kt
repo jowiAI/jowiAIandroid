@@ -47,6 +47,7 @@ import ai.workis.jowi.data.CrewRoundBodies
 import ai.workis.jowi.data.DriverAsk
 import ai.workis.jowi.data.DriverAskForm
 import ai.workis.jowi.data.DriverBodies
+import ai.workis.jowi.data.TransportLoad
 import ai.workis.jowi.data.TransportVehicle
 import ai.workis.jowi.data.WorkisClock
 import ai.workis.jowi.data.WorkisMoney
@@ -221,13 +222,15 @@ private fun AskFacts(ask: DriverAsk) {
     )
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (head.isNotEmpty()) Text(head.joinToString(" · "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.muted)
-        f?.pickups.orEmpty().forEach { p -> AskPlace(stringResource(R.string.cargo_pickup), askTown(p), p.lines.orEmpty().map(::askLine), WorkisIcons.ShippingBox) }
+        f?.pickups.orEmpty().forEach { p -> AskPlace(stringResource(R.string.cargo_pickup), askTown(p), p.lines.orEmpty().map(::askLine), WorkisIcons.ShippingBox, p.load) }
         f?.dropoff?.let { d -> askTown(d).takeIf { it.isNotEmpty() }?.let { AskPlace(stringResource(R.string.cargo_dropoff), it, emptyList(), WorkisIcons.MapPin) } }
+        // ledger 196: the request's vehicle hint — read only; the driver's vehicle picker is never pre-filled by it
+        LoadHintLine(f?.loadHint)
     }
 }
 
 @Composable
-private fun AskPlace(title: String, town: String, lines: List<String>, icon: ImageVector) {
+private fun AskPlace(title: String, town: String, lines: List<String>, icon: ImageVector, load: TransportLoad? = null) {
     val colors = WorkisTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -236,6 +239,7 @@ private fun AskPlace(title: String, town: String, lines: List<String>, icon: Ima
             Text(listOf(title, town).filter { it.isNotEmpty() }.joinToString(" · "), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.ink)
         }
         lines.filter { it.isNotEmpty() }.forEach { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted) }
+        LoadSaidLine(load)
     }
 }
 

@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,8 @@ import ai.workis.jowi.data.CrewCost
 import ai.workis.jowi.data.OrderJob
 import ai.workis.jowi.data.TransportAnswer
 import ai.workis.jowi.data.TransportBoard
+import ai.workis.jowi.data.TransportLoad
+import ai.workis.jowi.data.TransportLoadHint
 import ai.workis.jowi.data.TransportOffer
 import ai.workis.jowi.data.TransportPlace
 import ai.workis.jowi.data.TransportRequest
@@ -122,6 +125,7 @@ private fun TransportPlaces(r: TransportRequest) {
     r.dropoff?.takeIf { d -> listOf(d.district, d.city, d.street).any { !it.isNullOrEmpty() } }?.let { d ->
         Place(stringResource(R.string.cargo_dropoff), d, WorkisIcons.MapPin)
     }
+    LoadHintLine(r.loadHint)
 }
 
 @Composable
@@ -141,6 +145,29 @@ private fun Place(title: String, p: TransportPlace, icon: ImageVector) {
             val qty = listOf(WorkisMoney.qty(l.qty), l.unit.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
             Text(listOf(l.name.orEmpty(), qty).filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
         }
+        LoadSaidLine(p.load)
+    }
+}
+
+/** Ledger 196, under a pickup: "Yük, satıcının söylediği: {words} · {packaging}" — the server's words, only what was said. */
+@Composable
+internal fun LoadSaidLine(load: TransportLoad?) {
+    val line = load?.line?.takeIf { it.isNotEmpty() } ?: return
+    Text("${stringResource(R.string.transport_load_said)}: $line", fontSize = 12.sp, lineHeight = 16.sp, color = WorkisTheme.colors.ink)
+}
+
+/** Ledger 196, under the request: a lightbulb + "Araç ipucu: {hint} — yalnız en büyük parçaya göre; aracı siz seçersiniz". */
+@Composable
+internal fun LoadHintLine(hint: TransportLoadHint?) {
+    val h = hint?.shown ?: return
+    val colors = WorkisTheme.colors
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        Icon(WorkisIcons.Lightbulb, contentDescription = null, tint = colors.muted, modifier = Modifier.padding(top = 2.dp).size(13.dp))
+        Spacer(Modifier.width(5.dp))
+        Text(
+            "${stringResource(R.string.transport_vehicle_hint)}: $h — ${stringResource(R.string.transport_vehicle_hint_note)}",
+            fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted,
+        )
     }
 }
 
@@ -220,7 +247,9 @@ fun TransportQuoteSheet(
     }
     fun vehicleWords(key: String) = vehicles.firstOrNull { it.first == key }?.second ?: key
     var answer by remember(r.id) {
-        mutableStateOf(TransportAnswer.of(r, currencies).take(cost, force = fillVehicle, known = board.vehicles.orEmpty().mapNotNull { it.key }))
+        val known = board.vehicles.orEmpty().mapNotNull { it.key }
+        // an earlier quote, then "Bunu al", then (ledger 196) the seller's load hint — only into an EMPTY form
+        mutableStateOf(TransportAnswer.of(r, currencies).take(cost, force = fillVehicle, known = known).suggest(r.loadHint, known))
     }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }

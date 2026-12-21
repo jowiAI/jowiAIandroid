@@ -56,7 +56,35 @@ data class TransportPlace(
     val district: String? = null,
     val street: String? = null,
     @Serializable(with = TransportLinesTolerant::class) val lines: List<TransportLine>? = null,
+    /** Ledger 196: what the SELLER said of this pickup's load on its quote — null when it said nothing (or sent junk). */
+    @Serializable(with = TransportLoadTolerant::class) val load: TransportLoad? = null,
 )
+
+/**
+ * Ledger 196 (Django `services/load_said.py`): a pickup's load as the seller stated it — its packaging sentence, the
+ * stated figures as ONE ready line (`words`: "en büyük parça 1.00 × 1.50 × 1.50 m · 240 kg · 6 koli"), and the
+ * vehicle hint for this pickup alone. Every word is the server's; the app only joins them.
+ */
+@Serializable
+data class TransportLoad(
+    val packaging: String? = null,
+    val words: String? = null,
+    val hint: String? = null,
+    @Serializable(with = FlexString::class) val vehicle: String? = null,
+) {
+    /** "{words} · {packaging}" — only what was said; "" = no line. */
+    val line: String get() = listOf(words.orEmpty(), packaging.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
+}
+
+/** Ledger 196: the hint for the WHOLE request (the largest of the vans its pickups ask for). A start, never a lock. */
+@Serializable
+data class TransportLoadHint(
+    @Serializable(with = FlexString::class) val vehicle: String? = null,
+    val hint: String? = null,
+) {
+    /** The sentence to draw, null when there is none. */
+    val shown: String? get() = hint?.takeIf { it.isNotEmpty() }
+}
 
 @Serializable
 data class TransportLeg(@Serializable(with = FlexString::class) val vehicle: String? = null, val note: String? = null)
@@ -96,6 +124,8 @@ data class TransportRequest(
     val dropoff: TransportPlace? = null,
     val quote: TransportOwnQuote? = null,
     val mate: TransportMate? = null,
+    /** Ledger 196: the vehicle hint for the whole request; pre-fills an EMPTY form only ([TransportAnswer.suggest]). */
+    @Serializable(with = TransportLoadHintTolerant::class) val loadHint: TransportLoadHint? = null,
 ) {
     val isOpen get() = status == "open"
 }
@@ -126,6 +156,16 @@ data class TransportAnswer(
     fun take(cost: CrewCost?, force: Boolean, known: List<String>): TransportAnswer {
         val v = cost?.vehicle?.takeIf { it.isNotEmpty() && it in known } ?: return this
         return if (force || vehicle.isEmpty()) copy(vehicle = v) else this
+    }
+
+    /**
+     * Ledger 196: the seller's load hint pre-fills the vehicle of an EMPTY form — a start, never a lock: the picker
+     * stays the carrier's. Applied AFTER [take], so an earlier quote's vehicle and "Bunu al" win. A vehicle the form
+     * does not offer ([known]) is left out.
+     */
+    fun suggest(hint: TransportLoadHint?, known: List<String>): TransportAnswer {
+        val v = hint?.vehicle?.takeIf { it.isNotEmpty() && it in known } ?: return this
+        return if (vehicle.isEmpty()) copy(vehicle = v) else this
     }
 
     /** `{price, currency, legs[{vehicle, note?}], note, combinedTotal?}` — the iOS body, key for key. */
@@ -307,6 +347,28 @@ object TransportPlaceTolerant : KSerializer<TransportPlace?> {
         return runCatching { json.json.decodeFromJsonElement(TransportPlace.serializer(), el) }.getOrNull()
     }
     override fun serialize(encoder: Encoder, value: TransportPlace?) = encoder.encodeNull()
+}
+
+/** Ledger 196: `load` — anything but a readable object reads null; a bad load never sinks its place or request. */
+object TransportLoadTolerant : KSerializer<TransportLoad?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("TransportLoad", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): TransportLoad? {
+        val json = decoder as? JsonDecoder ?: return null
+        val el = json.decodeJsonElement() as? JsonObject ?: return null
+        return runCatching { json.json.decodeFromJsonElement(TransportLoad.serializer(), el) }.getOrNull()
+    }
+    override fun serialize(encoder: Encoder, value: TransportLoad?) = encoder.encodeNull()
+}
+
+/** Ledger 196: `loadHint` (on a request and on a driver's facts) — the same tolerance. */
+object TransportLoadHintTolerant : KSerializer<TransportLoadHint?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("TransportLoadHint", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): TransportLoadHint? {
+        val json = decoder as? JsonDecoder ?: return null
+        val el = json.decodeJsonElement() as? JsonObject ?: return null
+        return runCatching { json.json.decodeFromJsonElement(TransportLoadHint.serializer(), el) }.getOrNull()
+    }
+    override fun serialize(encoder: Encoder, value: TransportLoadHint?) = encoder.encodeNull()
 }
 
 object CrewMembersTolerant : KSerializer<List<CrewMember>?> {

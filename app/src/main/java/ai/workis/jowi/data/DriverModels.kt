@@ -228,6 +228,8 @@ data class DriverAskFacts(
     val day: String? = null,
     @Serializable(with = TransportPlacesTolerant::class) val pickups: List<TransportPlace>? = null,
     @Serializable(with = TransportPlaceTolerant::class) val dropoff: TransportPlace? = null,
+    /** Ledger 196: the request's vehicle hint, drawn as on Kargo; the driver's vehicle picker is NOT pre-filled by it. */
+    @Serializable(with = TransportLoadHintTolerant::class) val loadHint: TransportLoadHint? = null,
 )
 
 /** "Kadıköy / İstanbul" — the district and the city, nothing finer. */

@@ -248,6 +248,17 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `cargo_vehicle_save`, waits for the TR name, busy-guarded, the sheet does not dismiss mid-call; an existing type's last row
   `console_vt_close` | `console_vt_reopen` → `{key, on}`. No delete. A 2xx's `types` is the list (it carries no `classes` / `canWrite`
   — the page keeps the ones it read); a 400's `error` stays in the sheet (`code` unread).
+- The seller says the load (ledger 196, `data/QuoteLoad.kt`, `QuotesScreen.kt`, `TransportModels.kt` `TransportLoad` / `TransportLoadHint`):
+  the quote form's section `quote_load_title` under the terms — the largest piece as three centred decimal fields with "×"
+  (`quote_load_w/l/h` placeholders), `quote_load_weight`, `quote_load_packages`, footer `quote_load_hint`; never in the Send guard.
+  `QuoteLoad.terms()` puts only the filled ones, trimmed and AS TYPED, into `terms` (`pieceW` · `pieceL` · `pieceH` · `weightKg` ·
+  `packages`); they ride the draft, and `fromDraft` reads `piece_w…` | `pieceW…`, number or text. The server judges; its 400 sentence
+  is the form's error. Kargo's request and the quote sheet (`TransportPlaces`) and the driver's `DriverAskCard` draw `LoadSaidLine`
+  under a pickup ("`transport_load_said`: words · packaging", only what was said) and `LoadHintLine` after the last place
+  (`WorkisIcons.Lightbulb` + "`transport_vehicle_hint`: hint — `transport_vehicle_hint_note`"). `load` / `loadHint` decode tolerantly;
+  anything but an object reads null. `TransportAnswer.suggest` runs AFTER `take`: the hint's vehicle fills only an EMPTY form and only
+  when `vehicles` offers it; an earlier quote and "Bunu al" win, nothing locks. The driver's vehicle picker is never pre-filled. The
+  buyer's comparison draws the server's `load` term row as sent.
 - The preparing seat (ledger 188, `data/SeatApprovalModels.kt`): `request-quotes/`, `seller/invitations/{id}/quote/` and `lists/{id}/award/`
   may answer 202 `code: "sent_for_approval"` (`SeatApproval.SENT`, no `held` / `invitation` / `orderIds`) — NOTHING moved: the sheet closes,
   `message` is the page note, the screen is re-read; an award keeps its picks and opens no order. Onaylar's FIRST section is `GET
