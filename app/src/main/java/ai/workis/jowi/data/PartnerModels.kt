@@ -1248,6 +1248,8 @@ data class SellerQuote(
     @Serializable(with = FlexDouble::class) val total: Double? = null,
     val pdfUrl: String? = null,
     val terms: QuoteTerms? = null, // echoes what was sent (2026-09-30)
+    /** Ledger 197: the server's ready sentences of the sent terms, in its order — printed instead of [terms] when filled. */
+    @Serializable(with = TermsWordsTolerant::class) val termsWords: List<String>? = null,
     /** Per currency (ledger 92); `currency` above is "" on a quote in several currencies. */
     @Serializable(with = QuoteTotalsTolerant::class) val totals: List<QuoteTotal>? = null,
 )
@@ -1513,3 +1515,22 @@ data class MyAgreements(
     val error: String? = null,
     val agreements: List<MyAgreement>? = null,
 )
+
+
+/**
+ * Ledger 197: `quote.termsWords[{key, label, text}]` → the non-empty `text`s in the server's order (labels are not
+ * printed). Absent, empty or another shape reads null — the line built from `terms` then stands.
+ */
+object TermsWordsTolerant : kotlinx.serialization.KSerializer<List<String>?> {
+    override val descriptor: kotlinx.serialization.descriptors.SerialDescriptor =
+        kotlinx.serialization.descriptors.PrimitiveSerialDescriptor("TermsWords", kotlinx.serialization.descriptors.PrimitiveKind.STRING)
+    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): List<String>? {
+        val json = decoder as? kotlinx.serialization.json.JsonDecoder ?: return null
+        val rows = json.decodeJsonElement() as? kotlinx.serialization.json.JsonArray ?: return null
+        return rows.mapNotNull { row ->
+            val t = (row as? kotlinx.serialization.json.JsonObject)?.get("text") as? kotlinx.serialization.json.JsonPrimitive
+            t?.takeIf { it.isString }?.content?.trim()?.ifEmpty { null }
+        }.ifEmpty { null }
+    }
+    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: List<String>?) = encoder.encodeNull()
+}

@@ -638,8 +638,11 @@ private fun QuoteBlock(q: SellerQuote, inv: SellerInvitation, onRevise: () -> Un
             q.vadeDays?.let { if (it == 0) payWords(R.string.vade_advance, R.string.vade_on_delivery) else "$it " + stringResource(R.string.vade_days_word) },
         )
         if (days.isNotEmpty()) Text(days.joinToString(" · "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint)
-        // the terms the quote was sent with (2026-09-30), one muted line
-        q.terms?.let { tm ->
+        // the terms the quote was sent with (2026-09-30), one muted line. Ledger 197: the server's own sentences
+        // (`termsWords`, the stated load among them) stand when sent; the line built from `terms` is the fallback.
+        q.termsWords?.let { words ->
+            Text(words.joinToString(" · "), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, maxLines = 4)
+        } ?: q.terms?.let { tm ->
             val warranty = tm.warrantyMonths?.let { if (it == 0) stringResource(R.string.warranty_none) else "$it " + stringResource(R.string.months_word) }
             val parts = listOf(tm.packaging, warranty, tm.warrantyText, tm.returnsText).filterNotNull().filter { it.isNotEmpty() }
             if (parts.isNotEmpty()) Text(parts.joinToString(" · "), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, maxLines = 3)

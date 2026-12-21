@@ -259,6 +259,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   anything but an object reads null. `TransportAnswer.suggest` runs AFTER `take`: the hint's vehicle fills only an EMPTY form and only
   when `vehicles` offers it; an earlier quote and "Bunu al" win, nothing locks. The driver's vehicle picker is never pre-filled. The
   buyer's comparison draws the server's `load` term row as sent.
+  Ledger 197: under the seller's own SENT quote, `quote.termsWords[{key, label, text}]` (`TermsWordsTolerant`: the non-empty `text`s,
+  server's order, no labels) is ONE flowing line joined with " · ", up to four lines — the stated load shows here; absent, empty or
+  another shape → the older line built from `quote.terms` stands. The load sentence is never built from the raw `terms` numbers.
 - The preparing seat (ledger 188, `data/SeatApprovalModels.kt`): `request-quotes/`, `seller/invitations/{id}/quote/` and `lists/{id}/award/`
   may answer 202 `code: "sent_for_approval"` (`SeatApproval.SENT`, no `held` / `invitation` / `orderIds`) — NOTHING moved: the sheet closes,
   `message` is the page note, the screen is re-read; an award keeps its picks and opens no order. Onaylar's FIRST section is `GET
