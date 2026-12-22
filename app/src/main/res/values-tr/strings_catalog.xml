@@ -255,6 +255,7 @@
     <string name="cargo_net_broadcasts">Açık yayınlar</string>
     <string name="cargo_net_broadcasts_empty">Bekleyen iş yok — havuz her şeyi karşılıyor.</string>
     <string name="cargo_net_broadcasts_hint">Taşıyıcı bekleyen işler — ilk kabul eden kazanır. Burada bekleyen bir iş, havuzu genişletme veya taşıyıcıyı arama sinyalidir.</string>
+    <string name="cargo_net_carriers">Kargocular</string>
     <string name="cargo_net_fleet">Workis filosu</string>
     <string name="cargo_net_fleet_hint">Workis filosu: tabanın üstündeki sepetlerde ertesi gün kargosunu Workis karşılar.</string>
     <string name="cargo_net_hour">sa</string>
@@ -301,6 +302,11 @@
     <string name="cargo_plan_day">Gün</string>
     <string name="cargo_plan_run">Rota planla</string>
     <string name="cargo_plan_vehicle">Araç</string>
+    <string name="cargo_quote_off">Kapalı — aşağıdaki tarife geçerli</string>
+    <string name="cargo_quote_on">Açık — her alıcı, her kargocu</string>
+    <string name="cargo_quote_switch">Taşıma teklifi</string>
+    <string name="cargo_quote_switch_hint">Kargocular her iş için teklif verir (fiyat + araç); alıcı birini kabul eder.</string>
+    <string name="cargo_quote_trial">Deneme — yalnızca deneme alıcıları ve deneme kargocuları</string>
     <string name="cargo_reviews_word">değerlendirme</string>
     <string name="cargo_run_active">Yolda</string>
     <string name="cargo_run_done">Tamamlandı</string>
@@ -321,6 +327,8 @@
     <string name="cargo_stop_late">Gecikmede</string>
     <string name="cargo_stops_word">durak</string>
     <string name="cargo_title">Kargo</string>
+    <string name="cargo_trial_carrier">Deneme kargocusu</string>
+    <string name="cargo_trial_carrier_hint">Deneme kargocusu: anahtar “deneme” konumundayken taşıma teklifi yalnızca ona sorulur.</string>
     <string name="cargo_vehicle_add">Araç ekle</string>
     <string name="cargo_vehicle_capacity_kg">Kapasite (kg)</string>
     <string name="cargo_vehicle_door">Kapı açıklığı</string>

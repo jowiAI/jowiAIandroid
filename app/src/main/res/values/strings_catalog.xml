@@ -255,6 +255,7 @@
     <string name="cargo_net_broadcasts">Open broadcasts</string>
     <string name="cargo_net_broadcasts_empty">No jobs waiting — the pool is absorbing everything.</string>
     <string name="cargo_net_broadcasts_hint">Jobs waiting for a carrier — first accept wins. A job aging here is the signal to widen the pool or call a carrier.</string>
+    <string name="cargo_net_carriers">Carriers</string>
     <string name="cargo_net_fleet">Workis fleet</string>
     <string name="cargo_net_fleet_hint">The Workis fleet: its ertesi-gün cargo on a basket over the floor is paid by Workis.</string>
     <string name="cargo_net_hour">h</string>
@@ -301,6 +302,11 @@
     <string name="cargo_plan_day">Day</string>
     <string name="cargo_plan_run">Plan route</string>
     <string name="cargo_plan_vehicle">Vehicle</string>
+    <string name="cargo_quote_off">Off — the tariff below applies</string>
+    <string name="cargo_quote_on">On — every buyer, every carrier</string>
+    <string name="cargo_quote_switch">Transport quotes</string>
+    <string name="cargo_quote_switch_hint">Carriers quote each job (price + vehicle); the buyer accepts one.</string>
+    <string name="cargo_quote_trial">Trial — trial buyers and trial carriers only</string>
     <string name="cargo_reviews_word">reviews</string>
     <string name="cargo_run_active">On the road</string>
     <string name="cargo_run_done">Completed</string>
@@ -321,6 +327,8 @@
     <string name="cargo_stop_late">Late</string>
     <string name="cargo_stops_word">stops</string>
     <string name="cargo_title">Cargo</string>
+    <string name="cargo_trial_carrier">Trial carrier</string>
+    <string name="cargo_trial_carrier_hint">Trial carrier: while the switch is on “trial”, transport quotes are asked only of it.</string>
     <string name="cargo_vehicle_add">Add vehicle</string>
     <string name="cargo_vehicle_capacity_kg">Capacity (kg)</string>
     <string name="cargo_vehicle_door">Door opening</string>
