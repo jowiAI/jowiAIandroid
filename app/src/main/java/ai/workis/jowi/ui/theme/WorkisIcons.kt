@@ -798,6 +798,19 @@ object WorkisIcons {
         }
     }
 
+    /** SF "arrow.left.arrow.right" — a switch between positions. */
+    val Swap: ImageVector = stroked("Swap") {
+        path(
+            fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(4f, 8f); lineTo(20f, 8f)
+            moveTo(16f, 4f); lineTo(20f, 8f); lineTo(16f, 12f)
+            moveTo(20f, 16f); lineTo(4f, 16f)
+            moveTo(8f, 12f); lineTo(4f, 16f); lineTo(8f, 20f)
+        }
+    }
+
     /** SF "envelope" — an invitation sent. */
     val Envelope: ImageVector = stroked("Envelope") {
         path(fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {

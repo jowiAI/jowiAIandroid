@@ -523,6 +523,52 @@ data class ConsoleCargo(
     val carriers: List<CargoNetCarrier>? = null,
     val runs: List<CargoNetRun>? = null,
     val objections: List<CargoNetObjection>? = null,
+    /** Ledger 200: the transport-quote switch, kept raw — read through [TransportSwitch.from]; absent = no card. */
+    val transportQuotes: kotlinx.serialization.json.JsonElement? = null,
+)
+
+/**
+ * The transport-quote switch of Konsol › Kargo (ledger 200, Django `2026-12-22_tasima_teklifi_anahtari.md`):
+ * `off` = the fixed tariff · `trial` = trial buyers and trial carriers only · `on` = everyone.
+ * `canSwitch` is the coordinator ITSELF only — the page's `canWrite` never stands in for it.
+ */
+data class TransportSwitch(
+    val position: String,
+    /** The positions that can be chosen, in the server's order. */
+    val positions: List<String>,
+    /** Ids of the carriers ticked "trial carrier"; matched to `carriers[]` by id. */
+    val trialCarriers: Set<String>,
+    val canSwitch: Boolean,
+) {
+    /** The rows: the server's list in its order; the current position is never missing from it. */
+    val choices: List<String>
+        get() = if (position.isNotEmpty() && position !in positions) listOf(position) + positions else positions
+
+    companion object {
+        /** The object as sent on the page or in a POST's answer; anything but an object reads null. */
+        fun from(el: kotlinx.serialization.json.JsonElement?): TransportSwitch? {
+            val o = el as? kotlinx.serialization.json.JsonObject ?: return null
+            fun word(e: kotlinx.serialization.json.JsonElement?): String? =
+                (e as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.content
+            fun words(key: String): List<String> =
+                (o[key] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { word(it)?.takeIf { w -> w.isNotEmpty() } }
+            return TransportSwitch(
+                position = word(o["position"]).orEmpty(),
+                positions = words("positions"),
+                trialCarriers = words("trialCarriers").toSet(),
+                canSwitch = word(o["canSwitch"]) == "true",
+            )
+        }
+    }
+}
+
+/** `POST console/cargo/transport-quotes/` → `{success, transportQuotes}` — the switch as it stands now. */
+@Serializable
+data class TransportSwitchResult(
+    val success: Boolean = false,
+    val error: String? = null,
+    val message: String? = null,
+    val transportQuotes: kotlinx.serialization.json.JsonElement? = null,
 )
 
 @Serializable

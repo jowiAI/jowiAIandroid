@@ -539,6 +539,10 @@ interface WorkisApi {
     @POST("workis/console/cargo/carriers/{id}/own-fleet/")
     suspend fun consoleCargoOwnFleet(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): CargoNetResult
 
+    /** Ledger 200: `{position}` turns the transport-quote switch · `{carrier, trial}` ticks a trial carrier → `{success, transportQuotes}`; 403 / 400 `{error}`. */
+    @POST("workis/console/cargo/transport-quotes/")
+    suspend fun consoleCargoTransportQuotes(@Body body: kotlinx.serialization.json.JsonObject): TransportSwitchResult
+
     /** `{decision: keep|remove, note}`. */
     @POST("workis/console/cargo/objections/{id}/")
     suspend fun consoleCargoObjection(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): CargoNetResult

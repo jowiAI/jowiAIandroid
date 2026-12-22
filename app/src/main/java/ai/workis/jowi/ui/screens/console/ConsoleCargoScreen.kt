@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -48,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,6 +69,7 @@ import ai.workis.jowi.data.CargoNetShipment
 import ai.workis.jowi.data.CargoNetVehicle
 import ai.workis.jowi.data.ConsoleCargo
 import ai.workis.jowi.data.ScreenContext
+import ai.workis.jowi.data.TransportSwitch
 import ai.workis.jowi.data.WorkisClock
 import ai.workis.jowi.data.WorkisMoney
 import ai.workis.jowi.data.jsonBody
@@ -92,6 +95,9 @@ import kotlin.math.abs
  * vehicle, the platform tariff, the consolidation numbers and the Workis-fleet tick. Who may
  * write is the server's flag (`canWrite`, ledger 115): without it the tariff, the numbers and
  * the fleet are read-only and no verdict button is drawn; route planning is open to every seat.
+ * The transport-quote switch (off · trial · on) and the "trial carrier" tick (ledger 200) have their
+ * own flag, `transportQuotes.canSwitch` — the coordinator ITSELF only; `canWrite` never stands in
+ * for it (a pilot writes the tariff and still cannot turn the switch).
  */
 class ConsoleCargoViewModel : ViewModel() {
     var page by mutableStateOf<ConsoleCargo?>(null)
@@ -115,6 +121,15 @@ class ConsoleCargoViewModel : ViewModel() {
     /** The fleet ticks as shown, per carrier id. */
     val fleet = mutableStateMapOf<String, Boolean>()
     val canWrite: Boolean get() = page?.canWrite == true
+    /** The transport-quote switch as shown: seeded from the page, replaced by each POST's answer. */
+    var quotes by mutableStateOf<TransportSwitch?>(null)
+        private set
+    /** The position and the trial ticks as shown — they move at once and go back on a refusal. */
+    var position by mutableStateOf("")
+        private set
+    val trial = mutableStateMapOf<String, Boolean>()
+    /** The coordinator itself — the switch and the trial ticks; `canWrite` is not this. */
+    val canSwitch: Boolean get() = quotes?.canSwitch == true
     var busy by mutableStateOf(false)
         private set
     /** The server's word after an action (a refusal, or the planner's note). */
@@ -137,6 +152,7 @@ class ConsoleCargoViewModel : ViewModel() {
                 p.rules.orEmpty().forEach { row -> row.key?.let { ruleTexts[it] = WorkisMoney.field(row.usd ?: 0.0) } }
                 fleet.clear()
                 p.carriers.orEmpty().forEach { c -> c.id?.let { fleet[it] = c.ownFleet == true } }
+                seedQuotes(TransportSwitch.from(p.transportQuotes))
             } else if (page == null) loadError = err
         }
     }
@@ -187,6 +203,38 @@ class ConsoleCargoViewModel : ViewModel() {
             busy = false
             if (r?.success != true) { fleet[carrierId] = !on; actionNote = r?.error ?: r?.message ?: err }
         }
+    }
+
+    private fun seedQuotes(q: TransportSwitch?) {
+        quotes = q
+        position = q?.position.orEmpty()
+        trial.clear()
+        q?.trialCarriers?.forEach { trial[it] = true }
+    }
+
+    /** One door, two bodies; the answer is the switch as it stands now, a refusal puts the row back. */
+    private fun postQuotes(body: kotlinx.serialization.json.JsonObject) {
+        val was = quotes
+        busy = true
+        viewModelScope.launch {
+            val (r, err) = partnerCall(lang) { Graph.api.consoleCargoTransportQuotes(body) }
+            busy = false
+            val q = if (r?.success == true) TransportSwitch.from(r.transportQuotes) else null
+            if (q != null) { seedQuotes(q); actionNote = null }
+            else { seedQuotes(was); actionNote = r?.error ?: r?.message ?: err }
+        }
+    }
+
+    fun turn(p: String) {
+        if (busy || !canSwitch || p == position) return
+        position = p
+        postQuotes(jsonBody("position" to p))
+    }
+
+    fun setTrial(carrierId: String, on: Boolean) {
+        if (busy || !canSwitch) return
+        trial[carrierId] = on
+        postQuotes(jsonBody("carrier" to carrierId, "trial" to on))
     }
 
     fun saveTariff() {
@@ -314,6 +362,27 @@ fun ConsoleCargoScreen(onBack: () -> Unit, vm: ConsoleCargoViewModel = viewModel
                         }
                     }
                 } else {
+                    // the switch stands above the tariff it turns off (ledger 200); no object = no card
+                    vm.quotes?.let { q ->
+                        item {
+                            Section(WorkisIcons.Swap, stringResource(R.string.cargo_quote_switch), 0, stringResource(R.string.cargo_quote_switch_hint)) {
+                                if (vm.canSwitch) Rows(q.choices) { p ->
+                                    val chosen = p == vm.position
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .selectable(selected = chosen, enabled = !vm.busy, role = Role.RadioButton) { vm.turn(p) },
+                                    ) {
+                                        // the whole sentence, never clipped; the tick marks the chosen row
+                                        Text(positionWord(p), fontSize = 14.sp, lineHeight = 19.sp, color = colors.ink, modifier = Modifier.weight(1f))
+                                        if (chosen) Icon(WorkisIcons.Check, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+                                        else Spacer(Modifier.size(16.dp))
+                                    }
+                                } else Text(positionWord(vm.position), fontSize = 14.sp, lineHeight = 19.sp, color = colors.ink)
+                            }
+                        }
+                    }
                     item {
                         val rows = page.tariff.orEmpty().filter { !it.level.isNullOrEmpty() }
                         Section(WorkisIcons.CreditCard, stringResource(R.string.cargo_net_tariff), 0, stringResource(R.string.cargo_net_tariff_hint)) {
@@ -342,19 +411,23 @@ fun ConsoleCargoScreen(onBack: () -> Unit, vm: ConsoleCargoViewModel = viewModel
                             }
                         }
                     }
-                    // the Workis-fleet tick, one carrier a row — a setting, so it lives beside the numbers
+                    // one carrier a row: its name, then its two ticks — the Workis fleet (whoever writes the
+                    // page) and the trial carrier (the coordinator itself, ledger 200)
                     val carriers = page.carriers.orEmpty()
                     if (carriers.isNotEmpty()) item {
-                        Section(WorkisIcons.Truck, stringResource(R.string.cargo_net_fleet), 0, stringResource(R.string.cargo_net_fleet_hint)) {
+                        Section(
+                            WorkisIcons.Truck, stringResource(R.string.cargo_net_carriers), 0,
+                            stringResource(R.string.cargo_net_fleet_hint) + " " + stringResource(R.string.cargo_trial_carrier_hint),
+                        ) {
                             Rows(carriers) { c ->
                                 val cid = c.id
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text((c.short ?: c.company).orEmpty(), fontSize = 14.sp, color = colors.ink, modifier = Modifier.weight(1f))
-                                    if (vm.canWrite && cid != null) Switch(
-                                        checked = vm.fleet[cid] == true, onCheckedChange = { vm.setFleet(cid, it) }, enabled = !vm.busy,
-                                        colors = SwitchDefaults.colors(checkedTrackColor = SuccessGreen, checkedThumbColor = colors.surface),
-                                    ) else if (c.ownFleet == true) {
-                                        Icon(WorkisIcons.Check, contentDescription = stringResource(R.string.cargo_net_fleet), tint = SuccessGreen, modifier = Modifier.size(16.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text((c.short ?: c.company).orEmpty(), fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.ink)
+                                    if (vm.canWrite && cid != null) TickRow(stringResource(R.string.cargo_net_fleet), vm.fleet[cid] == true, !vm.busy) { vm.setFleet(cid, it) }
+                                    else if (c.ownFleet == true) Ticked(stringResource(R.string.cargo_net_fleet))
+                                    if (vm.quotes != null && cid != null) {
+                                        if (vm.canSwitch) TickRow(stringResource(R.string.cargo_trial_carrier), vm.trial[cid] == true, !vm.busy) { vm.setTrial(cid, it) }
+                                        else if (vm.trial[cid] == true) Ticked(stringResource(R.string.cargo_trial_carrier))
                                     }
                                 }
                             }
@@ -484,6 +557,36 @@ private fun levelWord(code: String): String = when (code) {
     "ayni_gun" -> stringResource(R.string.cargo_level_ayni_gun)
     "ertesi_gun" -> stringResource(R.string.cargo_level_ertesi_gun)
     else -> code
+}
+
+@Composable
+private fun positionWord(p: String): String = when (p) {
+    "off" -> stringResource(R.string.cargo_quote_off)
+    "trial" -> stringResource(R.string.cargo_quote_trial)
+    "on" -> stringResource(R.string.cargo_quote_on)
+    else -> p
+}
+
+/** A carrier's tick this seat may turn: the word, then the switch. */
+@Composable
+private fun TickRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = WorkisTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, fontSize = 13.sp, color = colors.muted, modifier = Modifier.weight(1f))
+        Switch(
+            checked = checked, onCheckedChange = onChange, enabled = enabled,
+            colors = SwitchDefaults.colors(checkedTrackColor = SuccessGreen, checkedThumbColor = colors.surface),
+        )
+    }
+}
+
+/** A tick that is set and cannot be turned from this seat: icon + word. */
+@Composable
+private fun Ticked(words: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(WorkisIcons.Check, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(15.dp))
+        Text(words, fontSize = 13.sp, color = WorkisTheme.colors.muted)
+    }
 }
 
 @Composable

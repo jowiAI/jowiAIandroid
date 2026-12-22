@@ -312,6 +312,15 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   (only while `offered`) and `driver_ask_decline` → `cargo/driver/offers/{id}/ {accept|decline: true, note?}`, the answer is the home
   again. Together is a group: `mate.n > 1` (`TransportMate.isGroup`) → `transport_together_ask_many` (n, `number`, `aloneWords`);
   `members` not drawn.
+- The transport-quote switch (ledger 200, `ConsoleCargoScreen.kt`, `TransportSwitch` in `ConsoleModels.kt`): `console/cargo/` ›
+  `transportQuotes {position, positions[], trialCarriers[], canSwitch}` is kept RAW and read by `TransportSwitch.from` (not an object
+  = nothing drawn). "Tarife" face, its own section ABOVE the tariff (`cargo_quote_switch`, `WorkisIcons.Swap`, footer
+  `cargo_quote_switch_hint`): `canSwitch` → one row per `choices` (the server's order; an unknown current position first, printed as
+  sent), the whole sentence + a tick on the chosen one, a tap → `POST console/cargo/transport-quotes/ {position}`; otherwise only the
+  chosen sentence. The carriers section is headed `cargo_net_carriers`: name, then `cargo_net_fleet` (gate `canWrite`) and
+  `cargo_trial_carrier` (gate `canSwitch`, `{carrier, trial}`) as labelled switches; a tick the seat cannot turn is "✓ word", only
+  when set. Both POSTs answer the object, which replaces the shown one; a refusal puts the row back and its sentence is the page note.
+  `canWrite` NEVER stands in for `canSwitch`.
 - Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of
