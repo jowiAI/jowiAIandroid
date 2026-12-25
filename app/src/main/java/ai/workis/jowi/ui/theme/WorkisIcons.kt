@@ -210,6 +210,17 @@ object WorkisIcons {
         }
     }.build()
 
+    /** SF "bag" — "Sipariş ver" (ledger 201). */
+    val Bag: ImageVector = stroked("Bag") {
+        path(
+            fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(5f, 8.5f); lineTo(19f, 8.5f); lineTo(20f, 20.5f); lineTo(4f, 20.5f); close()
+            moveTo(8.5f, 11.5f); lineTo(8.5f, 7f); arcToRelative(3.5f, 3.5f, 0f, false, true, 7f, 0f); lineTo(15.5f, 11.5f)
+        }
+    }
+
     val Tray: ImageVector = stroked("Tray") {
         path(
             fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.8f,

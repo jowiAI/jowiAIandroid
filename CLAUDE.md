@@ -426,6 +426,16 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   only when `rows` is not empty, ≤3 rows, "n kez" when `times > 1`, "Tekrar al" on `canBuyAgain`; a row and "Siparişlerde göster"
   (`query` null → none) go through `OrderBookDoor` to the Pazar tab (MainScreen switches, MarketRoot opens and clears) and are drawn
   ONLY while Pazar is a firm's — no dead door on a console / expert / seatless reader.
+- "Tekrar al" orders at once (ledger 201, `OrderBook.kt` `BuyAgainSheet`, `BuyAgainDirect` in `OrderBookModels.kt`): the offer's
+  `direct {can, why, code, currency, seller, validUntil}` (tolerant; absent = the sheet as it was) and the rows' `nowUnitPrice` /
+  `maxQtyAtOnce`. A row with a price now prints `buy_again_now_price` in ink ABOVE the old-price line (money in `direct.currency`, else
+  the row's) and, only while `direct.can`, " (" + `buy_again_max_at_once` + ")" — the amount field is never limited. `direct.can` → a
+  card of its own between the rows and the list picker: `buy_again_order_now` (`WorkisIcons.Bag`, accent text, never a fill; waits for a
+  tick), `buy_again_stands` under it only with `validUntil`; not `can` + `code == "price"` + `why` → a muted line `why` +
+  `buy_again_ask_quote`; any other code nothing. The press asks (`buy_again_order_confirm`), then `POST orders/{id}/buy-again/order/
+  {rows[{lineId, qty}]}`: the server's `message` with a tick replaces the sheet's body, the add button leaves, `onOrdered` re-reads the
+  screen behind (Siparişler, the stage); a 409's `error` stands on top and the rows stay. The seat is NOT gated in the app. `direct.ask` /
+  `askUrl` are not read.
 - Catalogue open by default (ledger 173): `company/` › `catalogHelper.granted` with `grantedAt: null` reads `catalog_helper_default`
   (no date); the console partner row's `catalogHelper.byDefault == true` prints `catalog_helper_by_default`, never `since`.
 - Jowi asks first (ledger 157): `POST ask/` may answer `kind: "ask"` — `askOptions` then `showAll` (muted) are drawn as the turn's

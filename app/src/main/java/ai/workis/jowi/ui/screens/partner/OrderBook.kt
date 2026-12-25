@@ -69,6 +69,7 @@ import ai.workis.jowi.data.OrderBookRow
 import ai.workis.jowi.data.WorkisClock
 import ai.workis.jowi.data.WorkisMoney
 import ai.workis.jowi.data.buyAgainBody
+import ai.workis.jowi.data.buyAgainOrderBody
 import ai.workis.jowi.data.partnerCall
 import ai.workis.jowi.ui.theme.Kiremit500
 import ai.workis.jowi.ui.theme.Text
@@ -472,10 +473,13 @@ private sealed interface BuyAgainPick {
  * product that left the catalogue says so BEFORE it is ticked. `mode: "ask"` / `needsChoice` →
  * nothing is chosen and the add button waits. After success the server's sentence and "Listeyi
  * aç"; the same sheet never adds twice. A refusal prints the server's `error`.
+ * Ledger 201: while the seller's quote to this buyer stands (`direct.can` — the server's word, no
+ * seat gate here) the ticked rows can be ORDERED at once, after the signing question; adding to a
+ * list stays beside it. `onOrdered` = the screen behind reads its orders again.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onClose: () -> Unit) {
+fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdered: () -> Unit = {}, onClose: () -> Unit) {
     val colors = WorkisTheme.colors
     val scope = rememberCoroutineScope()
     var offer by remember { mutableStateOf<BuyAgainOffer?>(null) }
@@ -487,6 +491,9 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onClose:
     var error by remember { mutableStateOf<String?>(null) }
     var doneList by remember { mutableStateOf<String?>(null) }
     var doneWords by remember { mutableStateOf("") }
+    // the order was placed at once: the server's sentence, shown as it came
+    var orderedWords by remember { mutableStateOf<String?>(null) }
+    var asking by remember { mutableStateOf(false) }
     val failWord = stringResource(R.string.buy_again_failed)
     val loadFail = stringResource(R.string.st_error)
     LaunchedEffect(target) {
@@ -508,7 +515,7 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onClose:
         offer = o
     }
     val anyTicked = ticked.values.any { it }
-    val ready = offer != null && anyTicked && !busy && doneList == null && when (val p = pick) {
+    val ready = offer != null && anyTicked && !busy && doneList == null && orderedWords == null && when (val p = pick) {
         BuyAgainPick.None -> false
         BuyAgainPick.New -> name.isNotBlank()
         is BuyAgainPick.Into -> p.id.isNotEmpty()
@@ -527,6 +534,24 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onClose:
             else error = r?.error ?: err ?: failWord
         }
     }
+    fun orderNow() {
+        val o = offer ?: return
+        if (!anyTicked || busy || orderedWords != null) return
+        busy = true; error = null
+        val rows = o.rows.orEmpty().mapNotNull { r -> r.lineId?.takeIf { ticked[it] == true }?.let { it to WorkisMoney.wire(qty[it].orEmpty()) } }
+        scope.launch {
+            val (r, err) = partnerCall(Graph.language.value) { Graph.api.buyAgainOrder(target.orderId, buyAgainOrderBody(rows)) }
+            busy = false
+            if (r != null && r.success != false) { orderedWords = r.message.orEmpty(); onOrdered() }
+            else error = r?.error ?: err ?: failWord
+        }
+    }
+    if (asking) {
+        ConfirmDialog(
+            stringResource(R.string.buy_again_order_now), stringResource(R.string.buy_again_order_confirm),
+            destructive = false, onDismiss = { asking = false },
+        ) { orderNow() }
+    }
     ModalBottomSheet(
         onDismissRequest = { if (!busy) onClose() },
         containerColor = colors.surface,
@@ -540,14 +565,20 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onClose:
                 Text(stringResource(R.string.buy_again), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink, modifier = Modifier.weight(1f))
                 when {
                     busy -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
-                    doneList == null && offer != null -> TextButton(onClick = { add() }, enabled = ready) {
+                    doneList == null && orderedWords == null && offer != null -> TextButton(onClick = { add() }, enabled = ready) {
                         Text(stringResource(R.string.add_to_list), color = if (ready) colors.accentText else colors.faint, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
             val o = offer
             val done = doneList
+            val ordered = orderedWords
             when {
+                ordered != null -> Row(verticalAlignment = Alignment.Top) {
+                    Icon(WorkisIcons.CheckCircle, contentDescription = null, tint = colors.success, modifier = Modifier.size(18.dp).padding(top = 1.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(ordered, fontSize = 15.sp, lineHeight = 21.sp, color = colors.ink)
+                }
                 done != null -> {
                     Row(verticalAlignment = Alignment.Top) {
                         Icon(WorkisIcons.CheckCircle, contentDescription = null, tint = colors.success, modifier = Modifier.size(18.dp).padding(top = 1.dp))
@@ -565,11 +596,37 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onClose:
                         o.rows.orEmpty().forEachIndexed { i, r ->
                             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
                             BuyAgainProduct(
-                                r, ticked[r.lineId] == true, qty[r.lineId].orEmpty(),
+                                r, o.direct?.currency, o.canOrderNow, ticked[r.lineId] == true, qty[r.lineId].orEmpty(),
                                 onTick = { on -> r.lineId?.let { ticked[it] = on } },
                                 onQty = { v -> r.lineId?.let { qty[it] = v } },
                             )
                         }
+                    }
+                    // ordered at once — a section of its own between the rows and the list picker
+                    val whyNot = o.direct?.whyNotLine
+                    if (o.canOrderNow) {
+                        val can = anyTicked && !busy
+                        SurfaceCard {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().clickable(enabled = can, role = Role.Button) { asking = true },
+                            ) {
+                                Icon(WorkisIcons.Bag, contentDescription = null, tint = if (can) colors.accentText else colors.faint, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.buy_again_order_now), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (can) colors.accentText else colors.faint)
+                            }
+                        }
+                        o.direct?.validUntil?.takeIf { it.isNotEmpty() }?.let { until ->
+                            Text(
+                                stringResource(R.string.buy_again_stands, o.direct.seller.orEmpty(), WorkisClock.day(until)),
+                                fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+                    } else if (whyNot != null) {
+                        Text(
+                            whyNot + " " + stringResource(R.string.buy_again_ask_quote),
+                            fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp),
+                        )
                     }
                     Text(stringResource(R.string.buy_again_which_list), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                     SurfaceCard {
@@ -604,7 +661,10 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onClose:
 }
 
 @Composable
-private fun BuyAgainProduct(r: BuyAgainRow, on: Boolean, amount: String, onTick: (Boolean) -> Unit, onQty: (String) -> Unit) {
+private fun BuyAgainProduct(
+    r: BuyAgainRow, directCurrency: String?, canOrder: Boolean, on: Boolean, amount: String,
+    onTick: (Boolean) -> Unit, onQty: (String) -> Unit,
+) {
     val colors = WorkisTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { onTick(!on) }) {
@@ -615,6 +675,16 @@ private fun BuyAgainProduct(r: BuyAgainRow, on: Boolean, amount: String, onTick:
                 }
             }
             Checkbox(checked = on, onCheckedChange = onTick, colors = CheckboxDefaults.colors(checkedColor = Kiremit500, uncheckedColor = colors.faint))
+        }
+        // the standing quote's price now; the most taken at once only while that door is open (ledger 201)
+        r.nowUnitPrice?.let { now ->
+            val most = r.maxAtOnce(canOrder)?.let {
+                " (" + stringResource(R.string.buy_again_max_at_once, WorkisMoney.field(it), r.unit.orEmpty()).trim() + ")"
+            }.orEmpty()
+            Text(
+                stringResource(R.string.buy_again_now_price, WorkisMoney.text(now, r.nowCurrency(directCurrency))) + most,
+                fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.ink,
+            )
         }
         // the price that day — information only, never the new price
         r.lastUnitPrice?.let { p ->

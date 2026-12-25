@@ -271,7 +271,7 @@ fun OrderStageScreen(
         ) { j.invoiceId?.let { doors.payInvoice(it, after) } }
     }
     payPage?.let { u -> PaymentWebView(u) { payPage = null; doors.load(); vm.load(orderId) } }
-    buyAgain?.let { t -> BuyAgainSheet(t, onOpenList = onOpenList) { buyAgain = null } }
+    buyAgain?.let { t -> BuyAgainSheet(t, onOpenList = onOpenList, onOrdered = { vm.load(orderId) }) { buyAgain = null } }
     lineConfirm?.let { l ->
         // on open account nothing is released — the invoice simply runs
         ConfirmDialog(

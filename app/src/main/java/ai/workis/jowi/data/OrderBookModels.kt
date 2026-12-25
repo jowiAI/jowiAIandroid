@@ -196,7 +196,46 @@ data class BuyAgainRow(
     /** false → not in the catalogue now: said under the name BEFORE it is ticked. */
     @Serializable(with = FlexBool::class) val onSale: Boolean? = null,
     @Serializable(with = FlexBool::class) val ticked: Boolean? = null,
-)
+    /** The unit price of the seller's standing quote, without VAT; null = there is none (ledger 201). */
+    @Serializable(with = FlexDouble::class) val nowUnitPrice: Double? = null,
+    /** The most that price takes AT ONCE; information beside the price — the amount field is never limited. */
+    @Serializable(with = FlexDouble::class) val maxQtyAtOnce: Double? = null,
+) {
+    /** The limit belongs to ordering at once: said only while that door is open. */
+    fun maxAtOnce(canOrder: Boolean): Double? = maxQtyAtOnce.takeIf { canOrder }
+
+    /** The standing quote's currency when the server names one, else the row's own. */
+    fun nowCurrency(direct: String?): String? = direct?.takeIf { it.isNotEmpty() } ?: currency
+}
+
+/**
+ * Can the order be placed again AT ONCE, at the seller's standing quote (ledger 201)? `can` is the
+ * server's word — the app derives nothing and gates no seat.
+ */
+@Serializable
+data class BuyAgainDirect(
+    @Serializable(with = FlexBool::class) val can: Boolean? = null,
+    val why: String? = null,
+    val code: String? = null,
+    val currency: String? = null,
+    val seller: String? = null,
+    val validUntil: String? = null,
+) {
+    /** The small line that stands where the button would: only for `price`, only with words. */
+    val whyNotLine: String?
+        get() = why?.takeIf { can != true && code == "price" && it.isNotEmpty() }
+}
+
+/** `direct` read tolerantly: anything but an object, or an object that does not decode, is none. */
+object BuyAgainDirectTolerant : KSerializer<BuyAgainDirect?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("BuyAgainDirect", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): BuyAgainDirect? {
+        val json = decoder as? JsonDecoder ?: return null
+        val obj = json.decodeJsonElement() as? JsonObject ?: return null
+        return runCatching { json.json.decodeFromJsonElement(BuyAgainDirect.serializer(), obj) }.getOrNull()
+    }
+    override fun serialize(encoder: Encoder, value: BuyAgainDirect?) = encoder.encodeNull()
+}
 
 /** `GET orders/{id}/buy-again/?line=` — `destination` is the need/match card's shape. */
 @Serializable
@@ -208,7 +247,11 @@ data class BuyAgainOffer(
     @Serializable(with = BuyAgainRowsTolerant::class) val rows: List<BuyAgainRow>? = null,
     @Serializable(with = AskDestinationTolerant::class) val destination: AskDestination? = null,
     val newTitle: String? = null,
-)
+    /** Absent (an older server) → the sheet is what it was. */
+    @Serializable(with = BuyAgainDirectTolerant::class) val direct: BuyAgainDirect? = null,
+) {
+    val canOrderNow: Boolean get() = direct?.can == true
+}
 
 object BuyAgainRowsTolerant : KSerializer<List<BuyAgainRow>?> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("BuyAgainRows", PrimitiveKind.STRING)
@@ -236,6 +279,24 @@ data class BuyAgainResult(
     val error: String? = null,
     val code: String? = null,
 )
+
+/**
+ * `POST orders/{id}/buy-again/order/` → `{orderIds[], listId, ordersUrl, message}`; a 409
+ * `{code: direct|quantity|award, error}` — the sentence is printed as sent.
+ */
+@Serializable
+data class BuyAgainOrdered(
+    val success: Boolean? = null,
+    val message: String? = null,
+    val error: String? = null,
+    val code: String? = null,
+)
+
+/** The ticked rows ordered at once: `{rows[{lineId, qty}]}`, `qty` as the wire's number text. */
+internal fun buyAgainOrderBody(rows: List<Pair<String, String>>): JsonObject =
+    kotlinx.serialization.json.buildJsonObject {
+        put("rows", JsonArray(rows.map { (id, qty) -> JsonObject(mapOf("lineId" to JsonPrimitive(id), "qty" to JsonPrimitive(qty))) }))
+    }
 
 /** Exactly one of `into` / `newTitle`; `qty` as the wire's number text. */
 internal fun buyAgainBody(rows: List<Pair<String, String>>, into: String?, newTitle: String): JsonObject =

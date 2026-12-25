@@ -418,7 +418,7 @@ fun OrdersScreen(
         }
     }
     if (showFilters) OrderFilterSheet(vm.found, vm.ask, onApply = { vm.applyFilters(it) }) { showFilters = false }
-    buyAgain?.let { t -> BuyAgainSheet(t, onOpenList = onList) { buyAgain = null } }
+    buyAgain?.let { t -> BuyAgainSheet(t, onOpenList = onList, onOrdered = { vm.load() }) { buyAgain = null } }
     confirmFund?.let { o ->
         ConfirmDialog(stringResource(R.string.order_fund), fundQuestion(o), destructive = false, onDismiss = { confirmFund = null }) {
             o.id?.let { vm.fund(it, onPayPage = { u -> payPage = u }) }
