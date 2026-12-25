@@ -1003,6 +1003,14 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
             Text(inv.buyer?.short.orEmpty() + (inv.buyer?.city?.let { " ($it)" } ?: ""), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
             // the request's own term, above the price grid
             DeliveryPlaceLine(inv.deliveryPlace)
+            // asked again from an earlier order: where the form's values came from, as sent (ledger 203)
+            inv.reorderNote?.takeIf { it.isNotEmpty() }?.let { rn ->
+                Row(verticalAlignment = Alignment.Top) {
+                    Icon(WorkisIcons.Retry, contentDescription = null, tint = colors.muted, modifier = Modifier.padding(top = 2.dp).size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(rn, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
+                }
+            }
             // the currency rule of this request, in the server's words (ledger 92)
             inv.currencyNote?.takeIf { it.isNotEmpty() }?.let { cn ->
                 Row(verticalAlignment = Alignment.Top) {

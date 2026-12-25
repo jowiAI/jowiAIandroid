@@ -384,4 +384,5 @@ private fun PhoneOrderResult(o: PhoneOrderOpened) {
             runCatching { context.startActivity(Intent.createChooser(send, null)) }
         }
     }
+    Footer(stringResource(R.string.phone_order_send_hint))
 }

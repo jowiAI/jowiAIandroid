@@ -379,6 +379,10 @@ interface WorkisApi {
     @POST("workis/orders/{id}/buy-again/order/")
     suspend fun buyAgainOrder(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): BuyAgainOrdered
 
+    /** Ledger 203: `{rows[{lineId, qty}]}` asked of that seller alone → `{listId, title, filled, message}`; 409 `{code, error}`. */
+    @POST("workis/orders/{id}/buy-again/ask/")
+    suspend fun buyAgainAsk(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): BuyAgainResult
+
     /** The buyer escrows the total — only while the card says `canFund`. */
     @POST("workis/orders/{id}/fund/")
     suspend fun orderFund(@Path("id") id: String): OrderFundResult

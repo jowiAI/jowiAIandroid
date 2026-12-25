@@ -220,10 +220,11 @@ data class BuyAgainDirect(
     val currency: String? = null,
     val seller: String? = null,
     val validUntil: String? = null,
+    /** The same seller can be asked for its price again (ledger 203): binds nobody, so no question. */
+    @Serializable(with = FlexBool::class) val ask: Boolean? = null,
 ) {
-    /** The small line that stands where the button would: only for `price`, only with words. */
-    val whyNotLine: String?
-        get() = why?.takeIf { can != true && code == "price" && it.isNotEmpty() }
+    /** Under "Satıcıdan fiyat iste": why it cannot be ordered at once (only when it cannot), then what asking does. */
+    fun askLine(what: String): String = why?.takeIf { can != true && it.isNotEmpty() }?.let { "$it $what" } ?: what
 }
 
 /** `direct` read tolerantly: anything but an object, or an object that does not decode, is none. */
@@ -251,6 +252,7 @@ data class BuyAgainOffer(
     @Serializable(with = BuyAgainDirectTolerant::class) val direct: BuyAgainDirect? = null,
 ) {
     val canOrderNow: Boolean get() = direct?.can == true
+    val canAskSeller: Boolean get() = direct?.ask == true
 }
 
 object BuyAgainRowsTolerant : KSerializer<List<BuyAgainRow>?> {

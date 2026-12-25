@@ -1316,6 +1316,8 @@ data class SellerInvitation(
     val quoteCurrency: String? = null,
     val currencies: List<String>? = null,
     /** The server's sentence for the seller, printed above the prices as sent. */
+    /** Ledger 203: the buyer asked this seller AGAIN from an earlier order — one sentence, printed above the form as sent. */
+    val reorderNote: String? = null,
     val currencyNote: String? = null,
     /** Ledger 109: the rates an `askVat` line picks from — `[{value, label}]`; no fixed list in the app. */
     @Serializable(with = WorkisUnitsTolerant::class) val vatRates: List<WorkisUnit>? = null,

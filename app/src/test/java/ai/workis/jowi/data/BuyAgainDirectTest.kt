@@ -29,23 +29,27 @@ class BuyAgainDirectTest {
         assertEquals("the quote's currency, not the old order's", "TRY", r.nowCurrency(o.direct?.currency))
         assertEquals("no currency said → the row's", "USD", r.nowCurrency(""))
         assertNull(o.rows!![1].nowUnitPrice); assertNull(o.rows!![1].maxQtyAtOnce)
-        assertNull(o.direct?.whyNotLine)
+        assertTrue("`ask` beside `can`", o.canAskSeller)
         assertEquals("2027-01-20T00:00:00+03:00", o.direct?.validUntil)
     }
 
     @Test
-    fun whyNotIsSaidOnlyForAMissingQuote() {
-        fun direct(code: String, why: String) =
-            WorkisJson.decodeFromString<BuyAgainDirect>("""{"can": false, "why": "$why", "code": "$code", "validUntil": null}""")
-        assertEquals("Geçerli teklif yok.", direct("price", "Geçerli teklif yok.").whyNotLine)
-        assertNull(direct("seller", "Birden çok satıcı.").whyNotLine)
-        assertNull(direct("price", "").whyNotLine)
+    fun theSellerIsAskedAgain() {
+        fun direct(can: Boolean, ask: Boolean, why: String) =
+            WorkisJson.decodeFromString<BuyAgainDirect>("""{"can": $can, "ask": $ask, "why": "$why", "code": "", "validUntil": null}""")
+        val what = "Yalnız Ahmet firmasına sorulur."
+        assertEquals("Geçerli teklif yok. $what", direct(false, true, "Geçerli teklif yok.").askLine(what))
+        assertEquals("beside Sipariş ver nothing is explained", what, direct(true, true, "").askLine(what))
+        assertEquals(what, direct(false, true, "").askLine(what))
+        assertEquals(true, direct(false, true, "x").ask)
+        val inv = WorkisJson.decodeFromString<SellerInvitation>("""{"id": 4, "reorderNote": "Form son teklifinizle dolu."}""")
+        assertEquals("Form son teklifinizle dolu.", inv.reorderNote)
     }
 
     @Test
     fun anOlderServerOrAnOddShapeLeavesTheSheetAsItWas() {
         val old = WorkisJson.decodeFromString<BuyAgainOffer>("""{"rows": [], "po": "PO-1"}""")
-        assertFalse(old.canOrderNow); assertNull(old.direct)
+        assertFalse(old.canOrderNow); assertFalse(old.canAskSeller); assertNull(old.direct)
         assertNull(WorkisJson.decodeFromString<BuyAgainOffer>("""{"rows": [], "direct": null}""").direct)
         assertNull(WorkisJson.decodeFromString<BuyAgainOffer>("""{"rows": [], "direct": "yes"}""").direct)
     }

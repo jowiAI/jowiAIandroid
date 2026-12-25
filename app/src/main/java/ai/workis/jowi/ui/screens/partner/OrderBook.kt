@@ -476,6 +476,8 @@ private sealed interface BuyAgainPick {
  * Ledger 201: while the seller's quote to this buyer stands (`direct.can` — the server's word, no
  * seat gate here) the ticked rows can be ORDERED at once, after the signing question; adding to a
  * list stays beside it. `onOrdered` = the screen behind reads its orders again.
+ * Ledger 203: `direct.ask` → "Satıcıdan fiyat iste" after it — no question; its answer is a list,
+ * shown as an added one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -546,6 +548,20 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
             else error = r?.error ?: err ?: failWord
         }
     }
+    /** Asks that seller alone; the answer is a list, shown like an added one ("Listeyi aç"). */
+    fun askSeller() {
+        val o = offer ?: return
+        if (!anyTicked || busy || doneList != null || orderedWords != null) return
+        busy = true; error = null
+        val rows = o.rows.orEmpty().mapNotNull { r -> r.lineId?.takeIf { ticked[it] == true }?.let { it to WorkisMoney.wire(qty[it].orEmpty()) } }
+        scope.launch {
+            val (r, err) = partnerCall(Graph.language.value) { Graph.api.buyAgainAsk(target.orderId, buyAgainOrderBody(rows)) }
+            busy = false
+            val listId = r?.listId?.takeIf { r.success != false && it.isNotEmpty() }
+            if (listId != null) { doneWords = r.message.orEmpty(); doneList = listId }
+            else error = r?.error ?: err ?: failWord
+        }
+    }
     if (asking) {
         ConfirmDialog(
             stringResource(R.string.buy_again_order_now), stringResource(R.string.buy_again_order_confirm),
@@ -603,7 +619,6 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
                         }
                     }
                     // ordered at once — a section of its own between the rows and the list picker
-                    val whyNot = o.direct?.whyNotLine
                     if (o.canOrderNow) {
                         val can = anyTicked && !busy
                         SurfaceCard {
@@ -622,10 +637,23 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
                                 fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp),
                             )
                         }
-                    } else if (whyNot != null) {
+                    }
+                    // the same seller asked for its price again — after "Sipariş ver", no question (ledger 203)
+                    if (o.canAskSeller) {
+                        val can = anyTicked && !busy
+                        SurfaceCard {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().clickable(enabled = can, role = Role.Button) { askSeller() },
+                            ) {
+                                Icon(WorkisIcons.Tag, contentDescription = null, tint = if (can) colors.accentText else colors.faint, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.buy_again_ask_seller), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (can) colors.accentText else colors.faint)
+                            }
+                        }
                         Text(
-                            whyNot + " " + stringResource(R.string.buy_again_ask_quote),
-                            fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp),
+                            o.direct?.askLine(stringResource(R.string.buy_again_ask_seller_hint, o.direct.seller.orEmpty())).orEmpty(),
+                            fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp),
                         )
                     }
                     Text(stringResource(R.string.buy_again_which_list), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))

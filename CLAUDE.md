@@ -431,11 +431,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `maxQtyAtOnce`. A row with a price now prints `buy_again_now_price` in ink ABOVE the old-price line (money in `direct.currency`, else
   the row's) and, only while `direct.can`, " (" + `buy_again_max_at_once` + ")" — the amount field is never limited. `direct.can` → a
   card of its own between the rows and the list picker: `buy_again_order_now` (`WorkisIcons.Bag`, accent text, never a fill; waits for a
-  tick), `buy_again_stands` under it only with `validUntil`; not `can` + `code == "price"` + `why` → a muted line `why` +
-  `buy_again_ask_quote`; any other code nothing. The press asks (`buy_again_order_confirm`), then `POST orders/{id}/buy-again/order/
+  tick), `buy_again_stands` under it only with `validUntil`. The press asks (`buy_again_order_confirm`), then `POST orders/{id}/buy-again/order/
   {rows[{lineId, qty}]}`: the server's `message` with a tick replaces the sheet's body, the add button leaves, `onOrdered` re-reads the
-  screen behind (Siparişler, the stage); a 409's `error` stands on top and the rows stay. The seat is NOT gated in the app. `direct.ask` /
-  `askUrl` are not read.
+  screen behind (Siparişler, the stage); a 409's `error` stands on top and the rows stay. The seat is NOT gated in the app.
+  Ledger 203: `direct.ask` → a second card after it, `buy_again_ask_seller` (`WorkisIcons.Tag`, waits for a tick, NO question), under it
+  `direct.askLine`: `why` + " " first only when not `can`, then `buy_again_ask_seller_hint` (seller) → `POST orders/{id}/buy-again/ask/
+  {rows}`; success = the added-to-a-list state (`message` + "Listeyi aç"), a 409's `error` on top. `buy_again_ask_quote` is unused. The
+  seller's quote form prints the invitation's `reorderNote` (non-empty) as one muted line (`WorkisIcons.Retry`) above the currency note.
 - The phone order (ledger 202, `ui/screens/partner/PhoneOrderSheet.kt` + `data/PhoneOrderModels.kt`, `GET|POST seller/phone-order/`):
   Teklifler reads the form beside the invitations (`QuotesViewModel.phoneForm`; no answer = nothing drawn). `can` → `PhoneOrderDoor`
   under the page note (`WorkisIcons.Phone`, `phone_order_title`, footer `phone_order_hint`); not `can` + `why` → the title and the
@@ -450,7 +452,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `deliveryMode` never. The app checks no term; a 409 / 400 `error` stands on top, the typed values stay. Opened (same sheet): `said`
   with a green tick, the buyer's name, `poNumbers` (mono, selectable), `phone_order_not_signed` (beige) on `signed == false`; then
   `phone_order_send`: `message.text` selectable, `phone_order_whatsapp` = ACTION_VIEW `message.whatsapp` as sent, `phone_order_share` =
-  ACTION_SEND; the bar keeps "Tamam", Teklifler reads again.
+  ACTION_SEND, footer `phone_order_send_hint` (ledger 203); the bar keeps "Tamam", Teklifler reads again.
 - Catalogue open by default (ledger 173): `company/` › `catalogHelper.granted` with `grantedAt: null` reads `catalog_helper_default`
   (no date); the console partner row's `catalogHelper.byDefault == true` prints `catalog_helper_by_default`, never `since`.
 - Jowi asks first (ledger 157): `POST ask/` may answer `kind: "ask"` — `askOptions` then `showAll` (muted) are drawn as the turn's
