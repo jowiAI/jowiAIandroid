@@ -986,6 +986,18 @@ interface WorkisApi {
     @POST("workis/lists/{id}/requote-skipped/")
     suspend fun listRequoteSkipped(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): RequoteResult
 
+    /** Ledger 202: may this seat open a phone order, the earlier customers, the standard terms. */
+    @GET("workis/seller/phone-order/")
+    suspend fun phoneOrderForm(): PhoneOrderForm
+
+    /** `{buyer, lines[{sku, qty, unitPrice}], vadeDays, leadTimeDays?, terms?, note}` → the opened order; 409 / 400 `{code, error}`. */
+    @POST("workis/seller/phone-order/")
+    suspend fun phoneOrderOpen(@Body body: kotlinx.serialization.json.JsonObject): PhoneOrderOpened
+
+    /** The seller's own published products — read when the phone-order form opens, never with the invitations. */
+    @GET("workis/seller/offers/")
+    suspend fun sellerOffers(): SellerOffers
+
     @GET("workis/seller/invitations/?offers=0")
     suspend fun sellerInvitations(): SellerInvitations
 

@@ -436,6 +436,21 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   {rows[{lineId, qty}]}`: the server's `message` with a tick replaces the sheet's body, the add button leaves, `onOrdered` re-reads the
   screen behind (Siparişler, the stage); a 409's `error` stands on top and the rows stay. The seat is NOT gated in the app. `direct.ask` /
   `askUrl` are not read.
+- The phone order (ledger 202, `ui/screens/partner/PhoneOrderSheet.kt` + `data/PhoneOrderModels.kt`, `GET|POST seller/phone-order/`):
+  Teklifler reads the form beside the invitations (`QuotesViewModel.phoneForm`; no answer = nothing drawn). `can` → `PhoneOrderDoor`
+  under the page note (`WorkisIcons.Phone`, `phone_order_title`, footer `phone_order_hint`); not `can` + `why` → the title and the
+  sentence, nothing to press. `customers` / `standard` are kept RAW (`customerRows`, `PhoneOrderStandard.from`: snake_case term keys,
+  camelCase read too). The sheet (`PhoneOrderDraft`, pure): customer dropdown (`phone_order_choose` until chosen, "name · city",
+  `phone_order_new_firm` last; no customers → opens on the new firm, eight fields, all but the e-mail needed), products (name, code,
+  amount × unit price + currency, a cross removes; `phone_order_add_product` swaps the sheet's body for the searchable `seller/offers/`
+  list — read when the sheet opens, a product on the form left out, ≤ 80 rows drawn), terms opened with the standard ones (lead time,
+  vade 0 · 30/45/60/90 + the standard one, the frozen "satıcı teslim" row, packaging, warranty months, returns), note. `phone_order_open`
+  (accent text in the bar, waits for `ready`) asks `phone_order_confirm`, then POSTs `buyer {key}` | the eight facts, `lines[{sku, qty,
+  unitPrice}]` as wire text, `vadeDays`, `note`, and `leadTimeDays` / `terms.packaging|warrantyMonths|returnsText` ONLY when typed —
+  `deliveryMode` never. The app checks no term; a 409 / 400 `error` stands on top, the typed values stay. Opened (same sheet): `said`
+  with a green tick, the buyer's name, `poNumbers` (mono, selectable), `phone_order_not_signed` (beige) on `signed == false`; then
+  `phone_order_send`: `message.text` selectable, `phone_order_whatsapp` = ACTION_VIEW `message.whatsapp` as sent, `phone_order_share` =
+  ACTION_SEND; the bar keeps "Tamam", Teklifler reads again.
 - Catalogue open by default (ledger 173): `company/` › `catalogHelper.granted` with `grantedAt: null` reads `catalog_helper_default`
   (no date); the console partner row's `catalogHelper.byDefault == true` prints `catalog_helper_by_default`, never `since`.
 - Jowi asks first (ledger 157): `POST ask/` may answer `kind: "ask"` — `askOptions` then `showAll` (muted) are drawn as the turn's

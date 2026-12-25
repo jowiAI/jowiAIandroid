@@ -146,12 +146,18 @@ class QuotesViewModel : ViewModel() {
     /** Counts the answered reads — a card's chosen stage is forgotten on every reload (ledger 75), so it opens on its current one. */
     var loadGen by mutableIntStateOf(0)
         private set
+    /** The phone order's door (ledger 202): no answer (an older server, a failed read) = nothing drawn. */
+    var phoneForm by mutableStateOf<ai.workis.jowi.data.PhoneOrderForm?>(null)
+        private set
     private val lang get() = Graph.language.value
 
     fun load() {
         viewModelScope.launch {
             val (r, err) = partnerCall(lang) { Graph.api.sellerInvitations() }
             if (r != null) { invitations = r.invitations.orEmpty(); error = null; loadGen++ } else error = err
+        }
+        viewModelScope.launch {
+            partnerCall(lang) { Graph.api.phoneOrderForm() }.first?.let { phoneForm = it }
         }
     }
 
@@ -207,11 +213,13 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
     LaunchedEffect(Unit) { ai.workis.jowi.data.ScreenContext.setPage("quotes"); vm.load() } // Jowi's page (2026-09-19)
     var pdf by remember { mutableStateOf<Pair<String, String>?>(null) } // url to title
     var reviseFor by remember { mutableStateOf<SellerInvitation?>(null) }
+    var phoneOrder by remember { mutableStateOf(false) }
     val rows = vm.invitations
     ai.workis.jowi.ui.components.ChangesWatch("quotes", "orders") { vm.load() } // changes/ (2026-10-03)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(stringResource(R.string.quotes_sub), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted) }
         item { NoteBand(vm.note) }
+        vm.phoneForm?.let { f -> item { PhoneOrderDoor(f) { phoneOrder = true } } }
         when {
             rows != null -> {
                 if (rows.isEmpty()) item { Text(stringResource(R.string.quotes_empty), fontSize = 13.sp, color = colors.faint) }
@@ -233,6 +241,7 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
         item { Spacer(Modifier.height(30.dp)) }
     }
     pdf?.let { (url, title) -> PdfViewerDialog(title, url = url, fileName = "workis.pdf") { pdf = null } }
+    if (phoneOrder) vm.phoneForm?.let { f -> PhoneOrderSheet(f, onOpened = { vm.load() }) { phoneOrder = false } }
     reviseFor?.let { inv ->
         AlertDialog(
             onDismissRequest = { reviseFor = null },
