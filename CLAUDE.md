@@ -453,6 +453,17 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   with a green tick, the buyer's name, `poNumbers` (mono, selectable), `phone_order_not_signed` (beige) on `signed == false`; then
   `phone_order_send`: `message.text` selectable, `phone_order_whatsapp` = ACTION_VIEW `message.whatsapp` as sent, `phone_order_share` =
   ACTION_SEND, footer `phone_order_send_hint` (ledger 203); the bar keeps "Tamam", Teklifler reads again.
+- The seller's correction of a phone order (ledger 205, `PhoneOrderSheet.kt` `PhoneFixSection` / `PhoneFixSheet`, `PhoneOrderFix` in
+  `PhoneOrderModels.kt`): `seller/phone-order/` › `fixes` is kept RAW (`pendingFixes`; an odd shape = none, never hides the door). Teklifler
+  draws one section per fix ABOVE the phone order door whatever `can` says: `phone_fix_says` (`WorkisIcons.Bubble`), buyer + order number
+  (mono), the buyer's `note` in quotes, the row `phone_fix_correct` (Pencil) → the sheet: every line's amount + unit "×" unit price +
+  currency opened with the order's figures, note field `phone_fix_note`, footer `phone_fix_hold`. `phone_fix_correct` (accent text in the
+  bar) only while a figure differs — `PhoneOrderFix.changed` sends ONLY the changed lines `{id, qty, unitPrice}` as wire text + `note`;
+  `phone_fix_stand` only while nothing differs — `lines: []`. No question before either. `POST seller/phone-order/{orderId}/correct/`:
+  success = the sheet closes, `said` is Teklifler's note, the screen reads again; a 400 / 409 `error` stands on top, the typed values stay.
+  "Teklif iste" (`ListDetailScreen.kt` `SendPreviewSheet`): a refusal with `code: "agreement"` draws `entry_open_agreement` under the
+  sentence (`agreement/pending/` re-read, `AgreementReacceptScreen` in a full-screen dialog), `code: "plate"` draws `entry_open_company`
+  (Firma's `CompanySections` in a full-screen dialog); the sheet stays open under both.
 - Choosing is signing (ledger 204). Seller (`QuotesScreen.kt`): `seller/invitations/` root `signNotice` (non-empty) is one faint line
   on top of the quote form, above the reorder and currency notes, as sent; root `hasStandardTerms` false → the `quote_keep_standard`
   switch (after the returns field) opens ON, true → OFF; on → Send carries `saveStandard: true`, the draft autosave NEVER. The

@@ -53,6 +53,8 @@ import ai.workis.jowi.Graph
 import ai.workis.jowi.R
 import ai.workis.jowi.data.PhoneOrderDraft
 import ai.workis.jowi.data.PhoneOrderFacts
+import ai.workis.jowi.data.PhoneOrderFix
+import ai.workis.jowi.data.PhoneOrderFixLine
 import ai.workis.jowi.data.PhoneOrderForm
 import ai.workis.jowi.data.PhoneOrderLine
 import ai.workis.jowi.data.PhoneOrderOpened
@@ -385,4 +387,156 @@ private fun PhoneOrderResult(o: PhoneOrderOpened) {
         }
     }
     Footer(stringResource(R.string.phone_order_send_hint))
+}
+
+// MARK: - The seller's correction (ledger 205)
+
+@Composable
+private fun PhoneFixSays() {
+    val colors = WorkisTheme.colors
+    Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(horizontal = 4.dp)) {
+        Icon(WorkisIcons.Bubble, contentDescription = null, tint = colors.muted, modifier = Modifier.padding(top = 2.dp).size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.phone_fix_says), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.muted)
+    }
+}
+
+/** The buyer and the order's number, then what the buyer wrote at the link, in quotes. */
+@Composable
+private fun PhoneFixWho(fix: PhoneOrderFix) {
+    val colors = WorkisTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(fix.buyer.orEmpty(), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Text(fix.poNumber.orEmpty(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
+    }
+    fix.note?.takeIf { it.isNotEmpty() }?.let { Text("“$it”", fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink) }
+}
+
+/**
+ * Teklifler, above the phone order's door and whatever `can` says: a customer said a figure of a
+ * phone order is wrong — it waits for the seller. The row opens the correction sheet.
+ */
+@Composable
+internal fun PhoneFixSection(fix: PhoneOrderFix, onCorrect: () -> Unit) {
+    val colors = WorkisTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        PhoneFixSays()
+        SurfaceCard {
+            PhoneFixWho(fix)
+            Hairline()
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onCorrect)) {
+                Icon(WorkisIcons.Pencil, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(R.string.phone_fix_correct), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+                Text("›", fontSize = 16.sp, color = colors.faint)
+            }
+        }
+    }
+}
+
+/**
+ * The seller's correction of a phone order whose buyer said a figure is wrong: every line with its
+ * amount and price as the order holds them, or "the figures are right". Only the CHANGED lines
+ * leave; nothing is asked before either press. The server judges (a whole amount, a price, who may
+ * sign): its refusal stands on top and what was typed stays; done → `said` goes to the page behind.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PhoneFixSheet(fix: PhoneOrderFix, onDone: (String?) -> Unit, onClose: () -> Unit) {
+    val colors = WorkisTheme.colors
+    val scope = rememberCoroutineScope()
+    var qty by remember(fix.orderId) { mutableStateOf(fix.lines.associate { it.id to WorkisMoney.field(it.qty) }) }
+    var price by remember(fix.orderId) { mutableStateOf(fix.lines.associate { it.id to WorkisMoney.field(it.unitPrice) }) }
+    var note by remember(fix.orderId) { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val failWord = stringResource(R.string.phone_order_failed)
+    val changed = fix.changed(qty, price)
+    fun send(lines: List<kotlinx.serialization.json.JsonObject>) {
+        if (busy) return
+        busy = true; error = null
+        scope.launch {
+            val (r, err) = partnerCall(Graph.language.value) { Graph.api.phoneOrderCorrect(fix.orderId, PhoneOrderFix.body(lines, note)) }
+            busy = false
+            if (r != null && r.success != false) onDone(r.said) else error = r?.error ?: err ?: failWord
+        }
+    }
+    ModalBottomSheet(
+        onDismissRequest = { if (!busy) onClose() },
+        containerColor = colors.surface,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { !busy }),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp).padding(bottom = 30.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 40.dp)) {
+                Text(stringResource(R.string.phone_order_title), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink, modifier = Modifier.weight(1f))
+                if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
+                else TextButton(onClick = { send(changed) }, enabled = changed.isNotEmpty()) {
+                    Text(stringResource(R.string.phone_fix_correct), color = if (changed.isNotEmpty()) colors.accentText else colors.faint, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            error?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger) }
+            PhoneFixSays()
+            SurfaceCard { PhoneFixWho(fix) }
+            FormSection(null) {
+                fix.lines.forEach { l ->
+                    PhoneFixLineRow(
+                        l, fix.currency, qty[l.id].orEmpty(), price[l.id].orEmpty(),
+                        onQty = { qty = qty + (l.id to it) }, onPrice = { price = price + (l.id to it) },
+                    )
+                    Hairline()
+                }
+                FormRow("", note, { note = it }, onCommit = {}, tick = false, placeholder = stringResource(R.string.phone_fix_note), stacked = true, maxLines = 4)
+            }
+            Footer(stringResource(R.string.phone_fix_hold))
+            // "the figures are right": only while nothing was changed — it sends no line
+            val stands = changed.isEmpty() && !busy
+            SurfaceCard {
+                Text(
+                    stringResource(R.string.phone_fix_stand), fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                    color = if (stands) colors.accentText else colors.faint,
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = stands, role = Role.Button) { send(emptyList()) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhoneFixLineRow(
+    line: PhoneOrderFixLine, currency: String?, qty: String, price: String, onQty: (String) -> Unit, onPrice: (String) -> Unit,
+) {
+    val colors = WorkisTheme.colors
+    val fc = OutlinedTextFieldDefaults.colors(focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border, cursorColor = Kiremit500)
+    val number = TextStyle(fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = colors.ink).readingStep()
+    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(line.name.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 2)
+        line.sku?.takeIf { it.isNotEmpty() }?.let { Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.muted) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = qty, onValueChange = onQty, singleLine = true, textStyle = number,
+                placeholder = { Text(stringResource(R.string.qty_field), fontSize = 13.sp, color = colors.faint) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), colors = fc, shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.width(88.dp),
+            )
+            line.unit?.takeIf { it.isNotEmpty() }?.let {
+                Spacer(Modifier.width(8.dp))
+                Text(it, fontSize = 12.sp, color = colors.muted)
+            }
+            Text("×", color = colors.faint, modifier = Modifier.padding(horizontal = 10.dp))
+            OutlinedTextField(
+                value = price, onValueChange = onPrice, singleLine = true, textStyle = number.copy(textAlign = TextAlign.End),
+                placeholder = { Text(stringResource(R.string.unit_price_field), fontSize = 13.sp, color = colors.faint) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), colors = fc, shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.weight(1f),
+            )
+            currency?.takeIf { it.isNotEmpty() }?.let {
+                Spacer(Modifier.width(8.dp))
+                Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.faint)
+            }
+        }
+    }
 }

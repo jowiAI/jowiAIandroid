@@ -92,4 +92,39 @@ class PhoneOrderTest {
         assertEquals(true, o.buyer?.born); assertEquals("Sipariş açıldı.", o.said)
         assertTrue(o.message?.whatsapp.orEmpty().startsWith("https://"))
     }
+
+    // Ledger 205 (iOS 6cb2ff6): the seller's correction of a phone order its buyer objected to.
+    @Test
+    fun theSellersCorrectionSendsOnlyWhatChanged() {
+        val f = form(
+            """{"can": false, "why": "x", "code": "payment", "customers": [], "standard": {},
+                "fixes": [{"orderId": "o1", "poNumber": "WPO-1", "buyer": "Yıldız", "currency": "TRY", "note": "fiyat 10 olacaktı",
+                           "lines": [{"id": "l1", "name": "Vana", "sku": "K-1", "qty": 2, "unit": "adet", "unitPrice": 12.5},
+                                     {"id": "l2", "name": "Conta", "sku": "K-2", "qty": 5, "unit": "adet", "unitPrice": 3}]}]}""",
+        )
+        val fix = f.pendingFixes.single() // the fixes come whatever `can` says
+        assertEquals("fiyat 10 olacaktı", fix.note)
+        val qty = mutableMapOf("l1" to "2", "l2" to "5")
+        val price = mutableMapOf("l1" to "12,5", "l2" to "3")
+        assertTrue("as the order stands: the figures are right", fix.changed(qty, price).isEmpty())
+        price["l1"] = "10"
+        assertEquals(
+            listOf(JsonObject(mapOf("id" to JsonPrimitive("l1"), "qty" to JsonPrimitive("2"), "unitPrice" to JsonPrimitive("10")))),
+            fix.changed(qty, price),
+        )
+        qty["l2"] = ""
+        assertEquals("an emptied amount is sent — the server refuses it in its words", 2, fix.changed(qty, price).size)
+        val body = PhoneOrderFix.body(emptyList(), "  tamam ")
+        assertTrue(body["lines"]!!.jsonArray.isEmpty()); assertEquals(JsonPrimitive("tamam"), body["note"])
+    }
+
+    @Test
+    fun oddFixesNeverSinkTheForm() {
+        val f = form("""{"can": true, "why": "", "code": "", "customers": [], "standard": {}, "fixes": "none"}""")
+        assertEquals(true, f.can); assertTrue(f.pendingFixes.isEmpty())
+        assertTrue(form("""{"can": true}""").pendingFixes.isEmpty())
+        val g = form("""{"can": true, "fixes": [7, {"poNumber": "no order"}, {"orderId": 12, "lines": [{"name": "no id"}, {"id": 3, "qty": "2", "unitPrice": "1,5"}]}]}""")
+        assertEquals("12", g.pendingFixes.single().orderId)
+        assertEquals(1.5, g.pendingFixes.single().lines.single().unitPrice!!, 0.0)
+    }
 }

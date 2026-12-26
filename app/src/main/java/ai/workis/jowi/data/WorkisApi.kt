@@ -998,6 +998,10 @@ interface WorkisApi {
     @POST("workis/seller/phone-order/")
     suspend fun phoneOrderOpen(@Body body: kotlinx.serialization.json.JsonObject): PhoneOrderOpened
 
+    /** Ledger 205: `{lines: [{id, qty, unitPrice}], note}` — only the changed lines; `lines: []` = the figures stand. */
+    @POST("workis/seller/phone-order/{orderId}/correct/")
+    suspend fun phoneOrderCorrect(@Path("orderId") orderId: String, @Body body: kotlinx.serialization.json.JsonObject): PhoneOrderCorrected
+
     /** The seller's own published products — read when the phone-order form opens, never with the invitations. */
     @GET("workis/seller/offers/")
     suspend fun sellerOffers(): SellerOffers

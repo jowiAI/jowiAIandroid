@@ -17,6 +17,9 @@ import kotlinx.serialization.json.buildJsonObject
  *   GET  seller/phone-order/  → may this seat open one (`can` / `why` / `code`), the earlier
  *                               customers, the seller's standard terms
  *   POST seller/phone-order/  → the order(s), the words and the link to send
+ *   POST seller/phone-order/{orderId}/correct/
+ *                             → the seller corrects a figure its customer called wrong at the
+ *                               order's link, or says the figures stand (`fixes[]`, ledger 205)
  *
  * The app derives no rule: `can` is the server's word, every refusal is its sentence.
  */
@@ -65,7 +68,16 @@ data class PhoneOrderForm(
     val code: String? = null,
     val customers: JsonElement? = null,
     val standard: JsonElement? = null,
+    /**
+     * Ledger 205: the seller's phone orders whose buyer said "a price or a quantity is wrong" — each
+     * waits for a correction or for "the figures are right". Sent whatever `can` says; kept raw, an
+     * odd shape reads as none and never hides the door.
+     */
+    val fixes: JsonElement? = null,
 ) {
+    /** The server's order; a fix without its order's id is skipped. */
+    val pendingFixes: List<PhoneOrderFix>
+        get() = (fixes as? JsonArray).orEmpty().mapNotNull { PhoneOrderFix.from(it) }
     /** The server's order; a row without a key is skipped. */
     val customerRows: List<PhoneOrderCustomer>
         get() = (customers as? JsonArray).orEmpty().mapNotNull { el ->
@@ -75,6 +87,55 @@ data class PhoneOrderForm(
         }
     val standardTerms: PhoneOrderStandard? get() = PhoneOrderStandard.from(standard)
 }
+
+/** An id however it was written ("…", 12); empty, null or anything else = none. */
+private fun idText(e: JsonElement?): String? =
+    (e as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content?.takeIf { it.isNotEmpty() }
+
+data class PhoneOrderFixLine(
+    val id: String, val name: String?, val sku: String?, val unit: String?, val qty: Double?, val unitPrice: Double?,
+)
+
+/** One phone order its buyer objected to (`fixes[]`); `note` is what the buyer wrote at the link. */
+data class PhoneOrderFix(
+    val orderId: String, val poNumber: String?, val buyer: String?, val currency: String?, val note: String?,
+    val lines: List<PhoneOrderFixLine>,
+) {
+    /**
+     * The lines whose typed amount or price differs from the order's — only these are sent, a line
+     * not named keeps its figures. Empty = nothing was changed. An emptied or unreadable field is a
+     * change: it is sent and the server refuses it in its own words.
+     */
+    fun changed(qty: Map<String, String>, price: Map<String, String>): List<JsonObject> = lines.mapNotNull { l ->
+        val q = WorkisMoney.wire(qty[l.id].orEmpty())
+        val p = WorkisMoney.wire(price[l.id].orEmpty())
+        val sameQty = q.toDoubleOrNull()?.let { kotlin.math.abs(it - (l.qty ?: 0.0)) < 0.00001 } ?: false
+        val samePrice = p.toDoubleOrNull()?.let { kotlin.math.abs(it - (l.unitPrice ?: 0.0)) < 0.00001 } ?: false
+        if (sameQty && samePrice) null
+        else JsonObject(mapOf("id" to JsonPrimitive(l.id), "qty" to JsonPrimitive(q), "unitPrice" to JsonPrimitive(p)))
+    }
+
+    companion object {
+        fun from(raw: JsonElement?): PhoneOrderFix? {
+            val o = raw as? JsonObject ?: return null
+            val orderId = idText(o["orderId"]) ?: return null
+            val lines = (o["lines"] as? JsonArray).orEmpty().mapNotNull { el ->
+                val l = el as? JsonObject ?: return@mapNotNull null
+                val id = idText(l["id"]) ?: return@mapNotNull null
+                PhoneOrderFixLine(id, words(l["name"]), idText(l["sku"]), words(l["unit"]), flexDouble(l["qty"]), flexDouble(l["unitPrice"]))
+            }
+            return PhoneOrderFix(orderId, idText(o["poNumber"]), words(o["buyer"]), words(o["currency"]), words(o["note"]), lines)
+        }
+
+        /** `lines` empty = "the figures are right"; the note goes trimmed, written or not. */
+        fun body(lines: List<JsonObject>, note: String): JsonObject =
+            JsonObject(mapOf("lines" to JsonArray(lines), "note" to JsonPrimitive(note.trim())))
+    }
+}
+
+/** `POST seller/phone-order/{orderId}/correct/` — `said` is printed as sent; a refusal: `{code, error}` (400 / 409 / 404). */
+@Serializable
+data class PhoneOrderCorrected(val success: Boolean? = null, val said: String? = null, val error: String? = null)
 
 /** The buyer's invoice facts, for a firm that is not an earlier customer. */
 data class PhoneOrderFacts(

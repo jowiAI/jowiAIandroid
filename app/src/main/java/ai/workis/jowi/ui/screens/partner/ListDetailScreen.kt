@@ -2709,6 +2709,12 @@ private fun SendPreviewSheet(d: PurchaseListDetail, vm: ListDetailViewModel, onR
     var excluded by remember { mutableStateOf(setOf<String>()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // ledger 205: what a firm a seller declared by phone still owes before its own first request
+    // (the refusal's `code`: "agreement" | "plate") — the door to it is drawn under the server's sentence
+    var owed by remember { mutableStateOf<String?>(null) }
+    var showAgreement by remember { mutableStateOf(false) }
+    var showCompany by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     // ledger 122: rows nobody sells go out too (Workis sources them) — closed only when nothing
     // at all is left to ask for; what is missing the server refuses with its own sentence
     val canSend = groups.any { it.key !in excluded }
@@ -2725,6 +2731,15 @@ private fun SendPreviewSheet(d: PurchaseListDetail, vm: ListDetailViewModel, onR
                 }
             }
             error?.let { Text(it, color = colors.danger, fontSize = 13.sp) }
+            when (owed) {
+                // the membership agreement, accepted once: the existing `agreement/pending/` paper
+                "agreement" -> OrderDoorRow(WorkisIcons.DocText, stringResource(R.string.entry_open_agreement)) {
+                    scope.launch { Graph.auth.refreshAgreementPending() }
+                    showAgreement = true
+                }
+                // the tax plate is uploaded on the Firma page
+                "plate" -> OrderDoorRow(WorkisIcons.Building, stringResource(R.string.entry_open_company)) { showCompany = true }
+            }
             groups.forEach { g ->
                 val uncovered = g.key == "~uncovered"
                 val off = g.key in excluded
@@ -2744,9 +2759,10 @@ private fun SendPreviewSheet(d: PurchaseListDetail, vm: ListDetailViewModel, onR
             }
             Row { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = colors.muted) }; Spacer(Modifier.weight(1f))
                 Button(onClick = {
-                    busy = true
+                    busy = true; owed = null
                     vm.requestQuotes(excluded.toList()) { ok, msg, code ->
                         busy = false
+                        if (!ok && (code == "agreement" || code == "plate")) owed = code
                         // ledger 124: the refusal's `code` says where its sentence belongs —
                         // `row_incomplete` → the list page, the first open row opens; any other
                         // code → printed here, the sheet stays; no key (older server) → the old guess
@@ -2766,6 +2782,18 @@ private fun SendPreviewSheet(d: PurchaseListDetail, vm: ListDetailViewModel, onR
                     if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OnKiremitFill) else Text(stringResource(R.string.send_action), fontWeight = FontWeight.SemiBold)
                 } }
             Spacer(Modifier.height(30.dp))
+        }
+    }
+    // both open OVER the sheet, which stays as it was (ledger 205)
+    val whole = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+    if (showAgreement) androidx.compose.ui.window.Dialog(onDismissRequest = { showAgreement = false }, properties = whole) {
+        ai.workis.jowi.ui.screens.AgreementReacceptScreen(onClose = { showAgreement = false }, vm = viewModel(key = "entry-agreement"))
+    }
+    if (showCompany) androidx.compose.ui.window.Dialog(onDismissRequest = { showCompany = false }, properties = whole) {
+        ai.workis.jowi.ui.screens.console.ConsoleSub(stringResource(R.string.company_title), { showCompany = false }) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Spacer(Modifier.height(8.dp)); CompanySections(CompanyMode.Company); Spacer(Modifier.height(30.dp))
+            }
         }
     }
 }

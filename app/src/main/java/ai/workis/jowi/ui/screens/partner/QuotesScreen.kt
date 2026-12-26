@@ -222,12 +222,17 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
     var pdf by remember { mutableStateOf<Pair<String, String>?>(null) } // url to title
     var reviseFor by remember { mutableStateOf<SellerInvitation?>(null) }
     var phoneOrder by remember { mutableStateOf(false) }
+    var phoneFix by remember { mutableStateOf<ai.workis.jowi.data.PhoneOrderFix?>(null) }
     val rows = vm.invitations
     ai.workis.jowi.ui.components.ChangesWatch("quotes", "orders") { vm.load() } // changes/ (2026-10-03)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(stringResource(R.string.quotes_sub), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted) }
         item { NoteBand(vm.note) }
-        vm.phoneForm?.let { f -> item { PhoneOrderDoor(f) { phoneOrder = true } } }
+        vm.phoneForm?.let { f ->
+            // ledger 205: a customer said a figure of a phone order is wrong — above the door, whatever `can` says
+            items(f.pendingFixes, key = { "fix-" + it.orderId }) { fix -> PhoneFixSection(fix) { phoneFix = fix } }
+            item { PhoneOrderDoor(f) { phoneOrder = true } }
+        }
         when {
             rows != null -> {
                 if (rows.isEmpty()) item { Text(stringResource(R.string.quotes_empty), fontSize = 13.sp, color = colors.faint) }
@@ -250,6 +255,9 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
     }
     pdf?.let { (url, title) -> PdfViewerDialog(title, url = url, fileName = "workis.pdf") { pdf = null } }
     if (phoneOrder) vm.phoneForm?.let { f -> PhoneOrderSheet(f, onOpened = { vm.load() }) { phoneOrder = false } }
+    phoneFix?.let { fix ->
+        PhoneFixSheet(fix, onDone = { said -> phoneFix = null; vm.note = said; vm.load() }) { phoneFix = null }
+    }
     reviseFor?.let { inv ->
         AlertDialog(
             onDismissRequest = { reviseFor = null },
