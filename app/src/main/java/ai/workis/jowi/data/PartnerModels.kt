@@ -812,6 +812,8 @@ data class PLProposal(
     @Serializable(with = PLMatrixTolerant::class) val matrix: PLMatrix? = null,
     /** Ledger 128 (2026-11-25, `quote_currency.own_rate`): the currency the figures are read in and the ones the buyer writes ITS OWN rate for; null = one currency. The rate stays on the device. */
     @Serializable(with = PLOwnRateTolerant::class) val ownRate: PLOwnRate? = null,
+    /** Ledger 204: the request was asked of ONE seller — nothing to compare: no "pick all", the quote reads as the order to approve. */
+    @Serializable(with = FlexBool::class) val single: Boolean? = null,
 )
 
 /** `proposal.ownRate {base, currencies}` — `currencies` never holds `base` or an empty code. */
@@ -1317,6 +1319,8 @@ data class SellerInvitation(
     val currencies: List<String>? = null,
     /** The server's sentence for the seller, printed above the prices as sent. */
     /** Ledger 203: the buyer asked this seller AGAIN from an earlier order — one sentence, printed above the form as sent. */
+    /** Ledger 204: the unsent form as the page carries it, kept RAW — read only through [standardSeed]. */
+    val draft: kotlinx.serialization.json.JsonElement? = null,
     val reorderNote: String? = null,
     val currencyNote: String? = null,
     /** Ledger 109: the rates an `askVat` line picks from — `[{value, label}]`; no fixed list in the app. */
@@ -1329,7 +1333,21 @@ data class SellerInvitation(
 }
 
 @Serializable
-data class SellerInvitations(val invitations: List<SellerInvitation>? = null)
+data class SellerInvitations(
+    val invitations: List<SellerInvitation>? = null,
+    /** Ledger 204: what sending MEANS — one sentence printed as sent on top of the quote form; "" = nothing. */
+    val signNotice: String? = null,
+    /** Whether the seller has ever said its standard terms — decides how the "keep as my standard" switch opens. */
+    @Serializable(with = FlexBool::class) val hasStandardTerms: Boolean? = null,
+)
+
+/**
+ * Ledger 204: the invitation's `draft` is read for ONE thing — a draft marked `standard: true` is the
+ * seller's standard terms, seeding a form nothing was typed in yet (Django `quote_standard.seed`).
+ * A typed draft comes from `quote/draft/` as before; an odd shape reads as "no seed".
+ */
+fun standardSeed(draft: kotlinx.serialization.json.JsonElement?): JsonObject? =
+    (draft as? JsonObject)?.takeIf { (it["standard"] as? JsonPrimitive)?.let { p -> !p.isString && p.content == "true" } == true }
 
 @Serializable
 data class QuoteSubmitResult(

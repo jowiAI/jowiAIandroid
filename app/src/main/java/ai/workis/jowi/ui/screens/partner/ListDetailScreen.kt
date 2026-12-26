@@ -2276,6 +2276,14 @@ private fun OrderLettersSheet(d: PurchaseListDetail, vm: ListDetailViewModel, on
     val lang by Graph.language.collectAsState()
     val locale = Locale.forLanguageTag(lang)
     val fieldColors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border, focusedTextColor = colors.ink, unfocusedTextColor = colors.ink, cursorColor = colors.blue)
+    // choosing a quote is the buyer's signature (ledger 204) — asked once, before the post
+    var asking by remember { mutableStateOf(false) }
+    if (asking) {
+        ConfirmDialog(
+            stringResource(if (all.size > 1) R.string.place_orders else R.string.place_order), stringResource(R.string.award_confirm),
+            destructive = false, onDismiss = { asking = false },
+        ) { vm.placeOrders(selectionsBody(items, vm.picks), onPlaced = onDismiss) }
+    }
     ModalBottomSheet(onDismissRequest = { if (!vm.placing) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.canvas) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             // the toolbar: ✕ · the title · the one kiremit action
@@ -2286,7 +2294,7 @@ private fun OrderLettersSheet(d: PurchaseListDetail, vm: ListDetailViewModel, on
                     fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
                 Button(
-                    onClick = { vm.placeOrders(selectionsBody(items, vm.picks), onPlaced = onDismiss) },
+                    onClick = { asking = true },
                     enabled = !vm.placing && all.isNotEmpty(),
                     colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill),
                     modifier = Modifier.height(38.dp),

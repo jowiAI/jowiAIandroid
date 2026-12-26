@@ -146,6 +146,11 @@ class QuotesViewModel : ViewModel() {
     /** Counts the answered reads — a card's chosen stage is forgotten on every reload (ledger 75), so it opens on its current one. */
     var loadGen by mutableIntStateOf(0)
         private set
+    /** Ledger 204: the sentence printed on top of the quote form ("" = nothing) and whether standard terms were ever said. */
+    var signNotice by mutableStateOf("")
+        private set
+    var hasStandardTerms by mutableStateOf(false)
+        private set
     /** The phone order's door (ledger 202): no answer (an older server, a failed read) = nothing drawn. */
     var phoneForm by mutableStateOf<ai.workis.jowi.data.PhoneOrderForm?>(null)
         private set
@@ -154,7 +159,10 @@ class QuotesViewModel : ViewModel() {
     fun load() {
         viewModelScope.launch {
             val (r, err) = partnerCall(lang) { Graph.api.sellerInvitations() }
-            if (r != null) { invitations = r.invitations.orEmpty(); error = null; loadGen++ } else error = err
+            if (r != null) {
+                invitations = r.invitations.orEmpty(); error = null; loadGen++
+                signNotice = r.signNotice.orEmpty(); hasStandardTerms = r.hasStandardTerms == true
+            } else error = err
         }
         viewModelScope.launch {
             partnerCall(lang) { Graph.api.phoneOrderForm() }.first?.let { phoneForm = it }
@@ -847,6 +855,8 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     var warrantyMonths by rememberSaveable { mutableStateOf("") }
     var warrantyText by rememberSaveable { mutableStateOf("") }
     var returnsText by rememberSaveable { mutableStateOf("") }
+    // "keep these terms as my standard" (ledger 204): on until the seller has said them once; rides with Send only
+    var keepStandard by rememberSaveable { mutableStateOf(!vm.hasStandardTerms) }
     // ledger 196: the load the seller states beside the packaging — all optional, never in the Send guard
     var pieceW by rememberSaveable { mutableStateOf("") }
     var pieceL by rememberSaveable { mutableStateOf("") }
@@ -961,6 +971,24 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
             }
         }
     }
+    /**
+     * The seller's standard terms into an untouched form (ledger 204, `draft.standard` on the invitation): the
+     * terms only — never a price, an amount, a note, a letter or the load. They only FILL; not saved as a
+     * draft until the seller edits (the signature after the seed is the saved one).
+     */
+    fun seedStandard() {
+        val d = ai.workis.jowi.data.standardSeed(inv.draft) ?: return
+        d.text("lead_time_days", "leadTimeDays")?.let { leadTime = it }
+        d.text("valid_days", "validDays")?.let { validDays = it }
+        d.text("vade_days", "vadeDays")?.toIntOrNull()?.takeIf { it in listOf(0, 30, 45, 60, 90) }?.let { vade = it }
+        d.text("delivery_mode", "deliveryMode")?.takeIf { it == "workis_kargo" || it == "satici_teslim" }?.let { delivery = it }
+        (d["terms"] as? JsonObject)?.let { tm ->
+            tm.text("packaging")?.let { packaging = it }
+            tm.text("warranty_months", "warrantyMonths")?.let { warrantyMonths = it }
+            tm.text("warranty_text", "warrantyText")?.let { warrantyText = it }
+            tm.text("returns_text", "returnsText")?.let { returnsText = it }
+        }
+    }
     fun saveDraftNow() {
         val sig = signature()
         if (!draftReady || sent || sig == lastSaved) return
@@ -972,7 +1000,8 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     LaunchedEffect(invitationId) {
         val untouched = signature()
         val d = vm.draft(invitationId)
-        if (d != null && signature() == untouched) applyDraft(d)
+        // a typed draft wins; nothing typed yet → the form opens with the seller's standard terms
+        if (signature() == untouched) { if (d != null) applyDraft(d) else seedStandard() }
         lastSaved = signature(); draftReady = true
     }
     val sig = signature()
@@ -990,7 +1019,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                 onClick = {
                     // the web refuses Send without packaging and warranty months — the same here
                     if (termsMissing) { error = guardText; tab = 0 }
-                    else { busy = true; error = null; scope.launch { val (ok, msg) = vm.submit(invitationId, body()); busy = false; if (ok) { sent = true; onClose() } else error = msg } }
+                    else { busy = true; error = null; scope.launch { val (ok, msg) = vm.submit(invitationId, if (keepStandard) JsonObject(body() + ("saveStandard" to JsonPrimitive(true))) else body()); busy = false; if (ok) { sent = true; onClose() } else error = msg } }
                 },
                 enabled = canSend, colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.surface, disabledContentColor = colors.faint), modifier = Modifier.height(36.dp),
             ) {
@@ -1003,6 +1032,8 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
             Text(inv.buyer?.short.orEmpty() + (inv.buyer?.city?.let { " ($it)" } ?: ""), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
             // the request's own term, above the price grid
             DeliveryPlaceLine(inv.deliveryPlace)
+            // what sending MEANS — the server's sentence, right under the bar's "Gönder" (ledger 204)
+            vm.signNotice.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint) }
             // asked again from an earlier order: where the form's values came from, as sent (ledger 203)
             inv.reorderNote?.takeIf { it.isNotEmpty() }?.let { rn ->
                 Row(verticalAlignment = Alignment.Top) {
@@ -1118,6 +1149,11 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                         FormRow(stringResource(R.string.term_warranty_months), warrantyMonths, { warrantyMonths = it.filter(Char::isDigit) }, onCommit = { saveDraftNow() }, tick = false, placeholder = "—", keyboardType = KeyboardType.Number, mono = true)
                         FormRow(stringResource(R.string.term_warranty_text), warrantyText, { warrantyText = it }, onCommit = { saveDraftNow() }, tick = false, stacked = true, maxLines = 3)
                         FormRow(stringResource(R.string.term_returns), returnsText, { returnsText = it }, onCommit = { saveDraftNow() }, tick = false, stacked = true, maxLines = 3)
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+                            Text(stringResource(R.string.quote_keep_standard), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, modifier = Modifier.weight(1f))
+                            Spacer(Modifier.width(10.dp))
+                            androidx.compose.material3.Switch(checked = keepStandard, onCheckedChange = { keepStandard = it }, colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = colors.blue))
+                        }
                     }
                     Text(stringResource(R.string.quote_terms_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
                     Text(stringResource(R.string.term_returns_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))

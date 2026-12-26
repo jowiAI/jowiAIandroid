@@ -230,6 +230,8 @@ internal fun DecisionPage(d: PurchaseListDetail, vm: ListDetailViewModel, onAwar
     }
     val cols = remember(p) { cmpCols(p) }
     val quoting = d.isQuoting
+    // asked of one seller (ledger 204): its quote is the order to approve — nothing to pick between
+    val single = p?.single == true
     val picks = vm.picks
     val parts = cmpParts(rows, picks)
     val lang by Graph.language.collectAsState()
@@ -282,7 +284,10 @@ internal fun DecisionPage(d: PurchaseListDetail, vm: ListDetailViewModel, onAwar
     own?.let { OwnRateBox(it, ownRates) { v -> ownRates = v; OwnRateStore.save(listId, v) } }
 
     CompositionLocalProvider(LocalOwnRate provides own?.let { OwnRateView(it, ownRates) }) {
-        CompareTable(rows, cols, picks, quoting, units, vm)
+        if (quoting && single) {
+            Text(stringResource(R.string.proposal_single_title), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
+        }
+        CompareTable(rows, cols, picks, quoting, bulk = quoting && !single, units, vm)
     }
 
     // one block per quote: what the selection gives it, its terms as the server's lines
@@ -326,7 +331,7 @@ internal fun DecisionPage(d: PurchaseListDetail, vm: ListDetailViewModel, onAwar
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                 ) {
                     if (vm.placing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OnKiremitFill)
-                    else Text("✓ " + stringResource(R.string.award_action), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    else Text("✓ " + stringResource(if (single) R.string.award_action_one else R.string.award_action), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 }
             }
         }
@@ -360,7 +365,7 @@ private val NAME_WIDTH = 250.dp
  * at least; at 600 dp and wider the band is a fixed 250 dp block on the left.
  */
 @Composable
-private fun CompareTable(rows: List<CmpRow>, cols: List<CmpCol>, picks: Map<String, String>, quoting: Boolean, units: List<WorkisUnit>?, vm: ListDetailViewModel) {
+private fun CompareTable(rows: List<CmpRow>, cols: List<CmpCol>, picks: Map<String, String>, quoting: Boolean, bulk: Boolean, units: List<WorkisUnit>?, vm: ListDetailViewModel) {
     val colors = WorkisTheme.colors
     var colStart by rememberSaveable { mutableIntStateOf(0) }
     val shape = RoundedCornerShape(20.dp)
@@ -372,7 +377,7 @@ private fun CompareTable(rows: List<CmpRow>, cols: List<CmpCol>, picks: Map<Stri
         val window = cols.subList(start, start + k)
         val known = cols.map { it.id }.toSet()
         Column(Modifier.fillMaxWidth()) {
-            if (quoting) {
+            if (bulk) {
                 var open by remember { mutableStateOf(false) }
                 Box {
                     Row(

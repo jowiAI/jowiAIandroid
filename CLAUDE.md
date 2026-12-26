@@ -453,6 +453,15 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   with a green tick, the buyer's name, `poNumbers` (mono, selectable), `phone_order_not_signed` (beige) on `signed == false`; then
   `phone_order_send`: `message.text` selectable, `phone_order_whatsapp` = ACTION_VIEW `message.whatsapp` as sent, `phone_order_share` =
   ACTION_SEND, footer `phone_order_send_hint` (ledger 203); the bar keeps "Tamam", Teklifler reads again.
+- Choosing is signing (ledger 204). Seller (`QuotesScreen.kt`): `seller/invitations/` root `signNotice` (non-empty) is one faint line
+  on top of the quote form, above the reorder and currency notes, as sent; root `hasStandardTerms` false → the `quote_keep_standard`
+  switch (after the returns field) opens ON, true → OFF; on → Send carries `saveStandard: true`, the draft autosave NEVER. The
+  invitation's `draft` is kept RAW and read only by `standardSeed` (`standard: true`, a real bool): when `quote/draft/` gives no draft
+  and the form is untouched, `seedStandard` fills lead time, validity, vade (0/30/45/60/90 only), delivery mode, packaging, warranty
+  months / text, returns — never a price, amount, note, letter or load; not saved as a draft until the seller edits. Buyer:
+  `proposal.single` while quoting → no "pick all" menu in `CompareTable` (`bulk`), `proposal_single_title` above the table, the button
+  reads `award_action_one`; the cell ticks and "take all from seller" stay. The order-letters sheet's fill button asks first
+  (`ConfirmDialog`, title = the button's own word, `award_confirm`), then `lists/{id}/award/` as before.
 - Catalogue open by default (ledger 173): `company/` › `catalogHelper.granted` with `grantedAt: null` reads `catalog_helper_default`
   (no date); the console partner row's `catalogHelper.byDefault == true` prints `catalog_helper_by_default`, never `since`.
 - Jowi asks first (ledger 157): `POST ask/` may answer `kind: "ask"` — `askOptions` then `showAll` (muted) are drawn as the turn's
