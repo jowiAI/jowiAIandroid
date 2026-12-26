@@ -706,6 +706,8 @@
     <string name="email_label">Work email</string>
     <string name="email_placeholder">you@company.com</string>
     <string name="email_section">WORK EMAIL</string>
+    <string name="entry_open_agreement">Open the agreement</string>
+    <string name="entry_open_company">Open the Firma page</string>
     <string name="everything_quoted">Everything it quoted</string>
     <string name="ex_vat_word">excl. VAT</string>
     <string name="exclude_seller">Skip</string>
@@ -1319,6 +1321,11 @@
     <string name="payout_title">Payout account and tax status</string>
     <string name="pdf_too_big">The PDF exceeds 5 MB — choose a smaller file.</string>
     <string name="permissions_title">Permissions</string>
+    <string name="phone_fix_correct">Correct the order</string>
+    <string name="phone_fix_hold">The delivery mark and the invoice wait until you correct the order or say the figures are right. The earlier figures stay in the record.</string>
+    <string name="phone_fix_note">Your note (optional)</string>
+    <string name="phone_fix_says">Your customer says a price or a quantity is wrong</string>
+    <string name="phone_fix_stand">The figures are right</string>
     <string name="phone_order_add_product">Add a product</string>
     <string name="phone_order_address">Address</string>
     <string name="phone_order_choose">Choose</string>

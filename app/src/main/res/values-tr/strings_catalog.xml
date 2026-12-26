@@ -706,6 +706,8 @@
     <string name="email_label">İş e-postası</string>
     <string name="email_placeholder">ornek@firma.com</string>
     <string name="email_section">İŞ E-POSTASI</string>
+    <string name="entry_open_agreement">Sözleşmeyi aç</string>
+    <string name="entry_open_company">Firma sayfasını aç</string>
     <string name="everything_quoted">Teklif verdiği her şey</string>
     <string name="ex_vat_word">KDV hariç</string>
     <string name="exclude_seller">Atla</string>
@@ -1319,6 +1321,11 @@
     <string name="payout_title">Ödeme hesabı ve vergi durumu</string>
     <string name="pdf_too_big">PDF 5 MB\'ı aşıyor — daha küçük bir dosya seçin.</string>
     <string name="permissions_title">Yetkiler</string>
+    <string name="phone_fix_correct">Siparişi düzelt</string>
+    <string name="phone_fix_hold">Siparişi düzeltene ya da rakamların doğru olduğunu bildirene kadar teslim işareti ve fatura bekler. Önceki rakamlar kayıtta kalır.</string>
+    <string name="phone_fix_note">Notunuz (isteğe bağlı)</string>
+    <string name="phone_fix_says">Müşteriniz bir fiyatın ya da miktarın yanlış olduğunu söylüyor</string>
+    <string name="phone_fix_stand">Rakamlar doğru</string>
     <string name="phone_order_add_product">Ürün ekle</string>
     <string name="phone_order_address">Adres</string>
     <string name="phone_order_choose">Seçin</string>
