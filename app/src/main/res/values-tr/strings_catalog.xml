@@ -167,8 +167,9 @@
     <string name="awaiting_quote">teklif bekleniyor</string>
     <string name="awaiting_your_pick">seçiminizi bekliyor</string>
     <string name="awaiting_your_quote">teklifinizi bekliyor</string>
-    <string name="award_action">Onayla ve sipariş ver</string>
-    <string name="award_confirm">Kazanan her satıcı için bir sipariş oluşturulacak. Devam edilsin mi?</string>
+    <string name="award_action">Onayla ve imzala — siparişleri oluştur</string>
+    <string name="award_action_one">Onayla ve imzala — siparişi oluştur</string>
+    <string name="award_confirm">Seçimi onaylayıp siparişleri oluşturuyorsunuz. Bir teklifi seçmek koşullarını kabul etmek ve imzanızdır: sipariş sözleşmesi satıcının teklifiyle yürürlüğe girer. Onaylıyor musunuz?</string>
     <string name="awarded_title">Verilen sipariş</string>
     <string name="back">Geri</string>
     <string name="badge_handoff">DEVİR</string>
@@ -1446,6 +1447,7 @@
     <string name="project_hint">satın almalar bu projeye kaydedilir — teslimatlar projenin adresine gider</string>
     <string name="project_label">Proje</string>
     <string name="proposal_empty">Henüz teklif yok — satıcılar davet edildi; teklifler geldikçe öneri kendiliğinden oluşur.</string>
+    <string name="proposal_single_title">Teklif — onayınızı bekleyen sipariş</string>
     <string name="proposal_title">Kapsama önerisi</string>
     <string name="provenance_behind">Arkasındaki sorun</string>
     <string name="provenance_job_read">Jowi işi şöyle okudu</string>
@@ -1471,6 +1473,7 @@
     <string name="quote_from_hint">Değiştirmek için dokunun ve Jowi\'ye bir cümleyle söyleyin: kaç teklif, isterseniz hangi firmalardan.</string>
     <string name="quote_from_title">Kimden teklif isteyelim?</string>
     <string name="quote_from_understood">Şöyle anladım</string>
+    <string name="quote_keep_standard">Bu koşullar standart koşullarım olsun — sonraki teklifim bunlarla açılsın</string>
     <string name="quote_list_word">liste</string>
     <string name="quote_load_h">yükseklik</string>
     <string name="quote_load_hint">İsteğe bağlı. Kargocular taşıma teklifi verirken okur. Parçanın üç ölçüsü metre cinsinden ve birlikte yazılır.</string>

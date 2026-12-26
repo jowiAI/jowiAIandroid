@@ -167,8 +167,9 @@
     <string name="awaiting_quote">awaiting quote</string>
     <string name="awaiting_your_pick">awaiting your pick</string>
     <string name="awaiting_your_quote">awaiting your quote</string>
-    <string name="award_action">Award and order</string>
-    <string name="award_confirm">One order per winning seller will be created. Continue?</string>
+    <string name="award_action">Approve and sign — create orders</string>
+    <string name="award_action_one">Approve and sign — create the order</string>
+    <string name="award_confirm">Approve the selection and create the orders? Choosing a quote accepts its terms and is your signature: the order contract comes into force with the seller\'s quote.</string>
     <string name="awarded_title">Awarded</string>
     <string name="back">Back</string>
     <string name="badge_handoff">HANDOFF</string>
@@ -1446,6 +1447,7 @@
     <string name="project_hint">purchases are filed under this project — deliveries go to its address</string>
     <string name="project_label">Project</string>
     <string name="proposal_empty">No quotes yet — sellers are invited; the proposal builds itself as quotes arrive.</string>
+    <string name="proposal_single_title">The quote — your order to approve</string>
     <string name="proposal_title">Coverage proposal</string>
     <string name="provenance_behind">The problem behind it</string>
     <string name="provenance_job_read">How Jowi read the job</string>
@@ -1471,6 +1473,7 @@
     <string name="quote_from_hint">Tap to change it and tell Jowi in a sentence: how many quotes and, if you like, from which firms.</string>
     <string name="quote_from_title">Whom shall we ask for quotes?</string>
     <string name="quote_from_understood">I understood</string>
+    <string name="quote_keep_standard">Keep these terms as my standard terms — my next quote opens with them</string>
     <string name="quote_list_word">list</string>
     <string name="quote_load_h">height</string>
     <string name="quote_load_hint">Optional. Carriers read it when they quote the transport. The piece\'s three measures are written together, in metres.</string>
