@@ -193,8 +193,9 @@ fun ConsoleQuestionsScreen(
         AnswerSheet(
             question = q.q ?: "",
             busy = vm.busyId != null,
-            // ledger 190: an address request (by its tag, never its text) is not taught by default
-            teachDefault = AddressChange.teachDefault(q.tag),
+            // ledger 220: "Jowi'ye öğret" arrives OFF on the desk's sheet (the expert's keeps it on)
+            teachDefault = false,
+            onCloseUnanswered = q.id?.let { id -> { answering = null; vm.questionDone(id) } },
             footnote = if (q.isAddressChange) stringResource(R.string.answer_address_change_sub) else null,
             onDismiss = { answering = null },
             onSend = { answer, teach ->

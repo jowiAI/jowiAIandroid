@@ -519,6 +519,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   busy-guarded → `applications/{id}/update/ {field: "email", value}`; asked = sheet closes, `message` in the note band, the row keeps
   the old address, no tick; a refusal stays in the sheet in danger ink. Sorular: `tag == "address-change"` (ConsoleQuestion and the
   summary's rows; never the text) → `AnswerSheet` teach starts OFF and `answer_address_change_sub` stands under the field.
+  Ledger 220: the desk's `AnswerSheet` ends with `close_unanswered` (accent text) + `close_unanswered_sub`, asked once
+  (`ConfirmDialog`, the same two strings), then the existing `questions/{id}/done/`; teach starts OFF on the desk for every question.
+  The expert seat's sheet has no such row and keeps teach on (`onCloseUnanswered` null, `teachDefault` true).
   Ledger 192: the detail's `addressChange {new, askedAt, expiresAt}` (`AddressPendingTolerant` — null, absent, junk or an empty `new`
   = no line) draws `AddressPendingLine` (Clock + `account_email_pending` with `new` and `expiresAt` through `WorkisClock.stamp`, beige
   ink) right under the account's e-mail row and under the sheet's form, there with `account_email_pending_again`; the ask button stays
