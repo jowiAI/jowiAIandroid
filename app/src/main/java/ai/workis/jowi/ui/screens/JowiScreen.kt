@@ -2413,8 +2413,5 @@ private fun VariantPicker(variants: List<AskVariant>, sku: String, enabled: Bool
     }
 }
 
-private fun variantText(v: AskVariant): String {
-    val label = v.label?.takeIf { it.isNotEmpty() } ?: v.sku.orEmpty()
-    val price = v.price ?: return label
-    return label + " · " + WorkisMoney.text(price, v.currency?.takeIf { it.isNotEmpty() })
-}
+/** The label (the sku when empty) and nothing else — no price on the pick card (ledger 213). */
+private fun variantText(v: AskVariant): String = v.label?.takeIf { it.isNotEmpty() } ?: v.sku.orEmpty()

@@ -482,7 +482,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - Two taps on a live catalogue row (ledger 209): the picture of a band row and of an offer row is a `ZoomThumb` (ledger 153's dialog,
   no photo = no tap); the rest of the row keeps its action (band opens, offer row opens the edit sheet).
 - Jowi's purchase card (ledgers 210–212, `JowiScreen.kt` match card, `JowiCardMemory.kt` `DestinationLine`): a matched product prints
-  NO price (`priceMin` / `priceMax` / `currency` are not drawn) and its name is never cut (no `maxLines`). The destination: `dest_list_name`
+  NO price (`priceMin` / `priceMax` / `currency` are not drawn; a variant option is its `label`, else `sku`, never `price` — ledger 213) and its name is never cut (no `maxLines`). The destination: `dest_list_name`
   + ":" — with no server title the name field stands under it at full width (placeholder `dest_name_placeholder`), else the title beside
   it; the link under it is `dest_or_existing` while nothing is picked and drafts wait, `dest_change` once a list is picked or the server
   named one, none otherwise — accent text, never blue. "Teklif topla" is the card's one button: full width, 44dp, its own block; the
