@@ -710,6 +710,11 @@ data class AskTurn(
 data class AskLine(
     @Serializable(with = FlexString::class) val id: String? = null,
     /**
+     * The turn's work is done (ledger 222): the server decides, every row of a turn carries the same
+     * value, a withdrawn stub carries none (absent = false). Never derived from `listId` / `handedOff`.
+     */
+    @Serializable(with = FlexBool::class) val settled: Boolean? = null,
+    /**
      * The photo a question was asked with (ledger 119) — the firm's own key, drawn through
      * `image/?k=`; a photo sent without words has `text == "📷"`. A `source: "photo"` answer row
      * may carry `canSource` / `suggestions` too (Django's second round) — read when sent.
@@ -892,3 +897,9 @@ data class AccountDeletion(
 
 @Serializable
 data class AccountDeletionConfirm(val confirm: String)
+
+/**
+ * The home page looks at the LAST row of the history only (ledger 222): settled → neither the
+ * "Son hareket" line nor Jowi's row is drawn, and no earlier unfinished turn is looked for.
+ */
+fun lastTurnSettled(rows: List<AskLine>): Boolean = rows.lastOrNull()?.settled == true

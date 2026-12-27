@@ -99,7 +99,9 @@ class PanelDeskViewModel : ViewModel() {
         if (r is ApiResult.Ok) history = r.value.lines.orEmpty()
     }
 
-    private val shown get() = history.orEmpty().filter { it.hidden != true && !it.text.isNullOrBlank() }
+    /** Nothing when the history's last turn is settled (ledger 222) — a finished move is not the home page's. */
+    private val shown get() = history.orEmpty().takeUnless { ai.workis.jowi.data.lastTurnSettled(it) }.orEmpty()
+        .filter { it.hidden != true && !it.text.isNullOrBlank() }
 
     /** The newest notification card (`kind: "lines"`), else the newest row that is not the asker's own. */
     val jowiRow: AskLine? get() = shown.let { rows -> rows.lastOrNull { it.kind == "lines" } ?: rows.lastOrNull { it.who != "user" } }

@@ -159,6 +159,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   a `ZoomThumb`, its OWN clickable: the tap ONLY enlarges, never picks, adds or ticks. `ImageZoomDialog` shows `r=card` at once, the
   name under it, "Tamam" / back closes; pinch + double tap zoom, past 1.5× the original (`r=master`) is fetched ONCE and swapped in.
   No key → nothing to tap. Images go through `ImageCache` (the shared client) — no image library.
+- A finished move is not the home page's (ledger 222, `PanelDesk.kt`): `ask/history/` rows carry `settled`; the Panel's "Son hareket"
+  line and Jowi's row read NOTHING when the LAST row's `settled` is true (`lastTurnSettled`) — no earlier turn is looked for. The Jowi
+  tab's own history is unchanged; "finished" is never derived from `listId` / `handedOff`.
 - Tab sets: role 3/4 and 5 → Panel · Hesap · Jowi; others → Pazar|Başvuru · Hesap · Jowi. Talepler (`cases/`) is retired.
   A DRIVER seat (`workis.scope == "driver"`, ledger 187, `WorkspacesStore.isDriver`) → Rotam · Hesap only (no Pazar, Başvuru, Jowi;
   `company/` not asked); the scope is kept in prefs `workis_seat_scope` (no Pazar flash on launch) and wiped on sign-out.
@@ -519,8 +522,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   busy-guarded → `applications/{id}/update/ {field: "email", value}`; asked = sheet closes, `message` in the note band, the row keeps
   the old address, no tick; a refusal stays in the sheet in danger ink. Sorular: `tag == "address-change"` (ConsoleQuestion and the
   summary's rows; never the text) → `AnswerSheet` teach starts OFF and `answer_address_change_sub` stands under the field.
-  Ledger 220: the desk's `AnswerSheet` ends with `close_unanswered` (accent text) + `close_unanswered_sub`, asked once
-  (`ConfirmDialog`, the same two strings), then the existing `questions/{id}/done/`; teach starts OFF on the desk for every question.
+  Ledger 220: the desk's `AnswerSheet` ends with `close_unanswered` (accent text, no footer — ledger 221), asked once
+  (`ConfirmDialog`: that word and `close_unanswered_sub`), then the existing `questions/{id}/done/`; teach starts OFF on the desk for every question.
   The expert seat's sheet has no such row and keeps teach on (`onCloseUnanswered` null, `teachDefault` true).
   Ledger 192: the detail's `addressChange {new, askedAt, expiresAt}` (`AddressPendingTolerant` — null, absent, junk or an empty `new`
   = no line) draws `AddressPendingLine` (Clock + `account_email_pending` with `new` and `expiresAt` through `WorkisClock.stamp`, beige

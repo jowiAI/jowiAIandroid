@@ -70,7 +70,7 @@ fun AnswerSheet(
                 value = answer,
                 onValueChange = { answer = it },
                 placeholder = { Text(stringResource(R.string.answer_placeholder), color = colors.faint) },
-                minLines = 3,
+                minLines = 2, maxLines = 10,
                 shape = RoundedCornerShape(20.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Kiremit500,
@@ -103,13 +103,13 @@ fun AnswerSheet(
                 modifier = Modifier.fillMaxWidth().height(50.dp),
             ) { Text(stringResource(R.string.send), fontWeight = FontWeight.SemiBold) }
             if (onCloseUnanswered != null) {
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(10.dp))
+                // no footer here (ledger 221): the sub is said in the confirmation only
                 Text(
                     stringResource(R.string.close_unanswered), fontSize = 15.sp, fontWeight = FontWeight.Medium,
                     color = if (busy) colors.faint else colors.accentText,
                     modifier = Modifier.fillMaxWidth().clickable(enabled = !busy, role = Role.Button) { confirmClose = true }.padding(vertical = 8.dp),
                 )
-                Text(stringResource(R.string.close_unanswered_sub), color = colors.muted, fontSize = 12.sp, lineHeight = 17.sp)
             }
             Spacer(Modifier.height(24.dp))
         }

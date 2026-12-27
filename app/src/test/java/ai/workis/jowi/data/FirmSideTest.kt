@@ -59,4 +59,14 @@ class FirmSideTest {
         assertEquals("f9", band("""{"familyId": "f9"}""").pageFamily)
         assertNull(band("""{"src": [{"productId": "p1", "familyId": ""}]}""").pageFamily)
     }
+
+    @Test
+    fun aSettledLastTurnHidesTheHomePageMove() {
+        fun rows(json: String) = WorkisJson.decodeFromString<AskHistory>(json).lines.orEmpty()
+        assertTrue(lastTurnSettled(rows("""{"lines": [{"id": 1, "who": "user", "text": "a", "settled": true}, {"id": 2, "who": "jowi", "text": "b", "settled": true}]}""")))
+        // an earlier settled turn says nothing about the last one; absent = false
+        assertFalse(lastTurnSettled(rows("""{"lines": [{"id": 1, "text": "a", "settled": true}, {"id": 2, "text": "b"}]}""")))
+        assertFalse(lastTurnSettled(rows("""{"lines": [{"id": 1, "text": "a", "settled": false}]}""")))
+        assertFalse(lastTurnSettled(emptyList()))
+    }
 }
