@@ -425,6 +425,8 @@
     <string name="close_lead">Close</string>
     <string name="close_lead_confirm">Close this application?</string>
     <string name="close_question">Done</string>
+    <string name="close_unanswered">Close without answering</string>
+    <string name="close_unanswered_sub">The question leaves the list; no answer is sent and nothing is taught to Jowi.</string>
     <string name="closed_questions">questions closed</string>
     <string name="code_field">Code</string>
     <string name="code_hint_passkey">If no code arrives, try signing in with your passkey.</string>

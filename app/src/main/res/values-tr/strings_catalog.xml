@@ -425,6 +425,8 @@
     <string name="close_lead">Kapat</string>
     <string name="close_lead_confirm">Bu başvuru kapatılsın mı?</string>
     <string name="close_question">Kapat</string>
+    <string name="close_unanswered">Cevap vermeden kapat</string>
+    <string name="close_unanswered_sub">Soru listeden kalkar; cevap gönderilmez ve Jowi\'ye bir şey öğretilmez.</string>
     <string name="closed_questions">soru kapatıldı</string>
     <string name="code_field">Kod</string>
     <string name="code_hint_passkey">Kod gelmediyse geçiş anahtarınızla girmeyi deneyin.</string>
