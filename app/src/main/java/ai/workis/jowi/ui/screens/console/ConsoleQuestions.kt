@@ -60,6 +60,8 @@ fun ConsoleQuestionsScreen(
         if (lane == "jowi") vm.loadLane()
     }
 
+    var addressAsk by remember { mutableStateOf<ai.workis.jowi.data.AddressAsk?>(null) }
+    var askNote by remember { mutableStateOf<String?>(null) }
     val all = vm.questions?.questions.orEmpty()
     val topics = all.mapNotNull { it.topic }.distinct()
     val rows = if (topicFilter == null) all else all.filter { it.topic == topicFilter }
@@ -120,6 +122,7 @@ fun ConsoleQuestionsScreen(
         }
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            askNote?.let { n -> item { Text(n, fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted) } }
             items(rows) { q ->
                 Column(
                     modifier = Modifier
@@ -131,9 +134,10 @@ fun ConsoleQuestionsScreen(
                     Text(q.q ?: "—", color = colors.ink, fontSize = 14.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        q.kind?.let {
+                        // an address request says so by its tag (ledger 215), whatever its kind
+                        (if (q.isAddressChange) stringResource(R.string.badge_address_ask) else q.kind?.uppercase())?.let {
                             Text(
-                                it.uppercase(),
+                                it,
                                 fontFamily = WorkisMono,
                                 fontSize = 10.sp,
                                 letterSpacing = 1.sp,
@@ -151,9 +155,12 @@ fun ConsoleQuestionsScreen(
                         TextButton(onClick = { q.id?.let(vm::questionDone) }) {
                             Text(stringResource(R.string.close_question), color = colors.muted, fontSize = 13.sp)
                         }
-                        TextButton(onClick = { answering = q }) {
+                        // with the shortcut's data the row opens the firm's address change, written —
+                        // not the answer box
+                        val ask = q.addressChange
+                        TextButton(onClick = { if (ask != null) addressAsk = ask else answering = q }) {
                             Text(
-                                stringResource(R.string.answer_action),
+                                if (ask != null) stringResource(R.string.address_ask_open) + " →" else stringResource(R.string.answer_action),
                                 color = colors.accentText,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
@@ -170,6 +177,15 @@ fun ConsoleQuestionsScreen(
                 Spacer(Modifier.height(30.dp))
             }
         }
+    }
+
+    addressAsk?.let { a ->
+        AddressAskFromQuestion(
+            a,
+            // the server's 202 sentence on the list; the row closes itself once the new address confirms
+            onAsked = { askNote = it; vm.loadQuestions() },
+            onClose = { addressAsk = null },
+        )
     }
 
     // Answer + "teach Jowi" in one action (shared AnswerSheet)

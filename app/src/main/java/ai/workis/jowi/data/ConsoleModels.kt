@@ -355,6 +355,12 @@ data class ConsoleQuestion(
      * ordinary question; absent on an older server. The text is never parsed for it.
      */
     val tag: String? = null,
+    /**
+     * The shortcut's data (ledger 215): present = an address request this seat may send. Null for an
+     * ordinary question, a seat that may not, or an address already moved. `tag` still says what the
+     * row is; an address is never dug out of `q`.
+     */
+    @Serializable(with = AddressAskTolerant::class) val addressChange: AddressAsk? = null,
 ) {
     val isAddressChange: Boolean get() = AddressChange.isRequest(tag)
 
@@ -409,6 +415,21 @@ data class AddressPending(val new: String, val askedAt: String? = null, val expi
 }
 
 /** Anything but an object with a non-empty `new` reads as no change — a bad value never sinks the detail. */
+/** Ledger 215: `{applicationId, new}` on a Sorular row — both needed, the id a number or text; anything else reads null. */
+data class AddressAsk(val applicationId: String, val new: String)
+
+object AddressAskTolerant : KSerializer<AddressAsk?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("AddressAsk", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): AddressAsk? {
+        val json = decoder as? JsonDecoder ?: return null
+        val o = json.decodeJsonElement() as? JsonObject ?: return null
+        val id = (o["applicationId"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content?.trim()?.ifEmpty { null } ?: return null
+        val new = (o["new"] as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content?.trim()?.ifEmpty { null } ?: return null
+        return AddressAsk(id, new)
+    }
+    override fun serialize(encoder: Encoder, value: AddressAsk?) = encoder.encodeNull()
+}
+
 object AddressPendingTolerant : KSerializer<AddressPending?> {
     override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("AddressPending", PrimitiveKind.STRING)
     private fun text(e: JsonElement?) = (e as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content?.trim()?.ifEmpty { null }

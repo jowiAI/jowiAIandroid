@@ -527,6 +527,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `account_email_ask_title` and the address in force stands under its label. A read-only `FormRow` (`locked` / `frozen`, every
   screen — `ReadOnlyRow` in FormRows.kt): label and value on ONE line when both fit (measured), else the label with its lock on top
   and the value under it, left-aligned, whole, selectable — no line limit; editable rows unchanged. `FormSection` clips to its shape.
+  Ledgers 215 / 216: a Sorular row's `addressChange {applicationId, new}` (`AddressAskTolerant`: both needed, else null) is only the
+  shortcut's data — `tag` still says what the row is (badge `badge_address_ask`), the address is never dug out of `q`. With it the row's
+  button reads `address_ask_open` + " →" and opens the SAME sheet (`AddressAskFromQuestion`, the application's `AppDetailViewModel` bound
+  by id) with the new address written; under the footer `address_ask_from_request` (in force, new) in beige ink on the `beigeBg` band;
+  nothing is sent until the sheet's button, then the server's sentence stands on the list and the list is read again. The sheet's
+  new-address field carries a small muted label (`account_email_new`) above it and a muted pencil at its end that focuses it; in DARK
+  the field is a well on `canvas` (the sheet stays on `surface`), light unchanged — this sheet only so far.
 - Ledger 174: Sözleşmelerim = the LAST section of Firma bilgileri (`CompanySections.kt` `MyAgreementsSection`, Company mode only) from
   `GET company/agreements/` — only `latest` rows open (an absent `latest` reads true): title · v{version}, time · signer, then
   `my_agreements_in_force` (`current`) | `my_agreements_waits`, icon + word; the rest folded in "Önceki sürümler (n)" (`earlier_one`).

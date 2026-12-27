@@ -98,4 +98,16 @@ class AddressChangeTest {
         assertNull(detail("""{"id":41,"addressChange":"soon"}""").addressChange)
         assertEquals("—", detail("""{"id":41,"addressChange":{"new":"b@x.com"}}""").addressChange!!.until)
     }
+
+    @Test
+    fun theSorularRowCarriesTheShortcutOnlyWhenWhole() {
+        fun q(body: String) = WorkisJson.decodeFromString<ConsoleQuestion>(body)
+        val a = q("""{"id": 812, "tag": "address-change", "addressChange": {"applicationId": 6, "new": "yeni@firma.com"}}""").addressChange
+        assertEquals(AddressAsk("6", "yeni@firma.com"), a)
+        assertNull(q("""{"id": 1, "tag": "address-change", "addressChange": null}""").addressChange)
+        assertNull(q("""{"id": 1, "addressChange": {"applicationId": 6, "new": ""}}""").addressChange)
+        assertNull(q("""{"id": 1, "addressChange": {"new": "a@b.c"}}""").addressChange)
+        assertNull(q("""{"id": 1, "addressChange": "x"}""").addressChange)
+        assertNull(q("""{"id": 1}""").addressChange)
+    }
 }

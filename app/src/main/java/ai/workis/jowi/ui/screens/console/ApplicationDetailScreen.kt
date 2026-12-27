@@ -27,6 +27,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import ai.workis.jowi.ui.theme.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -144,6 +146,13 @@ class AppDetailViewModel : ViewModel() {
     var askingAddress by mutableStateOf(false)
         private set
 
+    /** Opened from a Sorular row (ledger 215): only the id is known; the address in force is read here. */
+    fun bindId(appId: String) {
+        if (id == appId) return
+        id = appId
+        load()
+    }
+
     fun bind(appId: String, row: ApplicationRow) {
         if (id == appId) return
         id = appId
@@ -191,6 +200,9 @@ class AppDetailViewModel : ViewModel() {
 
     /** The change that waits (ledger 192), from the last read; null = no line. */
     val addressPending: AddressPending? get() = detail?.addressChange?.takeIf { hasAccount }
+
+    /** The sentence of the last ask, handed to the screen that opened the sheet from a Sorular row. */
+    fun takeNote(): String? = actionNote.also { actionNote = null }
 
     /** After an ask: `addressChange` alone is replaced — typed fields stay; a failed read changes nothing. */
     private suspend fun rereadAddressChange() {
@@ -544,13 +556,27 @@ private fun AccountAddressCard(hasAccount: Boolean, consoleSeat: String?, onAsk:
  * confirm once the text has an "@", busy-guarded. Asked → the sheet closes and the server's sentence
  * is the detail's note; a refusal stays here in the server's words, the typed value kept.
  */
+/**
+ * Ledger 215: a Sorular row's address request opens the SAME sheet for its application, the new
+ * address written. Nothing is sent until the sheet's own button; asked → [onAsked] with the
+ * server's sentence.
+ */
+@Composable
+fun AddressAskFromQuestion(ask: ai.workis.jowi.data.AddressAsk, onAsked: (String?) -> Unit, onClose: () -> Unit) {
+    val vm: AppDetailViewModel = viewModel(key = "app-detail-${ask.applicationId}")
+    LaunchedEffect(ask.applicationId) { vm.bindId(ask.applicationId) }
+    AddressChangeSheet(vm, prefill = ask.new, onAsked = { onAsked(vm.takeNote()) }, onClose = onClose)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddressChangeSheet(vm: AppDetailViewModel, onClose: () -> Unit) {
+private fun AddressChangeSheet(vm: AppDetailViewModel, prefill: String = "", onAsked: () -> Unit = {}, onClose: () -> Unit) {
     val colors = WorkisTheme.colors
-    var address by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf(prefill) }
+    val focus = remember { FocusRequester() }
     var refusal by remember { mutableStateOf<String?>(null) }
     val busy = vm.askingAddress
+    val well = if (colors.isDark) colors.canvas else androidx.compose.ui.graphics.Color.Transparent
     ModalBottomSheet(
         onDismissRequest = { if (!busy) onClose() },
         containerColor = colors.surface,
@@ -572,10 +598,18 @@ private fun AddressChangeSheet(vm: AppDetailViewModel, onClose: () -> Unit) {
                     )
                 }
             }
+            // the row says what it is and that it can be written (ledger 216): a small label above,
+            // a muted pencil at its end that puts the cursor in the field
+            Text(stringResource(R.string.account_email_new), fontSize = 12.sp, color = colors.muted)
             OutlinedTextField(
                 value = address,
                 onValueChange = { address = it; refusal = null },
                 placeholder = { Text(stringResource(R.string.account_email_new), color = colors.faint) },
+                trailingIcon = {
+                    IconButton(onClick = { focus.requestFocus() }, enabled = !busy) {
+                        Icon(WorkisIcons.Pencil, contentDescription = stringResource(R.string.account_email_new), tint = colors.muted, modifier = Modifier.size(16.dp))
+                    }
+                },
                 singleLine = true,
                 enabled = !busy,
                 textStyle = TextStyle(fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = colors.ink).readingStep(),
@@ -592,10 +626,20 @@ private fun AddressChangeSheet(vm: AppDetailViewModel, onClose: () -> Unit) {
                     focusedTextColor = colors.ink,
                     unfocusedTextColor = colors.ink,
                     cursorColor = colors.blue,
+                    // DARK only (ledger 216): the sheet stands on `surface`, its field is a well on `canvas`
+                    focusedContainerColor = well, unfocusedContainerColor = well, disabledContainerColor = well,
                 ),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
             Text(stringResource(R.string.account_email_ask_sub), fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted)
+            // written from the firm's own request (ledger 215): a note — beige ink on the beige band (216)
+            if (prefill.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.address_ask_from_request, vm.addressInForce.ifEmpty { "—" }, prefill),
+                    fontSize = 13.sp, lineHeight = 18.sp, color = colors.beige,
+                    modifier = Modifier.fillMaxWidth().background(colors.beigeBg, RoundedCornerShape(12.dp)).padding(12.dp),
+                )
+            }
             refusal?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose, enabled = !busy) {
@@ -606,7 +650,7 @@ private fun AddressChangeSheet(vm: AppDetailViewModel, onClose: () -> Unit) {
                     onClick = {
                         refusal = null
                         vm.askAddress(address) { sentence ->
-                            if (sentence == null) onClose() else refusal = sentence
+                            if (sentence == null) { onAsked(); onClose() } else refusal = sentence
                         }
                     },
                     enabled = !busy && AddressChange.canSend(address),
