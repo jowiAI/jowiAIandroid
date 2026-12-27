@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -165,9 +166,10 @@ private fun ZoomableImage(bitmap: Bitmap, onZoomedIn: () -> Unit) {
         val maxY = size.height * (s - 1f) / 2f
         return Offset(o.x.coerceIn(-maxX, maxX), o.y.coerceIn(-maxY, maxY))
     }
+    // the white card is the photo's own square; the dialog's ground shows around it (ledger 210)
     Box(
         Modifier
-            .fillMaxSize()
+            .aspectRatio(1f)
             .clip(RoundedCornerShape(12.dp))
             .background(PaperWhite.copy(alpha = 0.92f))
             .onSizeChanged { size = it }

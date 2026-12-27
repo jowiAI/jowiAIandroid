@@ -85,7 +85,8 @@ private fun draftWhen(iso: String?): String? {
 
 /**
  * ONE line above the card's button: "→ Taslak listeye eklenecek: <title> (<rows> satır)" or
- * "→ Yeni liste: <title>" (a name field when the server's title is ""), then "değiştir".
+ * "Liste adı: <title>" (a full-width name field under the label when the server's title is ""), then the
+ * other-list link (`dest_or_existing` while nothing is picked and drafts wait, else `dest_change`).
  * `needsChoice`: the line IS the drafts' chips until one is tapped (frame + tick); the button waits.
  */
 @Composable
@@ -116,39 +117,44 @@ internal fun DestinationLine(d: AskDestination, key: String, prefill: String, vm
                     fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted,
                 )
             }
-            else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("→ " + stringResource(R.string.dest_new) + ":", fontSize = 13.sp, color = colors.muted)
+            // the name field on its own full line under "Liste adı:" (ledgers 210 / 211)
+            d.default?.title.isNullOrEmpty() -> {
+                Text(stringResource(R.string.dest_list_name) + ":", fontSize = 13.sp, color = colors.muted)
+                val placeholder = stringResource(R.string.dest_name_placeholder)
+                val value = vm.destNames[key].orEmpty()
+                BasicTextField(
+                    value = value,
+                    onValueChange = { vm.destNames[key] = it.take(NAME_MAX) },
+                    enabled = live,
+                    singleLine = true,
+                    textStyle = TextStyle(fontSize = 14.sp, color = colors.ink).readingStep(),
+                    cursorBrush = SolidColor(Kiremit500),
+                    modifier = Modifier.fillMaxWidth()
+                        .background(colors.ink.copy(alpha = 0.05f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    decorationBox = { inner ->
+                        Box {
+                            if (value.isEmpty()) Text(placeholder, fontSize = 14.sp, color = colors.faint)
+                            inner()
+                        }
+                    },
+                )
+            }
+            else -> Row(verticalAlignment = Alignment.Top) {
+                Text(stringResource(R.string.dest_list_name) + ":", fontSize = 13.sp, color = colors.muted)
                 Spacer(Modifier.width(6.dp))
-                if (d.default?.title.isNullOrEmpty()) {
-                    val placeholder = stringResource(R.string.dest_name_placeholder)
-                    val value = vm.destNames[key].orEmpty()
-                    BasicTextField(
-                        value = value,
-                        onValueChange = { vm.destNames[key] = it.take(NAME_MAX) },
-                        enabled = live,
-                        singleLine = true,
-                        textStyle = TextStyle(fontSize = 13.sp, color = colors.ink).readingStep(),
-                        cursorBrush = SolidColor(Kiremit500),
-                        modifier = Modifier.weight(1f)
-                            .background(colors.ink.copy(alpha = 0.05f), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        decorationBox = { inner ->
-                            Box {
-                                if (value.isEmpty()) Text(placeholder, fontSize = 13.sp, color = colors.faint)
-                                inner()
-                            }
-                        },
-                    )
-                } else {
-                    Text(vm.destName(key, d), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.ink)
-                }
+                Text(vm.destName(key, d), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.ink)
             }
         }
-        Text(
-            stringResource(R.string.dest_change), fontSize = 13.sp, fontWeight = FontWeight.Medium,
-            color = if (live) colors.blue else colors.faint,
-            modifier = Modifier.clickable(enabled = live, role = Role.Button) { sheet = true }.padding(vertical = 2.dp),
-        )
+        // a sentence, never blue (blue = "sıra sizde"); nothing to offer → no link
+        if (pickedInto != null || drafts.isNotEmpty() || !d.default?.title.isNullOrEmpty()) {
+            Text(
+                stringResource(if (pickedInto == null && drafts.isNotEmpty()) R.string.dest_or_existing else R.string.dest_change),
+                fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                color = if (live) colors.accentText else colors.faint,
+                modifier = Modifier.clickable(enabled = live, role = Role.Button) { sheet = true }.padding(vertical = 2.dp),
+            )
+        }
     }
     if (sheet) {
         DestinationSheet(

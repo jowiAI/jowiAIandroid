@@ -481,6 +481,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `SpecText` (string · number · bool; a whole number without decimals, else with a comma).
 - Two taps on a live catalogue row (ledger 209): the picture of a band row and of an offer row is a `ZoomThumb` (ledger 153's dialog,
   no photo = no tap); the rest of the row keeps its action (band opens, offer row opens the edit sheet).
+- Jowi's purchase card (ledgers 210–212, `JowiScreen.kt` match card, `JowiCardMemory.kt` `DestinationLine`): a matched product prints
+  NO price (`priceMin` / `priceMax` / `currency` are not drawn) and its name is never cut (no `maxLines`). The destination: `dest_list_name`
+  + ":" — with no server title the name field stands under it at full width (placeholder `dest_name_placeholder`), else the title beside
+  it; the link under it is `dest_or_existing` while nothing is picked and drafts wait, `dest_change` once a list is picked or the server
+  named one, none otherwise — accent text, never blue. "Teklif topla" is the card's one button: full width, 44dp, its own block; the
+  kiremit fill only while `vm.isLastReply(line)`, an older card draws it bordered and muted; the disabled rule is unchanged. The zoom
+  dialog's white card is a square (`aspectRatio(1f)`), the canvas around it.
 - Choosing is signing (ledger 204). Seller (`QuotesScreen.kt`): `seller/invitations/` root `signNotice` (non-empty) is one faint line
   on top of the quote form, above the reorder and currency notes, as sent; root `hasStandardTerms` false → the `quote_keep_standard`
   switch (after the returns field) opens ON, true → OFF; on → Send carries `saveStandard: true`, the draft autosave NEVER. The

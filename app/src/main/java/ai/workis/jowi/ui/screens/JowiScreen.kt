@@ -98,6 +98,7 @@ import ai.workis.jowi.data.AskMemory
 import ai.workis.jowi.data.AskMemoryChip
 import ai.workis.jowi.data.AskNeedBuildBody
 import ai.workis.jowi.ui.theme.Kiremit400
+import ai.workis.jowi.ui.theme.PaperWhite
 import ai.workis.jowi.ui.theme.OnKiremitFill
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -2256,13 +2257,27 @@ private fun MatchCard(m: AskMatch, line: JowiLine, vm: JowiViewModel) {
                 // a pick list with nothing ticked has nothing to ask for; needsChoice waits for a draft
                 val live = vm.lines.none { it.pending } && (m.products.isEmpty() || vm.tickedCount(line, m) > 0) &&
                     !vm.destWaiting(vm.matchKey(line), dest)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable(enabled = live) { vm.collectQuotesOnCard(line) }.padding(vertical = 4.dp),
-                ) {
-                    Icon(WorkisIcons.Sparkle, contentDescription = null, tint = if (live) colors.accentText else colors.faint, modifier = Modifier.size(16.dp))
+                // the card's ONE act (ledgers 210 / 211): full width, its own block; the fill only
+                // on the newest reply — an older card keeps the same button bordered
+                val label: @Composable () -> Unit = {
+                    Icon(WorkisIcons.Sparkle, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.collect_quotes), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = if (live) colors.accentText else colors.faint)
+                    Text(stringResource(R.string.collect_quotes), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+                val buttonModifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(44.dp)
+                if (vm.isLastReply(line)) {
+                    Button(
+                        onClick = { vm.collectQuotesOnCard(line) }, enabled = live, modifier = buttonModifier,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = PaperWhite),
+                    ) { label() }
+                } else {
+                    OutlinedButton(
+                        onClick = { vm.collectQuotesOnCard(line) }, enabled = live, modifier = buttonModifier,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, colors.border),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.muted),
+                    ) { label() }
                 }
                 line.collectError?.let { e ->
                     Text(e.ifEmpty { stringResource(R.string.st_error) }, fontSize = 12.sp, lineHeight = 16.sp, color = colors.danger)
@@ -2340,10 +2355,8 @@ private fun PickRow(p: AskProduct, s: AskProductSeller, m: AskMatch, line: JowiL
             Spacer(Modifier.width(10.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(p.name.orEmpty(), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            priceRange(p)?.let {
-                Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted)
-            }
+            Text(p.name.orEmpty(), fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.ink)
+            // no price at the pick step (ledger 211): a list-price range is not this purchase's price
             if (variants.size > 1) VariantPicker(variants, sku, enabled = !locked) { vm.pickSkus[key] = it }
             // a long series (ledger 181): the picker holds the first ones only — say so
             p.variantsBeyond?.let { (shown, all) ->
@@ -2397,19 +2410,6 @@ private fun VariantPicker(variants: List<AskVariant>, sku: String, enabled: Bool
                 )
             }
         }
-    }
-}
-
-/** `priceMin`–`priceMax` with the currency; one price when they are equal. */
-private fun priceRange(p: AskProduct): String? {
-    val cur = p.currency?.takeIf { it.isNotEmpty() }
-    val lo = p.priceMin
-    val hi = p.priceMax
-    return when {
-        lo != null && hi != null && lo != hi -> WorkisMoney.text(lo, null) + " – " + WorkisMoney.text(hi, cur)
-        lo != null -> WorkisMoney.text(lo, cur)
-        hi != null -> WorkisMoney.text(hi, cur)
-        else -> null
     }
 }
 
