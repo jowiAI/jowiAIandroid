@@ -464,6 +464,23 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   "Teklif iste" (`ListDetailScreen.kt` `SendPreviewSheet`): a refusal with `code: "agreement"` draws `entry_open_agreement` under the
   sentence (`agreement/pending/` re-read, `AgreementReacceptScreen` in a full-screen dialog), `code: "plate"` draws `entry_open_company`
   (Firma's `CompanySections` in a full-screen dialog); the sheet stays open under both.
+- A list's source (ledger 206): the list page's meta line prints `list.sourceLabel` as sent (requested of Django) or the date alone —
+  the `source` code is never printed.
+- Ürünler for every firm that buys or sells (ledgers 207 / 209, `PartnerCompany.side` / `showsProducts`, `CompanySections.kt`
+  `ProductsStartScreen`): the Panel's Ürünler door stands while `showsProducts`; its number is `counts.approved` and its badge
+  `reviewBadge(counts.proposed)` ("n `panel_in_review_word`", none at 0), both only for a seller. `MarketDest.Catalog` for a firm that is
+  not a seller = `ProductsStartScreen`: `selling.note` in its card and, only for `selling.state == "none"` on a seat with `canTrade`, the
+  screen's ONE fill button `selling_start_load` (full width, 52dp) → `company/start-selling/` → `company/` + `auth/workspaces/` re-read
+  (the same door becomes the catalogue); a refusal's sentence under it. Firma no longer draws a card for `none` (`held` / `owed` /
+  `asked` stay); under the tax line it prints `side_firm_on_workis` + the side word (a buyer-only firm: "`side_buy` · `side_sell_not_started`")
+  and for a buyer-only firm a `selling_start` row → `OrderBookOpen.Catalog`. Hesap: `side_on_workis` row under the firm row, the same
+  `selling_start` door for a buyer-only firm; nothing for a carrier-only firm. The side is a state, never a choice.
+- A published product's own page (ledger 208): an OPEN live band of exactly one family (`CatalogBand.pageFamily`: every `src[].familyId`
+  the same, else the band's own) gets a first row `product_page` (`WorkisIcons.Photo`) → the family screen; the catalogue's open tab lives
+  in `CatalogViewModel.segment` so the way back lands on Canlı katalog. `specAttrs[]` `key` / `label` / `value` / `unit` are read through
+  `SpecText` (string · number · bool; a whole number without decimals, else with a comma).
+- Two taps on a live catalogue row (ledger 209): the picture of a band row and of an offer row is a `ZoomThumb` (ledger 153's dialog,
+  no photo = no tap); the rest of the row keeps its action (band opens, offer row opens the edit sheet).
 - Choosing is signing (ledger 204). Seller (`QuotesScreen.kt`): `seller/invitations/` root `signNotice` (non-empty) is one faint line
   on top of the quote form, above the reorder and currency notes, as sent; root `hasStandardTerms` false → the `quote_keep_standard`
   switch (after the returns field) opens ON, true → OFF; on → Send carries `saveStandard: true`, the draft autosave NEVER. The

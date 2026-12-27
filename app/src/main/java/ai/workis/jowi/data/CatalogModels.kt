@@ -386,6 +386,10 @@ data class CatalogBand(
      *  the one it replaced, and with it its open state and rows. Never sent. */
     val uid: Long = 0,
 ) {
+    /** The ONE family behind the band (ledger 208), or null: a band joined from several has no single page to open. */
+    val pageFamily: String?
+        get() = (if (src.isEmpty()) listOf(familyId) else src.map { it.familyId })
+            .filterNotNull().filter { it.isNotEmpty() }.toSet().singleOrNull()
     /** The `rows/?src=` argument: `productId:familyId` pairs, comma-joined (familyId may be empty). */
     val srcQuery: String get() = src.joinToString(",") { "${it.productId.orEmpty()}:${it.familyId.orEmpty()}" }
     /** One band = one (group, family) pair (ledger 178) — how a redrawn band finds the one that stands, and how
@@ -458,7 +462,37 @@ data class CatalogSearchPage(
 )
 
 @Serializable
-data class CatalogSpecAttr(val key: String? = null, val label: String? = null, val value: String? = null, val unit: String? = null)
+data class CatalogSpecAttr(
+    @Serializable(with = SpecText::class) val key: String? = null,
+    @Serializable(with = SpecText::class) val label: String? = null,
+    @Serializable(with = SpecText::class) val value: String? = null,
+    @Serializable(with = SpecText::class) val unit: String? = null,
+)
+
+/**
+ * A product attribute's text as it was read from the document (ledger 208): a string, or a bare
+ * number for a price list's numeric column (`"value": 3`) — a whole number without decimals, any
+ * other with a comma; a bool reads ✓ / —; null or another shape reads null, never sinks the page.
+ */
+object SpecText : KSerializer<String?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("SpecText", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): String? {
+        val json = decoder as? JsonDecoder ?: return decoder.decodeString()
+        return text(json.decodeJsonElement())
+    }
+    override fun serialize(encoder: Encoder, value: String?) {
+        if (value == null) encoder.encodeNull() else encoder.encodeString(value)
+    }
+    fun text(el: JsonElement?): String? {
+        val p = el as? JsonPrimitive ?: return null
+        if (p is JsonNull) return null
+        if (p.isString) return p.content
+        p.booleanOrNull?.let { return if (it) "✓" else "—" }
+        p.content.toLongOrNull()?.let { return it.toString() }
+        val d = p.content.toDoubleOrNull() ?: return p.content
+        return if (d == Math.rint(d) && kotlin.math.abs(d) < 1e15) d.toLong().toString() else d.toString().replace('.', ',')
+    }
+}
 
 @Serializable
 data class CatalogVariant(

@@ -191,7 +191,9 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             onContract = { id, seat -> dest = MarketDest.Contract(id, MarketDest.Thread(d.door, d.back), seat) },
         )
         is MarketDest.Contract -> OrderContractScreen(d.orderId, d.seat, onBack = { dest = d.back })
-        MarketDest.Catalog -> CatalogScreen(catalogVm, onBack = { dest = MarketDest.Home }, onOpenFamily = { id, group -> dest = MarketDest.Family(id, group) })
+        // a firm that does not sell yet starts selling here (ledger 207); once it does, the same door is the catalogue
+        MarketDest.Catalog -> if ((Graph.partner.seat.collectAsState().value as? PartnerSeatState.Seat)?.company?.isSeller == false) ProductsStartScreen(onBack = { dest = MarketDest.Home })
+        else CatalogScreen(catalogVm, onBack = { dest = MarketDest.Home }, onOpenFamily = { id, group -> dest = MarketDest.Family(id, group) })
         is MarketDest.Family -> FamilyScreen(d.id, onBack = { dest = MarketDest.Catalog; catalogVm.familyClosed() }, group = d.group)
         MarketDest.Lists -> ConsoleSub(stringResource(R.string.lists_title), { dest = MarketDest.Home }, trailing = { ListsMenu(listsVm) }) {
             ListsScreen(listsVm) { dest = MarketDest.ListDetail(it) }
@@ -335,7 +337,15 @@ private fun MarketHome(
                 if (c.isCarrier) add(DeskDoor(stringResource(R.string.cargo_title), WorkisIcons.Truck, cargoVm.board?.jobs?.size, newLine(badgesVm.page("kargo")), MarketDest.Cargo))
                 add(DeskDoor(stringResource(R.string.orders_screen_title), WorkisIcons.DocText, ordersVm.orderCount, unread.takeIf { it > 0 }?.let { "$it $unreadWord" }, MarketDest.Orders))
                 if (c.isBuyer) add(DeskDoor(stringResource(R.string.panel_lists_door), WorkisIcons.Tray, lists?.size, newLine(badgesVm.page("lists")), MarketDest.Lists))
-                if (c.isSeller) add(DeskDoor(stringResource(R.string.catalog_title), WorkisIcons.ShippingBox, catalogVm.page?.counts?.proposed, null, MarketDest.Catalog))
+                // Ürünler for every firm that buys or sells (ledger 207): the catalogue for a seller, where selling
+                // starts for a firm that only buys. The number is the PUBLISHED products, what waits in review is
+                // the badge (ledger 209); a firm that does not sell gets neither
+                if (c.showsProducts) add(DeskDoor(
+                    stringResource(R.string.catalog_title), WorkisIcons.ShippingBox,
+                    if (c.isSeller) catalogVm.page?.counts?.approved else null,
+                    if (c.isSeller) ai.workis.jowi.data.reviewBadge(catalogVm.page?.counts?.proposed, stringResource(R.string.panel_in_review_word)) else null,
+                    MarketDest.Catalog,
+                ))
                 // every partner seat: the money it owes / is owed, and its commitments by day
                 add(DeskDoor(stringResource(R.string.cari_title), WorkisIcons.CreditCard, null, null, MarketDest.Ledger()))
                 add(DeskDoor(stringResource(R.string.calendar_title), WorkisIcons.Calendar, null, null, MarketDest.Calendar))

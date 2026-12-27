@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -303,7 +304,8 @@ class CompanyViewModel : ViewModel() {
         sideNote = null; busySide = true
         viewModelScope.launch {
             val (r, err) = partnerCall(lang) { Graph.api.companyStartSelling() }
-            if (r != null && r.success) Graph.partner.refresh()
+            // the firm and the seat are read again (ledger 207): the seller doors follow `seats.seller`
+            if (r != null && r.success) { Graph.partner.refresh(); Graph.workspaces.refresh() }
             else sideNote = r?.error ?: r?.message ?: err
             busySide = false
         }
@@ -453,12 +455,27 @@ fun CompanySections(mode: CompanyMode = CompanyMode.Company, vm: CompanyViewMode
                     }
                 }
                 Text(listOfNotNull(c.company?.vkn?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.vkn_label) + " $it" }, c.company?.taxOffice?.takeIf { it.isNotEmpty() }).joinToString("   "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
+                // the firm's side (ledger 207): a state line; a firm that only buys gets the way to Ürünler under it
+                c.side?.let { Text(firmSideLine(it), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink) }
                 c.regionLead?.name?.takeIf { it.isNotEmpty() }?.let { Text("📍 " + stringResource(R.string.region_lead_label) + ": " + c.regionLead.line, fontSize = 12.sp, color = colors.muted) }
+                if (c.side == ai.workis.jowi.data.FirmSide.Buy) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { OrderBookDoor.open.value = OrderBookOpen.Catalog },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(WorkisIcons.ShippingBox, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.selling_start), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+                        Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
+                    }
+                }
             }
             Text(stringResource(R.string.company_legal_note), fontSize = 12.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
         }
         // Satış tarafı (ledger 183) — the server's sentence, before the selling / bank section
-        c.selling?.takeIf { !it.note.isNullOrEmpty() }?.let { SellingSideSection(it, vm) }
+        // `none` has no card here any more (ledger 207): selling starts on Ürünler, the side line above says so
+        c.selling?.takeIf { !it.canStart && !it.note.isNullOrEmpty() }?.let { SellingSideSection(it, vm) }
         // Workis'te satış — right under the identity block; nothing for a firm that does not sell
         c.sellerSetup?.let { SellingSection(it, vm) } ?: BankSection(c, vm)
         // address — cell-exit autosave
@@ -648,26 +665,74 @@ private fun SellingSection(setup: SellerSetup, vm: CompanyViewModel) {
     }
 }
 
+/** The firm's side in words (ledger 207) — the same on Hesap and on Firma. */
+@Composable
+fun firmSideWord(side: ai.workis.jowi.data.FirmSide): String = stringResource(
+    when (side) {
+        ai.workis.jowi.data.FirmSide.BuyAndSell -> R.string.side_buy_and_sell
+        ai.workis.jowi.data.FirmSide.Sell -> R.string.side_sell
+        ai.workis.jowi.data.FirmSide.Buy -> R.string.side_buy
+    },
+)
+
+/** "Firmanız Workis'te: Alış ve satış" · "Firmanız Workis'te: Alış · Satış: başlamadı" */
+@Composable
+private fun firmSideLine(side: ai.workis.jowi.data.FirmSide): String =
+    stringResource(R.string.side_firm_on_workis) + " " +
+        if (side == ai.workis.jowi.data.FirmSide.Buy) stringResource(R.string.side_buy) + " · " + stringResource(R.string.side_sell_not_started)
+        else firmSideWord(side)
+
 /**
- * The selling side (ledger 183): the server's `note` and one action where there is one — start
- * selling (`none`, only on a seat that may sign: `workis.canTrade`) or open the catalogue (`owed`,
- * Ürünler on the Pazar tab). `held` / `asked` only say where things stand. The button is a bordered
- * word like the rest of this page (no fill here); a refusal's sentence stands under it.
+ * What "Ürünler" opens for a firm that does not sell yet (ledgers 207 / 209): the server's
+ * `selling.note` in its card and — only for `none` on a seat that may trade — the screen's ONE
+ * primary button under it (`company/start-selling/`); `held` is the note alone. On success the firm
+ * and `auth/workspaces/` are read again and the same door becomes the catalogue; a refusal's
+ * sentence stands under the button.
+ */
+@Composable
+fun ProductsStartScreen(onBack: () -> Unit, vm: CompanyViewModel = viewModel()) {
+    val colors = WorkisTheme.colors
+    val seat by Graph.partner.seat.collectAsState()
+    val selling = (seat as? PartnerSeatState.Seat)?.company?.selling
+    val canTrade by Graph.workspaces.canTrade.collectAsState()
+    LaunchedEffect(Unit) { ScreenContext.clear(); if (selling == null) Graph.partner.refresh() }
+    ai.workis.jowi.ui.screens.console.ConsoleSub(stringResource(R.string.catalog_title), onBack) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            selling?.note?.takeIf { it.isNotEmpty() }?.let { note ->
+                FormSection(stringResource(R.string.selling_title).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
+                    Text(note, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+                }
+            }
+            if (selling?.canStart == true && canTrade) {
+                androidx.compose.material3.Button(
+                    onClick = vm::startSelling, enabled = !vm.busySide,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = ai.workis.jowi.ui.theme.Kiremit400, contentColor = ai.workis.jowi.ui.theme.OnKiremitFill),
+                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp),
+                ) {
+                    if (vm.busySide) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = ai.workis.jowi.ui.theme.OnKiremitFill)
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Text(stringResource(R.string.selling_start_load), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+                vm.sideNote?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger, modifier = Modifier.padding(horizontal = 4.dp)) }
+            }
+        }
+    }
+}
+
+/**
+ * The selling side on Firma (ledger 183; `none` left for Ürünler in ledger 207): the server's `note`
+ * and, while the first publish is owed, the way to the catalogue (Ürünler on the Pazar tab).
+ * `held` / `asked` only say where things stand.
  */
 @Composable
 private fun SellingSideSection(side: CompanySelling, vm: CompanyViewModel) {
     val colors = WorkisTheme.colors
-    val canTrade by Graph.workspaces.canTrade.collectAsState()
     Column {
-        FormSection(
-            stringResource(if (side.canStart) R.string.selling_title else R.string.selling_first_publish)
-                .uppercase(java.util.Locale.forLanguageTag(Graph.language.value)),
-        ) {
+        FormSection(stringResource(R.string.selling_first_publish).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
             Text(side.note.orEmpty(), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
-            if (side.canStart && canTrade) {
-                Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
-                SetupButton(stringResource(R.string.selling_start), enabled = !vm.busySide, busy = vm.busySide, tick = false, onClick = vm::startSelling)
-            } else if (side.opensCatalog) {
+            if (side.opensCatalog) {
                 Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
                 Row(
                     Modifier.fillMaxWidth().clickable { OrderBookDoor.open.value = OrderBookOpen.Catalog }.padding(horizontal = 14.dp, vertical = 12.dp),

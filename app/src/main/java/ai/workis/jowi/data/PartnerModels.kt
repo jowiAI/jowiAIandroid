@@ -99,8 +99,23 @@ data class PartnerCompany(
     val isBuyer get() = seats?.buyer == true
     val isSeller get() = seats?.seller == true
     val isCarrier get() = seats?.carrier == true
+    /** Ledger 207: which sides the firm has on Workis, from its records — a STATE line, never a choice;
+     *  null for a firm that only carries (no line is drawn). */
+    val side: FirmSide? get() = when {
+        isBuyer && isSeller -> FirmSide.BuyAndSell
+        isSeller -> FirmSide.Sell
+        isBuyer -> FirmSide.Buy
+        else -> null
+    }
+    /** Ürünler stands on the panel of every firm that buys or sells; a carrier-only firm has none. */
+    val showsProducts get() = isBuyer || isSeller
     val shortLabel get() = company?.displayShort ?: company?.shortName ?: company?.name ?: ""
 }
+
+enum class FirmSide { BuyAndSell, Sell, Buy }
+
+/** "9 ürün incelemede" on the Ürünler door (ledger 209), or nothing. */
+fun reviewBadge(n: Int?, word: String): String? = n?.takeIf { it > 0 }?.let { "$it $word" }
 
 /**
  * `company/ → selling` (ledger 183, Django seller_side): `state` none · held · owed · asked · open;
@@ -262,6 +277,9 @@ data class PLInfo(
     val status: String? = null,
     val stage: String? = null,
     val source: String? = null,
+    /** Ledger 206: where the list came from in the SERVER's word ("Jowi", "vitrin"…; REQUESTED of Django) —
+     *  printed as sent; the `source` code is never printed. Any other shape reads null. */
+    @Serializable(with = SpecText::class) val sourceLabel: String? = null,
     @Serializable(with = FlexString::class) val projectId: String? = null,
     val createdAt: String? = null,
     val demo: Boolean? = null,

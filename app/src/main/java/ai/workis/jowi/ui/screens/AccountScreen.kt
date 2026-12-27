@@ -242,6 +242,17 @@ private fun AccountHome(onReaccept: () -> Unit, onDeparture: () -> Unit, onOpen:
                 if (company != null) {
                     DoorRow(WorkisIcons.Building, stringResource(R.string.company_title), company.shortLabel) { onOpen(AccountDest.Company) }
                     RowDivider()
+                    // the firm's side, a state line (ledger 207); a firm that only buys gets the way to Ürünler under it
+                    company.side?.let { side ->
+                        InfoRow(stringResource(R.string.side_on_workis), ai.workis.jowi.ui.screens.partner.firmSideWord(side))
+                        RowDivider()
+                        if (side == ai.workis.jowi.data.FirmSide.Buy) {
+                            DoorRow(WorkisIcons.ShippingBox, stringResource(R.string.selling_start), null) {
+                                ai.workis.jowi.ui.screens.partner.OrderBookDoor.open.value = ai.workis.jowi.ui.screens.partner.OrderBookOpen.Catalog
+                            }
+                            RowDivider()
+                        }
+                    }
                     DoorRow(Icons.Filled.Settings, stringResource(R.string.settings_title), null) { onOpen(AccountDest.Settings) }
                     drawn = true
                 } else if (agreementKey != null) {

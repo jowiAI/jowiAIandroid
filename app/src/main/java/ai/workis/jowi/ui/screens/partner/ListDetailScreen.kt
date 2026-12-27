@@ -1111,13 +1111,13 @@ private fun Header(d: PurchaseListDetail) {
     val colors = WorkisTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // the strip says the status (2026-10-29): up here the tags, the web's meta line
-        // ("19.10.2026 01:55 · Chat") and, on the right, whose move it is — blue only when
+        // ("19.10.2026 01:55 · Jowi") and, on the right, whose move it is — blue only when
         // it is the buyer's own (the rule on `WorkisColors.blue`)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (d.list?.demo == true) StatusPill(stringResource(R.string.demo_tag))
             if (d.list?.held != null) StatusPill(stringResource(R.string.held_tag), Beige)
-            val lang by Graph.language.collectAsState()
-            val meta = listOfNotNull(metaDate(d.list?.createdAt), sourceWord(d.list?.source, lang)).filter { it.isNotEmpty() }
+            // ledger 206: the source is the SERVER's word (`sourceLabel`) or nothing — the `source` code is never printed
+            val meta = listOfNotNull(metaDate(d.list?.createdAt), d.list?.sourceLabel).filter { it.isNotEmpty() }
             if (meta.isNotEmpty()) Text(meta.joinToString(" · "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.weight(1f))
             when {
@@ -1138,13 +1138,6 @@ private fun Header(d: PurchaseListDetail) {
 
 /** "2026-10-19T01:55:12+00:00" → "19.10.2026 04:55" in Istanbul — the reader's clock (ledger 104). */
 private fun metaDate(iso: String?): String? = iso?.let(WorkisClock::stamp)
-
-/** The web's source display ("Chat", "PDF"): the server's word with a capital, nothing else. */
-private fun sourceWord(source: String?, lang: String): String? {
-    val s = source?.trim().orEmpty()
-    if (s.isEmpty()) return null
-    return s.take(1).uppercase(Locale.forLanguageTag(lang)) + s.drop(1)
-}
 
 /**
  * The list's name in the bar (`POST lists/{id}/rename/`, 2026-10-19): tap-to-edit while the

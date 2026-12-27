@@ -142,6 +142,7 @@ import ai.workis.jowi.data.jsonBody
 import ai.workis.jowi.data.jsonError
 import ai.workis.jowi.data.partnerCall
 import ai.workis.jowi.ui.components.AuthImage
+import ai.workis.jowi.ui.components.ZoomThumb
 import ai.workis.jowi.ui.components.ChangesWatch
 import ai.workis.jowi.ui.components.FormRow
 import ai.workis.jowi.ui.components.FormSection
@@ -178,6 +179,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 class CatalogViewModel : ViewModel() {
     /** A coordinator / granted lead opens another seller's catalogue (`?seller=`); null = the seat's own. */
     var seller: String? = null
+    /** The open tab (0 review · 1 live · 2 uploads) — kept here so the return from a product's page (ledger 208) lands on the tab it left. */
+    var segment by mutableStateOf(0)
     var page by mutableStateOf<CatalogPage?>(null)
         private set
     var loadError by mutableStateOf<String?>(null)
@@ -1058,7 +1061,7 @@ fun AttrLines(rows: List<CatalogAttr>) {
 @Composable
 fun CatalogScreen(vm: CatalogViewModel, onBack: () -> Unit, onOpenFamily: (String, FamilyGroupSeed) -> Unit) {
     val colors = WorkisTheme.colors
-    var segment by remember { mutableStateOf(0) }
+    var segment by vm::segment
     LaunchedEffect(Unit) { vm.load() }
     // uploads still extracting (or a web fetch still running) refresh every 4 s
     LaunchedEffect(vm.isBusyServerSide) {
@@ -1100,7 +1103,7 @@ fun CatalogScreen(vm: CatalogViewModel, onBack: () -> Unit, onOpenFamily: (Strin
                 Spacer(Modifier.height(14.dp))
                 when (segment) {
                     0 -> ReviewSections(page, vm, onOpenFamily)
-                    1 -> LiveSections(vm)
+                    1 -> LiveSections(vm, onOpenFamily)
                     else -> UploadSections(page, vm)
                 }
                 Spacer(Modifier.height(30.dp))
@@ -1434,7 +1437,7 @@ fun ConfirmDialog(title: String, message: String, destructive: Boolean, onDismis
  * replaces the bands with a flat row list; an empty box returns to them.
  */
 @Composable
-private fun LiveSections(vm: CatalogViewModel) {
+private fun LiveSections(vm: CatalogViewModel, onOpenFamily: (String, FamilyGroupSeed) -> Unit) {
     val colors = WorkisTheme.colors
     var editTarget by remember { mutableStateOf<CatalogLiveRow?>(null) }
     var withdrawTarget by remember { mutableStateOf<CatalogLiveRow?>(null) }
@@ -1547,7 +1550,7 @@ private fun LiveSections(vm: CatalogViewModel) {
             )
         }
     } else {
-        BandSections(vm, onEdit, onWithdraw) { b -> b.productIds.firstOrNull()?.let { vm.groupDoor.openProduct(it) }; cardBand = b }
+        BandSections(vm, onEdit, onWithdraw, onOpenFamily) { b -> b.productIds.firstOrNull()?.let { vm.groupDoor.openProduct(it) }; cardBand = b }
     }
     cardBand?.let { b -> LiveGroupCard(vm, b) { cardBand = null } }
     withdrawTarget?.let { r ->
@@ -1567,7 +1570,7 @@ private fun discountPc(v: Double): String = "%" + java.text.NumberFormat.getNumb
 
 /** Consecutive bands of one group share ONE heading `GROUP · Σn` (the web groups by `group`). */
 @Composable
-private fun BandSections(vm: CatalogViewModel, onEdit: (CatalogLiveRow) -> Unit, onWithdraw: (CatalogLiveRow) -> Unit, onGroup: (CatalogBand) -> Unit) {
+private fun BandSections(vm: CatalogViewModel, onEdit: (CatalogLiveRow) -> Unit, onWithdraw: (CatalogLiveRow) -> Unit, onOpenFamily: (String, FamilyGroupSeed) -> Unit, onGroup: (CatalogBand) -> Unit) {
     val colors = WorkisTheme.colors
     val bands = vm.bandsInView
     val groups = remember(bands) {
@@ -1604,6 +1607,18 @@ private fun BandSections(vm: CatalogViewModel, onEdit: (CatalogLiveRow) -> Unit,
                 if (open) {
                     val rows = vm.bandRows[b.uid]
                     Column(Modifier.openGround(rowsGround, RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp)).padding(start = 50.dp)) {
+                        // the product's own page (ledger 208): photo, gallery, description — only for a band of ONE family
+                        b.pageFamily?.let { fid ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpenFamily(fid, FamilyGroupSeed()) }.padding(vertical = 10.dp),
+                            ) {
+                                Icon(WorkisIcons.Photo, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.product_page), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+                                Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
+                            }
+                        }
                         when {
                             rows == null && b.uid in vm.rowsBusy -> Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = colors.faint)
@@ -1699,7 +1714,8 @@ private fun BandRow(b: CatalogBand, open: Boolean, seller: String?, modifier: Mo
         modifier = modifier.fillMaxWidth().clickable(onClick = onTap).padding(vertical = 8.dp)
             .semantics { if (open) selected = true },
     ) {
-        AuthImage(catalogImageUrl(b.img, "thumb", seller), Modifier.size(40.dp))
+        // two taps on one row (ledger 209): the picture opens large, the rest opens the band
+        ZoomThumb(b.img, firstNonEmpty(b.family, b.group), Modifier.size(40.dp), seller = seller)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(firstNonEmpty(b.family, b.group).ifEmpty { "—" }, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1736,7 +1752,8 @@ private fun LiveOfferRow(r: CatalogLiveRow, vm: CatalogViewModel, onEdit: (Catal
                 .then(if (placeholder) Modifier else Modifier.clickable { onEdit(r) })
                 .padding(vertical = 8.dp),
         ) {
-            AuthImage(catalogImageUrl(r.img, "thumb", vm.seller), Modifier.size(40.dp))
+            // its own button (ledger 209): the picture opens large, the name edits; no photo = no tap
+            ZoomThumb(r.img, r.name ?: r.sku.orEmpty(), Modifier.size(40.dp), seller = vm.seller)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (placeholder) {
