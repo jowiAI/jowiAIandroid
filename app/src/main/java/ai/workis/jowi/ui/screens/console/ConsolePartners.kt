@@ -115,13 +115,7 @@ fun ConsolePartnersScreen(
                         .padding(14.dp),
                 ) {
                     Row {
-                        Text(
-                            p.shortName ?: p.name ?: "—",
-                            color = colors.ink,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 15.sp,
-                            modifier = Modifier.weight(1f),
-                        )
+                        ConsoleFirmName(p.shortName, p.name, Modifier.weight(1f))
                         // unread/open indicator is success-green: "someone wrote to you"
                         if ((p.openConversations ?: 0) > 0 || (p.openQuestions ?: 0) > 0) {
                             Text("●", color = SuccessGreen, fontSize = 12.sp)
@@ -190,6 +184,23 @@ fun ConsolePartnersScreen(
                 }
                 Spacer(Modifier.height(30.dp))
             }
+        }
+    }
+}
+
+/** Ledgers 227 / 228: the firm's short name as the heading (17 semibold, two lines at most), the official
+ *  name under it (12, muted, one line cut at the end) — the rule is `firmNameLines`. */
+@Composable
+internal fun ConsoleFirmName(short: String?, name: String?, modifier: Modifier = Modifier) {
+    val colors = WorkisTheme.colors
+    val (head, official) = ai.workis.jowi.data.firmNameLines(short, name)
+    Column(modifier) {
+        Text(
+            head.ifEmpty { "—" }, color = colors.ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        official?.let {
+            Text(it, color = colors.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

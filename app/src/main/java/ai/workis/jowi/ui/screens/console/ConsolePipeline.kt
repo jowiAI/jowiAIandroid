@@ -97,12 +97,7 @@ private fun ApplicationCard(row: ApplicationRow, onOpen: () -> Unit, actions: @C
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    row.company ?: row.shortName ?: "—",
-                    color = colors.ink,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 15.sp,
-                )
+                ConsoleFirmName(row.shortName, row.company)
                 Spacer(Modifier.height(2.dp))
                 Row {
                     listOfNotNull(row.city, row.role, row.email).take(3).forEach {

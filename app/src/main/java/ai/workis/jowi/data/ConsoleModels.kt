@@ -663,3 +663,16 @@ data class CargoNetObjection(
 /** The three POSTs' answer: `{success, error?, message?, note?}` — `stops` is a LIST on plan and is not read. */
 @Serializable
 data class CargoNetResult(val success: Boolean = false, val error: String? = null, val message: String? = null, val note: String? = null)
+
+/** A firm is known by its SHORT name (ledgers 227 / 228): heading = the server's `shortName`, the official
+ *  `name` one small line under it — not drawn when the two are the same (Turkish case folded); no
+ *  `shortName` → the official name is the heading. Returns (heading, line under it or null). */
+fun firmNameLines(short: String?, name: String?): Pair<String, String?> {
+    val n = name.orEmpty()
+    val s = short.orEmpty().trim()
+    if (s.isEmpty()) return n to null
+    val tr = java.util.Locale.forLanguageTag("tr")
+    val t = n.trim()
+    val same = s.lowercase(tr) == t.lowercase(tr) || s.uppercase(tr) == t.uppercase(tr)
+    return s to (if (same || t.isEmpty()) null else n)
+}

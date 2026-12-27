@@ -326,6 +326,10 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `canWrite` NEVER stands in for `canSwitch`.
 - The delivery code (ledger 225, `OrdersScreen.kt` `DeliveryCodeRow`): `shipment.deliveryCode` is drawn wherever it arrives — the
   orders card (mono 15) and the order page under the `cargo` step (mono 20) — key icon, `order_delivery_code`, selectable; never derived.
+- A firm is known by its short name (ledgers 227 / 228, `ConsolePartners.kt` `ConsoleFirmName`, rule `firmNameLines` in
+  `ConsoleModels.kt`): on the console's Ortaklar and Başvurular rows the heading is `shortName` (17 semibold, two lines at most) and the
+  official `name` stands under it (12, muted, ONE line cut at the end) — not drawn when the two are equal with Turkish case folded; an
+  empty `shortName` → the official name is the heading. Official places (the application's page, contract, invoice) keep the full name.
 - Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of
