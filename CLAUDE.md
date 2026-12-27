@@ -324,6 +324,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `cargo_trial_carrier` (gate `canSwitch`, `{carrier, trial}`) as labelled switches; a tick the seat cannot turn is "✓ word", only
   when set. Both POSTs answer the object, which replaces the shown one; a refusal puts the row back and its sentence is the page note.
   `canWrite` NEVER stands in for `canSwitch`.
+- The delivery code (ledger 225, `OrdersScreen.kt` `DeliveryCodeRow`): `shipment.deliveryCode` is drawn wherever it arrives — the
+  orders card (mono 15) and the order page under the `cargo` step (mono 20) — key icon, `order_delivery_code`, selectable; never derived.
 - Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of

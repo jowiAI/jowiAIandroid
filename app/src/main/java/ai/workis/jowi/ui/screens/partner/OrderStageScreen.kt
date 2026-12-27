@@ -225,9 +225,13 @@ fun OrderStageScreen(
                             )
                         }
                         val live = s.state == "now" && job != null
-                        if (live || stepHasBody(s)) {
+                        // the receiver's delivery code, where the step's sentence asks for it (ledger 225):
+                        // sent to the receiver alone and only while the parcel is on its way
+                        val code = if (s.key == "cargo") o.shipment?.code else null
+                        if (live || stepHasBody(s) || code != null) {
                             SurfaceCard {
                                 StepBody(s)
+                                code?.let { DeliveryCodeRow(it, size = 20) }
                                 if (live && job != null) jobView(job)
                             }
                         }

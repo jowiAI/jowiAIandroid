@@ -645,17 +645,7 @@ private fun OrderCard(
             // the receiver's delivery code (Senaryo 4.25), read to the carrier at
             // the door — it arrives on the receiver's card only, so it is drawn
             // wherever it arrives and never derived
-            s.code?.let { code ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                    Icon(WorkisIcons.Key, contentDescription = null, tint = colors.muted, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.order_delivery_code) + ":", fontSize = 12.sp, color = colors.muted)
-                    Spacer(Modifier.width(6.dp))
-                    SelectionContainer {
-                        Text(code, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
-                    }
-                }
-            }
+            s.code?.let { code -> DeliveryCodeRow(code, Modifier.padding(top = 2.dp)) }
         }
         // the virtual supplier's lines (an off-platform order's, buyer only) — "Teslim aldım" per
         // line, drawn ONLY while the server opens it (`canReceive`, ledger 174); `received` draws the tick
@@ -1143,5 +1133,23 @@ private fun OrderDriverLines(d: ai.workis.jowi.data.OrderDriver, line: String) {
         Text(stringResource(R.string.order_driver_call), fontSize = 13.sp, color = colors.accentText)
         Text(" · ", fontSize = 13.sp, color = colors.faint)
         Text(phone, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.accentText)
+    }
+}
+
+/**
+ * The receiver's delivery code — key icon · "Teslim kodu" · the digits in mono, selectable. ONE row
+ * for the orders card and the order page (ledger 225: size 20 there, under the `cargo` step).
+ */
+@Composable
+internal fun DeliveryCodeRow(code: String, modifier: Modifier = Modifier, size: Int = 15) {
+    val colors = WorkisTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Icon(WorkisIcons.Key, contentDescription = null, tint = colors.muted, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(R.string.order_delivery_code) + ":", fontSize = 12.sp, color = colors.muted)
+        Spacer(Modifier.width(6.dp))
+        SelectionContainer {
+            Text(code, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = size.sp, color = colors.ink)
+        }
     }
 }
