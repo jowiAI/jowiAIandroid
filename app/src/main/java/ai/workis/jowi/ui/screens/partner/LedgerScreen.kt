@@ -201,7 +201,7 @@ private fun AccountSection(a: LedgerAccount, onAct: (LedgerOpenInvoice, String) 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     listOfNotNull(
-                        stringResource(if (a.role == "seller") R.string.cari_as_seller else R.string.cari_as_buyer),
+                        a.roleLabel?.takeIf { it.isNotBlank() } ?: stringResource(if (a.role == "seller") R.string.cari_as_seller else R.string.cari_as_buyer),
                         a.currency,
                     ).joinToString(" · "),
                     fontSize = 12.sp, color = colors.muted, modifier = Modifier.weight(1f),

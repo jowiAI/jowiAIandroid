@@ -147,7 +147,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - Open account (ledger 164): a firm without `sellerSetup` gets "Banka hesabı" (`CompanySections` `BankSection`, `company.bankAccount`,
   the same `company/seller-setup/ {iban, holder}` door). Cari (`LedgerScreen.kt`): an open invoice prints `officialNumber` / `payee`
   (selectable) and borderless doors from `canCollect` · `canDeclarePaid` · `canBindOfficial` → `POST invoices/{id}/collected|paid-declared/
-  {ref?}` · `official/ {number}` via a one-field dialog; the sentence is the beige note on top, then a re-read. `workisFees` = "Workis
+  {ref?}` · `official/ {number}` via a one-field dialog; the sentence is the beige note on top, then a re-read. an account line's side is `roleLabel` as sent (ledger 224; the app's two words only when absent, never from `role`). `workisFees` = "Workis
   faturaları" on top (blocked line, accrued per currency, invoices with paid tick | due + overdue, `payInto` while one is unpaid). No files.
 - Asking with a photo (ledger 119, `ui/screens/JowiPhoto.kt`): the "+" inside the ask field (system camera via `TakePicture` into
   `cache/photo`, system picker — no permission of the app's own), drawn only on a buying seat (`workis.canAskPhoto`, else not console

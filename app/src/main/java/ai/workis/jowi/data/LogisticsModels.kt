@@ -66,6 +66,12 @@ data class WorkisFeeAccrued(val currency: String? = null, @Serializable(with = F
 @Serializable
 data class LedgerAccount(
     val role: String? = null, // buyer | seller
+    /**
+     * The account's side in the server's words (ledger 224: "alıcı olarak" · "satıcı olarak" ·
+     * "taşıyıcı olarak") — drawn as sent; `role` stays `seller` for a carrier's fee account, so the
+     * label is never derived from it. Absent / empty → the app's own two words.
+     */
+    val roleLabel: String? = null,
     val counterparty: String? = null,
     @Serializable(with = FlexString::class) val accountId: String? = null,
     val currency: String? = null,
