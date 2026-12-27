@@ -27,6 +27,8 @@
     <string name="add_item_manual">Ya da elle ekleyin</string>
     <string name="add_row">Satır ekle</string>
     <string name="add_to_list">Listeye ekle</string>
+    <string name="address_ask_from_request">Firmanın kendi talebinden yazıldı: %1$s → %2$s. Henüz hiçbir şey gönderilmedi: kontrol edip düğmeye basın.</string>
+    <string name="address_ask_open">Adres değişikliğini aç</string>
     <string name="address_field">Adres</string>
     <string name="address_placeholder">gider pusulası için gerekli</string>
     <string name="affiliations_field">İsimler</string>
@@ -172,6 +174,7 @@
     <string name="award_confirm">Seçimi onaylayıp siparişleri oluşturuyorsunuz. Bir teklifi seçmek koşullarını kabul etmek ve imzanızdır: sipariş sözleşmesi satıcının teklifiyle yürürlüğe girer. Onaylıyor musunuz?</string>
     <string name="awarded_title">Verilen sipariş</string>
     <string name="back">Geri</string>
+    <string name="badge_address_ask">ADRES TALEBİ</string>
     <string name="badge_handoff">DEVİR</string>
     <string name="badge_new_word">yeni</string>
     <string name="badge_unmatched">EŞLEŞMEDİ</string>
@@ -2034,6 +2037,7 @@
     <string name="transport_price_hint">Fiyat kargocunun bu iş için verdiği bedeldir, KDV hariçtir.</string>
     <string name="transport_quote_action">Teklif ver</string>
     <string name="transport_second_vehicle">İkinci araç (isteğe bağlı)</string>
+    <string name="transport_term_awaits_quote">Kargo bedeli kargocuların taşıma teklifiyle belirlenir; teklif geldiğinde siparişte kabul edersiniz. Burada hız seçilmez.</string>
     <string name="transport_term_quoted">Kargo bedeli, kabul edilen taşıma teklifidir; burada hız seçilmez.</string>
     <string name="transport_title">Taşıma talepleri</string>
     <string name="transport_together">Birlikte toplam</string>

@@ -27,6 +27,8 @@
     <string name="add_item_manual">Or add it by hand</string>
     <string name="add_row">Add row</string>
     <string name="add_to_list">Add to list</string>
+    <string name="address_ask_from_request">Written from the firm\'s own request: %1$s → %2$s. Nothing has been sent yet: check it and press the button.</string>
+    <string name="address_ask_open">Open the address change</string>
     <string name="address_field">Address</string>
     <string name="address_placeholder">needed for the expense voucher</string>
     <string name="affiliations_field">Names</string>
@@ -172,6 +174,7 @@
     <string name="award_confirm">Approve the selection and create the orders? Choosing a quote accepts its terms and is your signature: the order contract comes into force with the seller\'s quote.</string>
     <string name="awarded_title">Awarded</string>
     <string name="back">Back</string>
+    <string name="badge_address_ask">ADDRESS REQUEST</string>
     <string name="badge_handoff">HANDOFF</string>
     <string name="badge_new_word">new</string>
     <string name="badge_unmatched">UNMATCHED</string>
@@ -2034,6 +2037,7 @@
     <string name="transport_price_hint">The price is the carrier\'s own for this job, without VAT.</string>
     <string name="transport_quote_action">Quote</string>
     <string name="transport_second_vehicle">Second vehicle (optional)</string>
+    <string name="transport_term_awaits_quote">The cargo fee is set by the carriers\' transport quote; you accept it on the order when it arrives. No speed is chosen here.</string>
     <string name="transport_term_quoted">The cargo fee is the accepted transport quote; no speed is chosen here.</string>
     <string name="transport_title">Transport requests</string>
     <string name="transport_together">Total together</string>
