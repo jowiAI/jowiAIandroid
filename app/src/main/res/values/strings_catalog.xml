@@ -386,7 +386,7 @@
     <string name="catalog_helper_sub">While on, your field lead sees and edits your product pages, prices and photos with the same rights as the coordinator; every action is recorded under their name. Turn it off any time.</string>
     <string name="catalog_helper_tag">catalogue helper</string>
     <string name="catalog_helper_toggle">My field lead may work in my catalogue</string>
-    <string name="catalog_live_offers">live offers</string>
+    <string name="catalog_live_offers">published variants</string>
     <string name="catalog_proposed">product families awaiting review</string>
     <string name="catalog_proposed_short">awaiting review</string>
     <string name="catalog_sellers_empty">No seller has opened its catalogue to you yet.</string>
@@ -1033,7 +1033,7 @@
     <string name="lists_title">Purchase lists</string>
     <string name="lists_unit">lists</string>
     <string name="live_empty">No live offers yet.</string>
-    <string name="live_sub">Live offers — price, name, lead time, stock and visibility are editable; Withdraw sends a family back to review.</string>
+    <string name="live_sub">Your published products — price, name, lead time, stock and visibility are editable; Withdraw sends a family back to review.</string>
     <string name="lowest_unit_price">lowest unit price</string>
     <string name="lowest_word">lowest</string>
     <string name="ls_checking">Checking</string>
@@ -1448,6 +1448,7 @@
     <string name="process_stage_now">now</string>
     <string name="processing">Processing…</string>
     <string name="product_name">Product name</string>
+    <string name="product_page">Product page: photo and description</string>
     <string name="products_word">products</string>
     <string name="profile_hidden">HIDDEN — turn on name visibility to publish</string>
     <string name="profile_note">Shown with your sectors, the verification badge and the contribution indicators; your affiliation declaration is never shown. You are responsible for its accuracy.</string>
@@ -1594,6 +1595,7 @@
     <string name="selling_load_catalog">Load my catalogue</string>
     <string name="selling_owed">Your first order waits for what is missing below. Complete it, then sign the order\'s contract.</string>
     <string name="selling_start">I will sell too</string>
+    <string name="selling_start_load">I will sell too — load my products</string>
     <string name="selling_title">Selling on Workis</string>
     <string name="send">Send</string>
     <string name="send_action">Send</string>
@@ -1614,6 +1616,12 @@
     <string name="show_name_sub">on answers built on your knowledge — anonymous by default, changeable any time</string>
     <string name="show_name_toggle">Show my name</string>
     <string name="show_original">show original</string>
+    <string name="side_buy">Buying</string>
+    <string name="side_buy_and_sell">Buying and selling</string>
+    <string name="side_firm_on_workis">Your firm on Workis:</string>
+    <string name="side_on_workis">On Workis</string>
+    <string name="side_sell">Selling</string>
+    <string name="side_sell_not_started">Selling: not started</string>
     <string name="sig_accepted">Accepted electronically</string>
     <string name="sig_awaiting">This version awaits your acceptance.</string>
     <string name="sig_platform">Platform</string>

@@ -386,7 +386,7 @@
     <string name="catalog_helper_sub">Açıkken saha sorumlunuz ürün sayfalarınızı, fiyatlarınızı ve fotoğraflarınızı koordinatörle aynı yetkiyle görür ve düzenler; her işlem adıyla kaydedilir. İstediğiniz an kapatın.</string>
     <string name="catalog_helper_tag">katalog yardımcısı</string>
     <string name="catalog_helper_toggle">Saha sorumlum kataloğumda çalışabilir</string>
-    <string name="catalog_live_offers">yayındaki teklif</string>
+    <string name="catalog_live_offers">yayındaki varyant</string>
     <string name="catalog_proposed">inceleme bekleyen ürün ailesi</string>
     <string name="catalog_proposed_short">inceleme bekliyor</string>
     <string name="catalog_sellers_empty">Size kataloğunu açan satıcı henüz yok.</string>
@@ -1033,7 +1033,7 @@
     <string name="lists_title">Satın alma listeleri</string>
     <string name="lists_unit">liste</string>
     <string name="live_empty">Henüz yayında teklif yok.</string>
-    <string name="live_sub">Yayındaki teklifler — fiyat, ad, temin süresi, stok ve görünürlük düzenlenebilir; Geri Al bir ürün ailesini incelemeye geri götürür.</string>
+    <string name="live_sub">Yayındaki ürünleriniz — fiyat, ad, temin süresi, stok ve görünürlük düzenlenebilir; Geri Al bir ürün ailesini incelemeye geri götürür.</string>
     <string name="lowest_unit_price">en düşük birim fiyat</string>
     <string name="lowest_word">en düşük</string>
     <string name="ls_checking">Kontrol ediliyor</string>
@@ -1448,6 +1448,7 @@
     <string name="process_stage_now">şimdi</string>
     <string name="processing">İşleniyor…</string>
     <string name="product_name">Ürün adı</string>
+    <string name="product_page">Ürün sayfası: fotoğraf ve açıklama</string>
     <string name="products_word">ürün</string>
     <string name="profile_hidden">GİZLİ — yayımlamak için ad görünürlüğünü açın</string>
     <string name="profile_note">Sektörleriniz, doğrulama rozeti ve katkı göstergeleriyle gösterilir; bağlantı beyanınız asla gösterilmez. Doğruluğundan siz sorumlusunuz.</string>
@@ -1594,6 +1595,7 @@
     <string name="selling_load_catalog">Kataloğumu yükle</string>
     <string name="selling_owed">İlk siparişiniz aşağıdaki eksikleri bekliyor. Tamamlayın, ardından siparişin sözleşmesini imzalayın.</string>
     <string name="selling_start">Satış da yapacağım</string>
+    <string name="selling_start_load">Satış da yapacağım: ürünlerimi yükleyeceğim</string>
     <string name="selling_title">Workis\'te satış</string>
     <string name="send">Gönder</string>
     <string name="send_action">Gönder</string>
@@ -1614,6 +1616,12 @@
     <string name="show_name_sub">bilgime dayanan yanıtlarda — varsayılan isimsiz, her zaman değiştirilebilir</string>
     <string name="show_name_toggle">Adımı göster</string>
     <string name="show_original">orijinali göster</string>
+    <string name="side_buy">Alış</string>
+    <string name="side_buy_and_sell">Alış ve satış</string>
+    <string name="side_firm_on_workis">Firmanız Workis\'te:</string>
+    <string name="side_on_workis">Workis\'te</string>
+    <string name="side_sell">Satış</string>
+    <string name="side_sell_not_started">Satış: başlamadı</string>
     <string name="sig_accepted">Elektronik olarak kabul edilmiştir</string>
     <string name="sig_awaiting">Bu sürüm onayınızı bekliyor.</string>
     <string name="sig_platform">Platform</string>
