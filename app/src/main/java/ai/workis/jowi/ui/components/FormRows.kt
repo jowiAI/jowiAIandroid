@@ -79,7 +79,8 @@ fun FormSection(header: String?, content: @Composable ColumnScope.() -> Unit) {
                 .fillMaxWidth()
                 // clipped to its shape: the last row's divider never shows below the corner (ledger 191)
                 .clip(RoundedCornerShape(14.dp))
-                .background(colors.surface)
+                // inside a sheet in dark the box is a well on the canvas (ledger 217)
+                .background(sheetWell() ?: colors.surface)
                 .border(1.dp, colors.border, RoundedCornerShape(14.dp)),
             content = content,
         )

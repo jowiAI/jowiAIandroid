@@ -35,8 +35,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
+import ai.workis.jowi.ui.components.ModalBottomSheet
+import ai.workis.jowi.ui.components.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import ai.workis.jowi.ui.theme.Text
 import androidx.compose.ui.text.SpanStyle
@@ -2277,7 +2277,7 @@ private fun OrderLettersSheet(d: PurchaseListDetail, vm: ListDetailViewModel, on
             destructive = false, onDismiss = { asking = false },
         ) { vm.placeOrders(selectionsBody(items, vm.picks), onPlaced = onDismiss) }
     }
-    ModalBottomSheet(onDismissRequest = { if (!vm.placing) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.canvas) {
+    ModalBottomSheet(onDismissRequest = { if (!vm.placing) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = if (colors.isDark) colors.surface else colors.canvas) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             // the toolbar: ✕ · the title · the one kiremit action
             Row(verticalAlignment = Alignment.CenterVertically) {

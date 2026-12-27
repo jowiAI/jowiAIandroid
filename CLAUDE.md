@@ -587,6 +587,12 @@ never duplicate a catalog key there.
 - Blue (`colors.blue`, ledger 75, 2026-10-28) means ONE thing: "sıra sizde" — the reader's own move is pending ("teklifinizi
   bekliyor"). One place per screen at most, always beside a word; never a link, a title, a document row (those are muted ink) or
   a second accent. Kiremit stays the one action colour.
+- Sheet level (ledgers 216–218, `ui/components/SheetLevel.kt`): in DARK a bottom sheet stands on `surface` and its form boxes are
+  wells on `canvas`; LIGHT unchanged, no new colour. Import `ai.workis.jowi.ui.components.ModalBottomSheet` and
+  `ai.workis.jowi.ui.components.OutlinedTextField` in every file, never material3's: the sheet sets `LocalSheetLevel`, and
+  `FormSection` and every outlined field read it (`sheetWell()`). A form sheet's ground is `surface` (two that stood on `canvas` flip
+  in dark only); a custom sheet that passes its own ground (story, group card) keeps it. Pages, full-screen dialogs, PDF / photo
+  windows are untouched; a hand-drawn box inside a sheet takes `sheetWell() ?: <its own ground>` when it is a form box.
 - IBM Plex bundled in `res/font` (Sans variable + Mono statics). Mono only for logo/digits/eyebrows; Sans for reading text.
 - Reading step (ledger 57, 2026-10-13): sizes written at call sites are DESIGN sizes; `ui/theme/Type.kt` renders ≤15 at +2
   (floor 11), 16+ as written, a paired `lineHeight` grows by the same amount. It lives in `ai.workis.jowi.ui.theme.Text` —

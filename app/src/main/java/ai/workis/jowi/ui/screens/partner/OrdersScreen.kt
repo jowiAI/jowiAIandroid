@@ -31,7 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
+import ai.workis.jowi.ui.components.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -437,7 +437,7 @@ private fun OrderSearchRow(vm: OrdersViewModel, onFilters: () -> Unit) {
     val colors = WorkisTheme.colors
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.OutlinedTextField(
+        ai.workis.jowi.ui.components.OutlinedTextField(
             value = vm.typed, onValueChange = { vm.type(it) }, singleLine = true,
             placeholder = { Text(stringResource(R.string.ob_search_prompt), color = colors.faint, fontSize = 14.sp, maxLines = 1) },
             leadingIcon = { Icon(WorkisIcons.Search, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp)) },

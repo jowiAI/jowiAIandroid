@@ -24,7 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
+import ai.workis.jowi.ui.components.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import ai.workis.jowi.ui.theme.Text
 import androidx.compose.runtime.Composable
@@ -442,7 +442,7 @@ private fun ScopeOption(option: TeamScope, selected: Boolean, onPick: () -> Unit
 @Composable
 private fun ScopeSheet(seat: TeamSeat, scopes: List<TeamScope>, onClose: () -> Unit, onPick: (String) -> Unit) {
     val colors = WorkisTheme.colors
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose, containerColor = colors.surface) {
+    ai.workis.jowi.ui.components.ModalBottomSheet(onDismissRequest = onClose, containerColor = colors.surface) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 30.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),

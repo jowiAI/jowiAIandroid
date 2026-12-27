@@ -33,9 +33,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
+import ai.workis.jowi.ui.components.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import ai.workis.jowi.ui.components.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -535,7 +535,7 @@ private fun PnlCostSheet(vm: ConsoleRegionPnlViewModel, page: ConsoleRegionPnl) 
     val added = stringResource(R.string.pnl_cost_added)
     ModalBottomSheet(
         onDismissRequest = vm::closeSheet,
-        containerColor = colors.canvas,
+        containerColor = if (colors.isDark) colors.surface else colors.canvas,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
