@@ -593,6 +593,10 @@ never duplicate a catalog key there.
   `FormSection` and every outlined field read it (`sheetWell()`). A form sheet's ground is `surface` (two that stood on `canvas` flip
   in dark only); a custom sheet that passes its own ground (story, group card) keeps it. Pages, full-screen dialogs, PDF / photo
   windows are untouched; a hand-drawn box inside a sheet takes `sheetWell() ?: <its own ground>` when it is a form box.
+- A sheet's title never stands between two bar buttons (ledger 219): a sheet whose top row carries both a dismiss and a confirm
+  draws its title UNDER that row, 22sp semibold (order letters, the order book's filters); most sheets keep the title on top and the
+  buttons at the bottom. System controls (M3 `DatePicker`, relative dates) follow the app's language through the AppCompat per-app
+  locale — never read `Locale.getDefault()` for a device language.
 - IBM Plex bundled in `res/font` (Sans variable + Mono statics). Mono only for logo/digits/eyebrows; Sans for reading text.
 - Reading step (ledger 57, 2026-10-13): sizes written at call sites are DESIGN sizes; `ui/theme/Type.kt` renders ≤15 at +2
   (floor 11), 16+ as written, a paired `lineHeight` grows by the same amount. It lives in `ai.workis.jowi.ui.theme.Text` —

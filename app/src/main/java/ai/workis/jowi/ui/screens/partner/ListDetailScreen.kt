@@ -2279,13 +2279,10 @@ private fun OrderLettersSheet(d: PurchaseListDetail, vm: ListDetailViewModel, on
     }
     ModalBottomSheet(onDismissRequest = { if (!vm.placing) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = if (colors.isDark) colors.surface else colors.canvas) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            // the toolbar: ✕ · the title · the one kiremit action
+            // the toolbar: ✕ · the one kiremit action; the title under it, large (ledger 219)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDismiss, enabled = !vm.placing) { Icon(WorkisIcons.Cross, contentDescription = stringResource(R.string.cancel), tint = colors.muted, modifier = Modifier.size(18.dp)) }
-                Text(
-                    if (all.size > 1) stringResource(R.string.order_letters) + " · ${all.size}" else stringResource(R.string.order_letter_title),
-                    fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                )
+                Spacer(Modifier.weight(1f))
                 Button(
                     onClick = { asking = true },
                     enabled = !vm.placing && all.isNotEmpty(),
@@ -2296,6 +2293,10 @@ private fun OrderLettersSheet(d: PurchaseListDetail, vm: ListDetailViewModel, on
                     else Text(stringResource(if (all.size > 1) R.string.place_orders else R.string.place_order), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
             }
+            Text(
+                if (all.size > 1) stringResource(R.string.order_letters) + " · ${all.size}" else stringResource(R.string.order_letter_title),
+                fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = colors.ink, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+            )
             NoteBand(vm.placeError)
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 all.forEachIndexed { i, l ->

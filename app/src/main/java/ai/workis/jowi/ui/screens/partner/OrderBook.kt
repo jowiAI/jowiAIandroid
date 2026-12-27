@@ -329,11 +329,13 @@ fun OrderFilterSheet(book: OrderBookPager, start: OrderBookAsk, onApply: (OrderB
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose) { Text(stringResource(R.string.cancel), color = colors.muted) }
-                Text(stringResource(R.string.ob_filters), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = { onApply(ask); onClose() }) {
                     Text(stringResource(R.string.ob_apply), color = colors.accentText, fontWeight = FontWeight.SemiBold)
                 }
             }
+            // the title stands under the bar, large (ledger 219): two buttons leave it no room beside them
+            Text(stringResource(R.string.ob_filters), fontWeight = FontWeight.SemiBold, fontSize = 22.sp, color = colors.ink)
             SurfaceCard {
                 // firm
                 val allFirms = stringResource(R.string.ob_all_firms)
