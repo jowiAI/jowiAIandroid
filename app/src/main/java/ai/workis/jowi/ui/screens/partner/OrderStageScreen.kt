@@ -168,6 +168,15 @@ fun OrderStageScreen(
     // the transport quote whose acceptance waits for the confirmation (ledger 176)
     var transportAsk by remember { mutableStateOf<TransportOffer?>(null) }
     LaunchedEffect(orderId) { ai.workis.jowi.data.ScreenContext.setPage("orders"); vm.load(orderId) }
+    // ledger 239: one order is open — its number rides as state, its controls as labels
+    val jowiCtx = androidx.compose.ui.platform.LocalContext.current
+    val jowiPo = vm.order?.po.orEmpty()
+    LaunchedEffect(orderId, jowiPo) {
+        ai.workis.jowi.data.ScreenContext.set(
+            ai.workis.jowi.data.TradeScreenLabels.SCREEN, ai.workis.jowi.data.jsonBody("view" to "order", "po" to jowiPo.ifEmpty { null }),
+            ai.workis.jowi.data.TradeScreenLabels.orderStage(jowiCtx::getString),
+        )
+    }
     /** A door's answer: the sentence is this screen's note; a yes re-reads the stage. */
     val after: (Boolean, String?) -> Unit = { ok, msg -> vm.note = msg; if (ok) vm.load(orderId) }
     val o = vm.order

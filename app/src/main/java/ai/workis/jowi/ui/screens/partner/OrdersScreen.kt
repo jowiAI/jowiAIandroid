@@ -342,7 +342,16 @@ fun OrdersScreen(
     var cargoFor by remember { mutableStateOf<PartnerOrder?>(null) }
     /** A token-walled PDF door: (title, url, file name). */
     var pdfDoor by remember { mutableStateOf<Triple<String, String, String>?>(null) }
-    LaunchedEffect(Unit) { ai.workis.jowi.data.ScreenContext.setPage("orders"); vm.load() } // Jowi's page (2026-09-19)
+    val jowiCtx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        ai.workis.jowi.data.ScreenContext.setPage("orders") // Jowi's page (2026-09-19)
+        // ledger 239: what THIS screen draws, for Jowi
+        ai.workis.jowi.data.ScreenContext.set(
+            ai.workis.jowi.data.TradeScreenLabels.SCREEN, ai.workis.jowi.data.jsonBody("view" to "list"),
+            ai.workis.jowi.data.TradeScreenLabels.orders(jowiCtx::getString),
+        )
+        vm.load()
+    }
     ConsoleSub(stringResource(R.string.orders_screen_title), onBack, trailing = {
         if (vm.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
     }) {

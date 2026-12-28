@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -507,6 +508,7 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
     var sending by remember { mutableStateOf(false) }
     val failWord = stringResource(R.string.buy_again_failed)
     val loadFail = stringResource(R.string.st_error)
+    val jowiCtx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(target) {
         val (o, err) = partnerCall(Graph.language.value) { Graph.api.buyAgainOffer(target.orderId, target.line) }
         if (o == null) { error = err ?: loadFail; return@LaunchedEffect }
@@ -524,6 +526,12 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
             else -> BuyAgainPick.New
         }
         offer = o
+        // ledger 239: the sheet says what it draws — the question usually comes right after it closes
+        ai.workis.jowi.data.ScreenContext.setPage("orders")
+        ai.workis.jowi.data.ScreenContext.set(
+            ai.workis.jowi.data.TradeScreenLabels.SCREEN, ai.workis.jowi.data.jsonBody("view" to "buy_again", "po" to o.po.orEmpty()),
+            ai.workis.jowi.data.TradeScreenLabels.buyAgain(jowiCtx::getString, o.canOrderNow, o.canAskSeller, o.direct?.askBinds),
+        )
     }
     val anyTicked = ticked.values.any { it }
     val ready = offer != null && anyTicked && !busy && doneList == null && orderedWords == null && when (val p = pick) {
@@ -796,9 +804,9 @@ private fun BuyAgainProduct(
                 Text(r.unit.orEmpty(), fontSize = 14.sp, color = colors.muted)
                 // ledger 236: one tap for "one more box" — ±1, never under 1
                 Spacer(Modifier.width(8.dp))
-                StepKey("−", stringResource(R.string.qty_field) + " −1") { onQty(ai.workis.jowi.data.buyAgainStepped(amount, -1)) }
+                StepKey("−", r.name.orEmpty() + ", " + stringResource(R.string.qty_field) + " −1") { onQty(ai.workis.jowi.data.buyAgainStepped(amount, -1)) }
                 Spacer(Modifier.width(6.dp))
-                StepKey("+", stringResource(R.string.qty_field) + " +1") { onQty(ai.workis.jowi.data.buyAgainStepped(amount, 1)) }
+                StepKey("+", r.name.orEmpty() + ", " + stringResource(R.string.qty_field) + " +1") { onQty(ai.workis.jowi.data.buyAgainStepped(amount, 1)) }
             }
         }
     }
@@ -810,7 +818,9 @@ private fun StepKey(sign: String, label: String, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(40.dp).border(1.dp, colors.border, RoundedCornerShape(10.dp))
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+            // ledger 240: read with its product — "<product>, Miktar +1", never the bare sign
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
     ) { Text(sign, fontSize = 18.sp, fontWeight = FontWeight.Medium, color = colors.ink) }
 }
 

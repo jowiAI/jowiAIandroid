@@ -79,7 +79,11 @@ object ScreenContext {
         private set
 
     /** A page without a list open: Listeler, Teklifler, Siparişler. */
-    fun setPage(page: String) { this.page = page; openListId = null; openListTitle = null; openListDraft = false }
+    fun setPage(page: String) {
+        this.page = page; openListId = null; openListTitle = null; openListDraft = false
+        // an order screen's snapshot (ledger 239) never rides along from another page; the order screens write theirs after this
+        if (current?.screen == TradeScreenLabels.SCREEN) current = null
+    }
 
     /** The list detail: its page is `lists` and the list rides as the scope. */
     fun openList(id: String, title: String?, draft: Boolean = false) {
