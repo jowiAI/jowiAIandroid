@@ -1243,6 +1243,9 @@
     <string name="order_ready_action">Hand to cargo</string>
     <string name="order_ready_date">Ready on</string>
     <string name="order_ready_hint">The job opens to carriers on this day — at most 30 days ahead.</string>
+    <string name="order_ready_seller">Goods ready — tell the buyer</string>
+    <string name="order_ready_seller_confirm">Tell the buyer</string>
+    <string name="order_ready_seller_title">Goods ready</string>
     <string name="order_role_buyer">buyer</string>
     <string name="order_role_carrier">carrier</string>
     <string name="order_role_seller">seller</string>

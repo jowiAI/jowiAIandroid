@@ -1243,6 +1243,9 @@
     <string name="order_ready_action">Kargoya teslim</string>
     <string name="order_ready_date">Hazır olacağı gün</string>
     <string name="order_ready_hint">İş bu gün taşıyıcılara açılır — en fazla 30 gün sonrası seçilebilir.</string>
+    <string name="order_ready_seller">Ürünler hazır — alıcıya bildir</string>
+    <string name="order_ready_seller_confirm">Alıcıya bildir</string>
+    <string name="order_ready_seller_title">Ürünler hazır</string>
     <string name="order_role_buyer">alıcı</string>
     <string name="order_role_carrier">taşıyıcı</string>
     <string name="order_role_seller">satıcı</string>
