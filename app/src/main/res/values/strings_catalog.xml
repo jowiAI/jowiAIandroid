@@ -206,6 +206,8 @@
     <string name="buy_again_order_confirm">The order is placed now, at the unit prices of the seller\'s standing quote. Placing it accepts the quote\'s terms and is your signature. Do you confirm?</string>
     <string name="buy_again_order_now">Order now</string>
     <string name="buy_again_paid">the unit price that day, without VAT</string>
+    <string name="buy_again_send_hint">The request goes to %s alone, with its last price and terms.</string>
+    <string name="buy_again_send_seller">Send to the seller</string>
     <string name="buy_again_stands">%1$s — its quote to you stands until %2$s: the same unit prices, no quote round.</string>
     <string name="buy_again_which_list">Which list?</string>
     <string name="buyer_note_label">Buyer\'s note</string>

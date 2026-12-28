@@ -206,6 +206,8 @@
     <string name="buy_again_order_confirm">Sipariş şimdi, satıcının geçerli teklifindeki birim fiyatlarla verilecek. Sipariş vermek teklifin koşullarını kabul etmek ve imzanızdır. Onaylıyor musunuz?</string>
     <string name="buy_again_order_now">Sipariş ver</string>
     <string name="buy_again_paid">o günkü birim fiyat, KDV hariç</string>
+    <string name="buy_again_send_hint">İstek yalnız %s firmasına, son fiyatı ve son koşullarıyla gider.</string>
+    <string name="buy_again_send_seller">Satıcıya gönder</string>
     <string name="buy_again_stands">%1$s — size verdiği teklif %2$s tarihine kadar geçerli: aynı birim fiyatlar, teklif turu yok.</string>
     <string name="buy_again_which_list">Hangi liste?</string>
     <string name="buyer_note_label">Alıcı notu</string>
