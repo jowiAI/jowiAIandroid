@@ -211,8 +211,10 @@ fun OrderStageScreen(
                         onAcceptTransport = { transportAsk = it },
                     )
                 }
-                // the job sits under the live step; with none marked live, it leads
-                if (job != null && steps.none { it.state == "now" }) SurfaceCard { jobView(job) }
+                // the job sits under the live step; with none marked live, it leads. Ledger 231: the carriers'
+                // transport offers ALWAYS lead — right under the head's "Sizde" sentence, never under the live step
+                val leads = job != null && (job.kind == "transport" || steps.none { it.state == "now" })
+                if (job != null && leads) SurfaceCard { jobView(job) }
                 steps.forEach { s ->
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
@@ -224,7 +226,7 @@ fun OrderStageScreen(
                                 color = if (s.state == "now") colors.ink else colors.faint,
                             )
                         }
-                        val live = s.state == "now" && job != null
+                        val live = s.state == "now" && job != null && !leads
                         // the receiver's delivery code, where the step's sentence asks for it (ledger 225):
                         // sent to the receiver alone and only while the parcel is on its way
                         val code = if (s.key == "cargo") o.shipment?.code else null

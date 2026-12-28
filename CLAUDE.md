@@ -103,7 +103,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - Alım hafızası (ledger 54): the order thread's `kind: "private"` reply keeps the sent words → "Tabloya ilet" re-posts them with
   `audience: "table"` (ORDER door only). The satisfaction tick (`SatisfactionCard.kt`, `SatisfactionTicks`) is drawn from the confirm
   reply's `satisfaction` right under the confirmation (Onaylar + the order stage) and as Onaylar's last section — words as sent,
-  `counts.satisfaction` never in total, `reasons[]` chips → `reason`. Buyer Panel: `GET memory/nudges/` rows between "Sizde" and the
+  `counts.satisfaction` never in total, `reasons[]` → `reason`. Ledger 232: the three answers are full-width radio rows (40dp, empty circle |
+  ticked circle in accent text, chosen label semibold), the reasons square-mark rows; the mark moves at the tap and goes back on a refusal. Buyer Panel: `GET memory/nudges/` rows between "Sizde" and the
   doors (`NudgeRows`), the button = `link.text`, a failed read draws nothing. The need/match cards carry `destination` (the "→ …" line
   above the button, "değiştir" sheet, `needsChoice` chips; build sends `{into}`|`{newTitle}`, collect `listId`|`title`) and `memory`
   (the line above the reading; chips tick rows LOCALLY by `partnerId`, never sent) — `JowiCardMemory.kt`; history rows carry neither,
@@ -427,7 +428,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   unchanged; price/total leave as `WorkisMoney.wire` text, read back under each as "Gönderilecek tutar" (ledger 179, `TransportAnswer.readBack`); Send waits for a price and a vehicle, busy-guarded; a refusal's sentence
   stays in the form, `closed` / `not_found` close it, the sentence is the screen's note, the list is re-read. `mate` → the total field
   + `transport_together_ask`, `transport_days` only with both days. Order stage `job.kind == "transport"` (`OrderJobTolerant`, a bad job
-  never sinks the stage): quotes in the server's order, `canAccept` → asked first, then `transport/{requestId}/quotes/{id}/accept/` and
+  never sinks the stage; ledger 231: drawn in its own card right under the head, never under the live step): quotes in the server's order, `canAccept` → asked first, then `transport/{requestId}/quotes/{id}/accept/` and
   the stage re-read whatever the answer. Cargo term `value.quoted == true` → no level, no payer, `transport_term_quoted`; only
   "Satıcı teslim eder" can still be saved. Ledger 214: `termChoices.cargo.quoted` says the same BEFORE a quote is accepted (`levels` empty
   on purpose) → the same one sentence, then `transport_term_awaits_quote`.

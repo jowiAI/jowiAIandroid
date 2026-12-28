@@ -1,11 +1,13 @@
 package ai.workis.jowi.ui.screens.partner
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -66,15 +68,18 @@ class SatisfactionTicks {
         if (busy[lineId] == true) return
         busy[lineId] = true
         error.remove(lineId)
+        // ledger 232: the mark moves with the tap; a refusal puts it back where it stood
+        val before = chosen[lineId]
+        chosen[lineId] = value
         scope.launch {
             val (r, err) = partnerCall(Graph.language.value) {
                 Graph.api.lineSatisfaction(lineId, SatisfactionBody(value, note.trim().ifEmpty { null }?.take(400), reason))
             }
             busy.remove(lineId)
             if (r?.success == true) {
-                chosen[lineId] = value
                 r.message?.takeIf { it.isNotEmpty() }?.let { thanks[lineId] = it } ?: thanks.remove(lineId)
             } else {
+                if (before != null) chosen[lineId] = before else chosen.remove(lineId)
                 error[lineId] = r?.error ?: r?.message ?: err ?: ""
             }
         }
@@ -86,10 +91,10 @@ class SatisfactionTicks {
  * drawn right after a line confirmation (the confirm reply's `satisfaction`) and
  * on Onaylar's pending rows. Every word is the server's (`question`, `private`,
  * the option and reason `label`s); the thanks line is the POST's `message`.
- * Three bordered answers — the chosen one wears a solid kiremit border, never a
- * fill; a reason chip toggles (tick + text) and, once an answer is in, re-sends it.
+ * Ledger 232: the three answers are full-width radio rows (empty circle | ticked circle in
+ * accent text, the chosen label semibold); the optional reasons under them are square-mark rows
+ * that toggle and, once an answer is in, re-send it.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SatisfactionCard(
     ask: SatisfactionAsk,
@@ -129,50 +134,26 @@ fun SatisfactionCard(
             Spacer(Modifier.width(5.dp))
             Text(ask.private?.takeIf { it.isNotEmpty() } ?: privateFallback, fontSize = 11.sp, color = colors.faint)
         }
-        // the three answers — bordered ("glass"); selection = a solid kiremit border, nothing else
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // one answer of three: rows with the radio mark — an empty circle says "pick me", the ticked one "picked"
+        Column {
             ask.options.orEmpty().forEach { o ->
                 val value = o.value ?: return@forEach
-                val on = chosen == value
-                Text(
-                    o.label?.takeIf { it.isNotEmpty() } ?: value,
-                    fontSize = 13.sp, fontWeight = FontWeight.Medium,
-                    color = if (busy) colors.faint else colors.ink,
-                    modifier = Modifier
-                        .border(if (on) 1.5.dp else 1.dp, if (on) Kiremit500 else colors.border, RoundedCornerShape(50))
-                        .clickable(enabled = !busy) { onPick(value, note, reason) }
-                        .defaultMinSize(minHeight = 32.dp)
-                        .padding(horizontal = 14.dp, vertical = 7.dp),
-                )
+                ChoiceRow(o.label?.takeIf { it.isNotEmpty() } ?: value, on = chosen == value, round = true, size = 15, enabled = !busy) {
+                    onPick(value, note, reason)
+                }
             }
         }
-        // one toggle chip per reason — a product lesson, never a word against the seller;
-        // the chosen code travels as `reason`, and a toggle after the tick re-sends the tick
+        // optional, any time — a product lesson, never a word against the seller; the chosen code travels
+        // as `reason`, and a change after the tick re-sends the tick
         val reasons = ask.reasons.orEmpty().filter { !it.code.isNullOrEmpty() }
         if (reasons.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column {
                 reasons.forEach { r ->
                     val code = r.code!!
                     val on = reason == code
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .border(1.dp, if (on) colors.ink else colors.border, RoundedCornerShape(50))
-                            .clickable(enabled = !busy) {
-                                reason = if (on) null else code
-                                chosen?.let { onPick(it, note, reason) }
-                            }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    ) {
-                        if (on) {
-                            Icon(WorkisIcons.Check, contentDescription = null, tint = colors.ink, modifier = Modifier.size(13.dp))
-                            Spacer(Modifier.width(5.dp))
-                        }
-                        Text(
-                            r.label?.takeIf { it.isNotEmpty() } ?: code,
-                            fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (on) colors.ink else colors.muted,
-                        )
+                    ChoiceRow(r.label?.takeIf { it.isNotEmpty() } ?: code, on = on, round = false, size = 13, enabled = !busy) {
+                        reason = if (on) null else code
+                        chosen?.let { onPick(it, note, reason) }
                     }
                 }
             }
@@ -201,5 +182,32 @@ private fun Status(text: String, icon: androidx.compose.ui.graphics.vector.Image
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, fontSize = 12.sp, color = tint)
+    }
+}
+
+/** One tappable row (ledger 232): the mark — a circle for the one answer, a square for a reason — then the
+ *  server's words; chosen = the mark filled in accent text with a tick and the label semibold. */
+@Composable
+private fun ChoiceRow(label: String, on: Boolean, round: Boolean, size: Int, enabled: Boolean, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    val shape = if (round) CircleShape else RoundedCornerShape(4.dp)
+    val mark = (size + 5).dp
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 40.dp)
+            .selectable(selected = on, enabled = enabled, role = if (round) Role.RadioButton else Role.Checkbox, onClick = onClick),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(mark).then(
+                if (on) Modifier.background(colors.accentText, shape) else Modifier.border(1.5.dp, colors.muted, shape),
+            ),
+        ) {
+            if (on) Icon(WorkisIcons.Check, contentDescription = null, tint = colors.surface, modifier = Modifier.size(mark - 7.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(label, fontSize = size.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = colors.ink, modifier = Modifier.weight(1f))
     }
 }
