@@ -514,6 +514,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   screen's own catalogue labels, the one tinted action `primary`, the rest `secondary` or bare; "Tekrar al" names ONLY the doors the
   server opened (`direct.can` · `ask` · `askBinds`). `setPage` drops a `partner.orders` snapshot, so it never rides along from Listeler /
   Teklifler. Ledger 240: the sheet's − / + keys are read "<product>, Miktar ±1" (`contentDescription`).
+- A product's name is never the one-line title of a narrow sheet (ledger 241): the list row's quantity dialog is titled `qty_field`
+  and the name stands as its first row, whole (no `maxLines`).
 - A list for one firm (ledger 238, `ListDetailScreen.kt` `SendPreviewSheet` / `SingleDoors`): `lists/{id}/` › `single {seller, words, last}`
   (tolerant, null on most lists) with non-empty `words` → under the rows `LastQuoteLines`, `last.total` AS SENT (the server's sentence,
   never the app's sum), `words`, then the sheet's fill `buy_again_send_seller` (52dp; asked once with `words`, then `request-quotes/

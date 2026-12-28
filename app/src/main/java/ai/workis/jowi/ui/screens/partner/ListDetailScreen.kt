@@ -1769,9 +1769,11 @@ private fun RowAmountSheet(item: PLItem, units: List<WorkisUnit>, vm: ListDetail
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         containerColor = colors.surface,
-        title = { Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis) },
+        // ledger 241: the title is the short "Miktar"; the product's name is the first row, in full, never cut
+        title = { Text(stringResource(R.string.qty_field), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.ink) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (title.isNotEmpty()) Text(title, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold, color = colors.ink)
                 OutlinedTextField(
                     value = text, onValueChange = { text = it; error = null },
                     placeholder = { Text(stringResource(R.string.qty_field), color = colors.faint) },
