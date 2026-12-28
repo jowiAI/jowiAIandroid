@@ -1009,6 +1009,14 @@ interface WorkisApi {
     @GET("workis/seller/invitations/?offers=0")
     suspend fun sellerInvitations(): SellerInvitations
 
+    /** Ledger 238: the standing price permissions that stand now. */
+    @GET("workis/seller/standing/")
+    suspend fun sellerStanding(): StandingBoard
+
+    /** Forward only — orders already placed stand. → the list after it + `message`. */
+    @POST("workis/seller/standing/{quoteId}/revoke/")
+    suspend fun sellerStandingRevoke(@Path("quoteId") quoteId: String): StandingBoard
+
     @POST("workis/seller/invitations/{id}/quote/")
     suspend fun sellerQuote(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): QuoteSubmitResult
 

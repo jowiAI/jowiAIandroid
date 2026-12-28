@@ -999,6 +999,24 @@ data class QuoteFromResult(
     val quoteFrom: PLQuoteFrom? = null,
 )
 
+/** `words` is read before sending; `last` is what is signed — both printed as sent. */
+@Serializable
+data class PLSingle(
+    val seller: String? = null,
+    val words: String? = null,
+    @Serializable(with = LastQuoteTolerant::class) val last: LastQuote? = null,
+)
+
+object PLSingleTolerant : KSerializer<PLSingle?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("PLSingle", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): PLSingle? {
+        val json = decoder as? JsonDecoder ?: return null
+        val obj = json.decodeJsonElement() as? JsonObject ?: return null
+        return runCatching { json.json.decodeFromJsonElement(PLSingle.serializer(), obj) }.getOrNull()
+    }
+    override fun serialize(encoder: Encoder, value: PLSingle?) = encoder.encodeNull()
+}
+
 @Serializable
 data class PurchaseListDetail(
     val list: PLInfo? = null,
@@ -1010,6 +1028,11 @@ data class PurchaseListDetail(
     val sendPreview: List<PLSendRow>? = null,
     /** Ledger 123: how many quotes and, if the buyer cares, from whom — every word the server's. */
     val quoteFrom: PLQuoteFrom? = null,
+    /**
+     * Ledger 238: the list goes to ONE member firm whose last quote to this buyer prices every row — the send
+     * may be the buyer's signature. Null on most lists; anything but an object reads null.
+     */
+    @Serializable(with = PLSingleTolerant::class) val single: PLSingle? = null,
     /** Ledger 122: the `~uncovered` group's heading and sentence — the server's words (rows nobody sells are SENT too, Workis sources them). */
     val sourcingTitle: String? = null,
     val sourcingWords: String? = null,
@@ -1130,7 +1153,11 @@ data class ListRenameBody(val title: String)
 data class NoteBody(val note: String? = null, val letter: String? = null, val quoteCurrency: String? = null)
 
 @Serializable
-data class RequestQuotesBody(val excluded: List<String>)
+data class RequestQuotesBody(
+    val excluded: List<String>,
+    /** Ledger 238: true ONLY on "Satıcıya gönder" of a one-firm list — the send is the buyer's word; null is not encoded. */
+    val sign: Boolean? = null,
+)
 
 @Serializable
 data class RequestQuotesResult(
@@ -1361,7 +1388,14 @@ data class SellerInvitations(
     val signNotice: String? = null,
     /** Whether the seller has ever said its standard terms — decides how the "keep as my standard" switch opens. */
     @Serializable(with = FlexBool::class) val hasStandardTerms: Boolean? = null,
-)
+    /** Ledger 238: the quote form's part for a standing price permission; kept RAW — an odd shape = no section. */
+    val standing: kotlinx.serialization.json.JsonElement? = null,
+    /** The permissions that stand now — only the door's count is read here (`seller/standing/` is the page). */
+    val standingPrices: kotlinx.serialization.json.JsonElement? = null,
+) {
+    val standingForm: StandingForm? get() = StandingForm.from(standing)
+    val standingCount: Int get() = (standingPrices as? kotlinx.serialization.json.JsonArray)?.size ?: 0
+}
 
 /**
  * Ledger 204: the invitation's `draft` is read for ONE thing — a draft marked `standard: true` is the

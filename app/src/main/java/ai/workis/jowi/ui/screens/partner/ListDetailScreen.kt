@@ -729,11 +729,11 @@ class ListDetailViewModel : ViewModel() {
     }
 
     /** `onDone(ok, the server's sentence, the refusal's code)` — the code as sent ("" included), null when the key is absent (ledger 124). */
-    fun requestQuotes(excluded: List<String>, onDone: (Boolean, String?, String?) -> Unit) {
+    fun requestQuotes(excluded: List<String>, sign: Boolean = false, onDone: (Boolean, String?, String?) -> Unit) {
         viewModelScope.launch {
             var code: String? = null
             val (r, err) = try {
-                Graph.api.listRequestQuotes(id!!, RequestQuotesBody(excluded)) to null
+                Graph.api.listRequestQuotes(id!!, RequestQuotesBody(excluded, sign = true.takeIf { sign })) to null
             } catch (e: retrofit2.HttpException) {
                 val (said, c) = ai.workis.jowi.data.refusalFromBody(e, lang)
                 code = c
@@ -2695,6 +2695,51 @@ private fun AddItemSheet(vm: ListDetailViewModel, prices: Boolean, units: List<W
     }
 }
 
+/**
+ * A list for ONE firm at its last price (ledger 238): the last quote's number, terms and total as the server
+ * wrote them, its sentence, then one large "Satıcıya gönder" (the sheet's fill) and a bordered "Yeni fiyat iste".
+ */
+@Composable
+private fun SingleDoors(s: ai.workis.jowi.data.PLSingle, busy: Boolean, onSign: () -> Unit, onFresh: () -> Unit) {
+    val colors = WorkisTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        s.last?.let { last ->
+            LastQuoteLines(last)
+            last.total?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.ink) }
+        }
+        Text(s.words.orEmpty(), fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink)
+        Button(
+            onClick = onSign, enabled = !busy,
+            colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.border, disabledContentColor = colors.faint),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) {
+            if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = colors.faint)
+            else Text(stringResource(R.string.buy_again_send_seller), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        }
+        androidx.compose.material3.OutlinedButton(onClick = onFresh, enabled = !busy, modifier = Modifier.fillMaxWidth().height(44.dp)) {
+            Text(stringResource(R.string.buy_again_new_price), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (busy) colors.faint else colors.ink)
+        }
+        Text(stringResource(R.string.buy_again_new_price_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
+    }
+}
+
+/** What a request stands on: "Gönderdiğiniz: … teklifi (day)" and the last quote's terms, label / text as sent. */
+@Composable
+internal fun LastQuoteLines(last: ai.workis.jowi.data.LastQuote) {
+    val colors = WorkisTheme.colors
+    Text(
+        stringResource(R.string.buy_again_what_you_send, last.number.orEmpty(), last.at?.let { ai.workis.jowi.data.WorkisClock.day(it) }.orEmpty()),
+        fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.muted,
+    )
+    last.terms.orEmpty().forEach { term ->
+        Row(verticalAlignment = Alignment.Top) {
+            Text(term.label.orEmpty(), fontSize = 14.sp, color = colors.muted)
+            Spacer(Modifier.width(12.dp))
+            Text(term.text.orEmpty(), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.ink, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
 /** "Teklif iste" — who receives what: seller sections with Skip/Send per seller, the uncovered group last. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -2713,6 +2758,36 @@ private fun SendPreviewSheet(d: PurchaseListDetail, vm: ListDetailViewModel, onR
     // ledger 122: rows nobody sells go out too (Workis sources them) — closed only when nothing
     // at all is left to ask for; what is missing the server refuses with its own sentence
     val canSend = groups.any { it.key !in excluded }
+    // ledger 238: the list goes to one firm at its last price — two doors instead of "Gönder"
+    val single = d.single?.takeIf { !it.words.isNullOrEmpty() }
+    var signing by remember { mutableStateOf(false) }
+    fun send(sign: Boolean) {
+        if (busy) return
+        busy = true; owed = null
+        vm.requestQuotes(excluded.toList(), sign) { ok, msg, code ->
+            busy = false
+            if (!ok && (code == "agreement" || code == "plate")) owed = code
+            // ledger 124: the refusal's `code` says where its sentence belongs —
+            // `row_incomplete` → the list page, the first open row opens; any other
+            // code → printed here, the sheet stays; no key (older server) → the old guess
+            val rowGate = code == null || code == "row_incomplete"
+            // a matched row that is not complete = the variant gate (2026-10-03)
+            val open = if (ok || !rowGate) null else vm.firstOpenRow()
+            // else the quantity gate (ledger 83): the first row without a quantity
+            val noQty = if (ok || !rowGate || open != null) null else vm.firstAmountRow()
+            when {
+                ok -> onDismiss()
+                open != null -> onRefused(msg, open)
+                noQty != null -> onNoQty(msg, noQty)
+                else -> error = msg
+            }
+        }
+    }
+    // sending is signing: the server's sentence once more, as the question
+    if (signing && single != null) ConfirmDialog(
+        stringResource(R.string.buy_again_send_seller), single.words.orEmpty(),
+        destructive = false, onDismiss = { signing = false },
+    ) { signing = false; send(true) }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surface) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.send_preview_title), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = colors.ink)
@@ -2752,28 +2827,12 @@ private fun SendPreviewSheet(d: PurchaseListDetail, vm: ListDetailViewModel, onR
                     if (uncovered) Text(d.sourcingWords?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.uncovered_sub), fontSize = 12.sp, color = colors.faint)
                 }
             }
-            Row { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = colors.muted) }; Spacer(Modifier.weight(1f))
-                Button(onClick = {
-                    busy = true; owed = null
-                    vm.requestQuotes(excluded.toList()) { ok, msg, code ->
-                        busy = false
-                        if (!ok && (code == "agreement" || code == "plate")) owed = code
-                        // ledger 124: the refusal's `code` says where its sentence belongs —
-                        // `row_incomplete` → the list page, the first open row opens; any other
-                        // code → printed here, the sheet stays; no key (older server) → the old guess
-                        val rowGate = code == null || code == "row_incomplete"
-                        // a matched row that is not complete = the variant gate (2026-10-03)
-                        val open = if (ok || !rowGate) null else vm.firstOpenRow()
-                        // else the quantity gate (ledger 83): the first row without a quantity
-                        val noQty = if (ok || !rowGate || open != null) null else vm.firstAmountRow()
-                        when {
-                            ok -> onDismiss()
-                            open != null -> onRefused(msg, open)
-                            noQty != null -> onNoQty(msg, noQty)
-                            else -> error = msg
-                        }
-                    }
-                }, enabled = canSend && !busy, colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill), modifier = Modifier.height(44.dp)) {
+            if (single != null) {
+                // ledger 238: one firm at its last price — what is signed, the server's sentence, then two doors
+                SingleDoors(single, busy, onSign = { signing = true }, onFresh = { send(false) })
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.cancel), color = colors.muted) }
+            } else Row { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = colors.muted) }; Spacer(Modifier.weight(1f))
+                Button(onClick = { send(false) }, enabled = canSend && !busy, colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill), modifier = Modifier.height(44.dp)) {
                     if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OnKiremitFill) else Text(stringResource(R.string.send_action), fontWeight = FontWeight.SemiBold)
                 } }
             Spacer(Modifier.height(30.dp))

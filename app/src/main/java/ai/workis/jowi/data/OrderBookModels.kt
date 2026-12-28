@@ -200,7 +200,17 @@ data class BuyAgainRow(
     @Serializable(with = FlexDouble::class) val nowUnitPrice: Double? = null,
     /** The most that price takes AT ONCE; information beside the price — the amount field is never limited. */
     @Serializable(with = FlexDouble::class) val maxQtyAtOnce: Double? = null,
+    /**
+     * The seller's LAST quote to this buyer for this product (ledger 237) — what a request sent with
+     * `askBinds` stands on. `askUnitPrice` null = that quote did not price it: the seller writes the price.
+     */
+    @Serializable(with = FlexDouble::class) val askUnitPrice: Double? = null,
+    val askCurrency: String? = null,
+    @Serializable(with = FlexDouble::class) val askVatRate: Double? = null,
 ) {
+    /** The last quote's currency when it names one, else the row's own. */
+    val askMoneyCurrency: String? get() = askCurrency?.takeIf { it.isNotEmpty() } ?: currency
+
     /** The limit belongs to ordering at once: said only while that door is open. */
     fun maxAtOnce(canOrder: Boolean): Double? = maxQtyAtOnce.takeIf { canOrder }
 
@@ -222,12 +232,59 @@ data class BuyAgainDirect(
     val validUntil: String? = null,
     /** The same seller can be asked for its price again (ledger 203): binds nobody, so no question. */
     @Serializable(with = FlexBool::class) val ask: Boolean? = null,
+    /**
+     * Sending the request is the buyer's signature (ledger 237): true = two doors ("Satıcıya gönder" binds,
+     * "Yeni fiyat iste" goes `fresh`); false = no last quote, one door that never binds; null = a server
+     * before the field — ledger 236's one door.
+     */
+    @Serializable(with = FlexBool::class) val askBinds: Boolean? = null,
+    /** The last quote the request stands on. */
+    @Serializable(with = LastQuoteTolerant::class) val last: LastQuote? = null,
 ) {
     /** Under "Satıcıdan fiyat iste": why it cannot be ordered at once (only when it cannot), then what asking does. */
     fun askLine(what: String): String = why?.takeIf { can != true && it.isNotEmpty() }?.let { "$it $what" } ?: what
 
     /** Ledger 236: what is read ABOVE "Satıcıya gönder" — the server's `why` alone, the app's line only while it says nothing. */
     fun sendLine(fallback: String): String = why?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
+}
+
+/** The last quote a request stands on (`direct.last`, a one-firm list's `single.last`): printed as sent. */
+@Serializable
+data class LastQuote(
+    val number: String? = null,
+    val at: String? = null,
+    val terms: List<LastQuoteTerm>? = null,
+    val total: String? = null,
+)
+
+@Serializable
+data class LastQuoteTerm(val key: String? = null, val label: String? = null, val text: String? = null)
+
+/** Anything but an object that decodes is none — the sheet never sinks on it. */
+object LastQuoteTolerant : KSerializer<LastQuote?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("LastQuote", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): LastQuote? {
+        val json = decoder as? JsonDecoder ?: return null
+        val obj = json.decodeJsonElement() as? JsonObject ?: return null
+        return runCatching { json.json.decodeFromJsonElement(LastQuote.serializer(), obj) }.getOrNull()
+    }
+    override fun serialize(encoder: Encoder, value: LastQuote?) = encoder.encodeNull()
+}
+
+/**
+ * Ledger 237: the request's total as the quantities stand NOW — quantity × `askUnitPrice`, VAT by
+ * `askVatRate`, one sum per currency in the rows' order, nothing converted. Null while nothing is chosen
+ * or a chosen row has no price in the last quote: no total can be said then.
+ */
+fun buyAgainAskTotals(picked: List<Pair<BuyAgainRow, Double>>): List<Pair<String, Double>>? {
+    if (picked.isEmpty()) return null
+    val sums = LinkedHashMap<String, Double>()
+    for ((row, qty) in picked) {
+        val unit = row.askUnitPrice ?: return null
+        val cur = row.askMoneyCurrency.orEmpty()
+        sums[cur] = (sums[cur] ?: 0.0) + qty * unit * (1 + (row.askVatRate ?: 0.0) / 100)
+    }
+    return sums.map { (c, v) -> c to Math.round(v * 100) / 100.0 }
 }
 
 /** Ledger 236: the amount field one step on, never under 1; what cannot be read is left as typed (empty → 1). */
@@ -304,9 +361,11 @@ data class BuyAgainOrdered(
 )
 
 /** The ticked rows ordered at once: `{rows[{lineId, qty}]}`, `qty` as the wire's number text. */
-internal fun buyAgainOrderBody(rows: List<Pair<String, String>>): JsonObject =
+internal fun buyAgainOrderBody(rows: List<Pair<String, String>>, fresh: Boolean = false): JsonObject =
     kotlinx.serialization.json.buildJsonObject {
         put("rows", JsonArray(rows.map { (id, qty) -> JsonObject(mapOf("lineId" to JsonPrimitive(id), "qty" to JsonPrimitive(qty))) }))
+        // ledger 237: "Yeni fiyat iste" — nothing is signed, the quote always comes back
+        if (fresh) put("fresh", JsonPrimitive(true))
     }
 
 /** Exactly one of `into` / `newTitle`; `qty` as the wire's number text. */

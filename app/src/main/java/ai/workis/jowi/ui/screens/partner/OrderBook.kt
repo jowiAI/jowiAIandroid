@@ -558,13 +558,13 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
         }
     }
     /** Asks that seller alone; the answer is a list, shown like an added one ("Listeyi aç"). */
-    fun askSeller() {
+    fun askSeller(fresh: Boolean = false) {
         val o = offer ?: return
         if (!anyTicked || busy || doneList != null || orderedWords != null) return
         busy = true; error = null
         val rows = o.rows.orEmpty().mapNotNull { r -> r.lineId?.takeIf { ticked[it] == true }?.let { it to WorkisMoney.wire(qty[it].orEmpty()) } }
         scope.launch {
-            val (r, err) = partnerCall(Graph.language.value) { Graph.api.buyAgainAsk(target.orderId, buyAgainOrderBody(rows)) }
+            val (r, err) = partnerCall(Graph.language.value) { Graph.api.buyAgainAsk(target.orderId, buyAgainOrderBody(rows, fresh)) }
             busy = false
             val listId = r?.listId?.takeIf { r.success != false && it.isNotEmpty() }
             if (listId != null) { doneWords = r.message.orEmpty(); doneList = listId }
@@ -578,10 +578,12 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
         ) { orderNow() }
     }
     // ledger 236: sending is signing — the same sentence once more, as the question
-    val sendLine = offer?.direct?.let { d -> d.sendLine(stringResource(R.string.buy_again_send_hint, d.seller.orEmpty())) }.orEmpty()
+    val sendHint = stringResource(R.string.buy_again_send_hint, offer?.direct?.seller.orEmpty())
+    val sendLine = offer?.direct?.sendLine(sendHint).orEmpty()
     if (sending) {
         ConfirmDialog(
-            stringResource(R.string.buy_again_send_seller), sendLine,
+            // ledger 238: beside "Sipariş ver" `why` is the permission's sentence, not the request's
+            stringResource(R.string.buy_again_send_seller), if (offer?.canOrderNow == true) sendHint else sendLine,
             destructive = false, onDismiss = { sending = false },
         ) { askSeller() }
     }
@@ -629,47 +631,52 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
                         o.rows.orEmpty().forEachIndexed { i, r ->
                             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
                             BuyAgainProduct(
-                                r, o.direct?.currency, o.canOrderNow, ticked[r.lineId] == true, qty[r.lineId].orEmpty(),
+                                r, o.direct?.currency, o.canOrderNow, o.direct?.askBinds == true, ticked[r.lineId] == true, qty[r.lineId].orEmpty(),
                                 onTick = { on -> r.lineId?.let { ticked[it] = on } },
                                 onQty = { v -> r.lineId?.let { qty[it] = v } },
                             )
                         }
                     }
-                    // ordered at once — a section of its own between the rows and the list picker
-                    if (o.canOrderNow) {
-                        val can = anyTicked && !busy
-                        SurfaceCard {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().clickable(enabled = can, role = Role.Button) { asking = true },
-                            ) {
-                                Icon(WorkisIcons.Bag, contentDescription = null, tint = if (can) colors.accentText else colors.faint, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.buy_again_order_now), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (can) colors.accentText else colors.faint)
-                            }
+                    val can = anyTicked && !busy
+                    val d = o.direct
+                    if (o.canOrderNow && d != null) {
+                        // ledger 238: the seller's standing price permission — the server's sentence (who, until when)
+                        // above the sheet's one large action; asking the seller stays beside it, bordered
+                        val stands = d.validUntil?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.buy_again_stands, d.seller.orEmpty(), WorkisClock.day(it)) }.orEmpty()
+                        d.sendLine(stands).takeIf { it.isNotEmpty() }?.let {
+                            Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 4.dp))
                         }
-                        o.direct?.validUntil?.takeIf { it.isNotEmpty() }?.let { until ->
-                            Text(
-                                stringResource(R.string.buy_again_stands, o.direct.seller.orEmpty(), WorkisClock.day(until)),
-                                fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp),
-                            )
-                        }
-                    }
-                    // the frequent-buying door (ledger 236): the request goes with the seller's last price and terms and is
-                    // the buyer's signature — the server's sentence ABOVE one large button, the sheet's one fill
-                    // unless "Sipariş ver" is open (then bordered)
-                    if (o.canAskSeller) {
-                        val can = anyTicked && !busy
-                        Text(sendLine, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 4.dp))
-                        if (!o.canOrderNow) {
-                            Button(
-                                onClick = { sending = true }, enabled = can,
-                                colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.border, disabledContentColor = colors.faint),
-                                modifier = Modifier.fillMaxWidth().height(52.dp),
-                            ) { Text(stringResource(R.string.buy_again_send_seller), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                        BigDoor(stringResource(R.string.buy_again_order_now), primary = true, enabled = can) { asking = true }
+                        if (o.canAskSeller) SmallDoor(stringResource(R.string.buy_again_ask_anyway), can) { sending = true }
+                    } else if (o.canAskSeller && d != null) {
+                        // the frequent-buying door (ledgers 236 / 237): the request goes with the seller's last price
+                        // and terms and is the buyer's signature — what is signed and the server's sentence are read
+                        // ABOVE one large button, the sheet's one fill
+                        if (d.askBinds == false) {
+                            // no last quote: one door, nothing signed, the quote comes back
+                            Text(d.sendLine(stringResource(R.string.buy_again_ask_alone_hint, d.seller.orEmpty())), fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 4.dp))
+                            BigDoor(stringResource(R.string.buy_again_ask_seller), primary = true, enabled = can) { askSeller(fresh = true) }
                         } else {
-                            OutlinedButton(onClick = { sending = true }, enabled = can, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                                Text(stringResource(R.string.buy_again_send_seller), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = if (can) colors.ink else colors.faint)
+                            d.last?.let { last ->
+                                Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    LastQuoteLines(last)
+                                    // the total for the quantities as they stand now — the app's sum, one per currency
+                                    val picked = o.rows.orEmpty().filter { ticked[it.lineId] == true }
+                                        .map { it to (WorkisMoney.wire(qty[it.lineId].orEmpty()).toDoubleOrNull() ?: 0.0) }
+                                    ai.workis.jowi.data.buyAgainAskTotals(picked)?.let { totals ->
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(stringResource(R.string.buy_again_total), fontSize = 14.sp, color = colors.muted, modifier = Modifier.weight(1f))
+                                            Spacer(Modifier.width(12.dp))
+                                            Text(totals.joinToString(" + ") { (cur, sum) -> WorkisMoney.text(sum, cur) }, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = colors.ink)
+                                        }
+                                    }
+                                }
+                            }
+                            Text(sendLine, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 4.dp))
+                            BigDoor(stringResource(R.string.buy_again_send_seller), primary = true, enabled = can) { sending = true }
+                            if (d.askBinds == true) {
+                                SmallDoor(stringResource(R.string.buy_again_new_price), can) { askSeller(fresh = true) }
+                                Text(stringResource(R.string.buy_again_new_price_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
                             }
                         }
                     }
@@ -705,9 +712,32 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
     }
 }
 
+/** The sheet's large action: the kiremit fill when `primary`, bordered otherwise. */
+@Composable
+private fun BigDoor(label: String, primary: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    if (primary) Button(
+        onClick = onClick, enabled = enabled,
+        colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.border, disabledContentColor = colors.faint),
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+    ) { Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+    else OutlinedButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+        Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = if (enabled) colors.ink else colors.faint)
+    }
+}
+
+/** The second, colourless door under it. */
+@Composable
+private fun SmallDoor(label: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().height(44.dp)) {
+        Text(label, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (enabled) colors.ink else colors.faint)
+    }
+}
+
 @Composable
 private fun BuyAgainProduct(
-    r: BuyAgainRow, directCurrency: String?, canOrder: Boolean, on: Boolean, amount: String,
+    r: BuyAgainRow, directCurrency: String?, canOrder: Boolean, askBinds: Boolean, on: Boolean, amount: String,
     onTick: (Boolean) -> Unit, onQty: (String) -> Unit,
 ) {
     val colors = WorkisTheme.colors
@@ -728,6 +758,14 @@ private fun BuyAgainProduct(
             }.orEmpty()
             Text(
                 stringResource(R.string.buy_again_now_price, WorkisMoney.text(now, r.nowCurrency(directCurrency))) + most,
+                fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.ink,
+            )
+        }
+        // ledger 237: what the request stands on — the last QUOTE's price, not the old order's
+        if (askBinds) {
+            Text(
+                r.askUnitPrice?.let { stringResource(R.string.buy_again_ask_price, WorkisMoney.text(it, r.askMoneyCurrency)) }
+                    ?: stringResource(R.string.buy_again_price_from_seller),
                 fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.ink,
             )
         }

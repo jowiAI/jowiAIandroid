@@ -472,7 +472,16 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   bordered when `direct.can`; waits for a tick; asked once (`ConfirmDialog`: the button's words, the same sentence), then `POST
   orders/{id}/buy-again/ask/ {rows}`; success = the added-to-a-list state (`message` + "Listeyi aç"), a 409's `error` on top. A ticked row's
   amount has − / + keys (`buyAgainStepped`: ±1, never under 1, unreadable text left as typed). `buy_again_ask_seller`, its hint and
-  `buy_again_ask_quote` are unused. The
+  `buy_again_ask_quote` are unused.
+  Ledger 237: `direct.askBinds` / `direct.last {number, at, terms[], total}` and the rows' `askUnitPrice` / `askCurrency` / `askVatRate`.
+  `askBinds == true` → above the sentence `LastQuoteLines` (`buy_again_what_you_send`, the terms label / text as sent) and `buy_again_total`
+  = the APP's sum for the quantities as they stand (`buyAgainAskTotals`: qty × price × VAT, one sum per currency joined " + ", none while a
+  ticked row has no price; `last.total` is not printed here), then "Satıcıya gönder" and a bordered `buy_again_new_price` (`fresh: true`,
+  asks nothing, footer `buy_again_new_price_hint`); rows print `buy_again_ask_price` | `buy_again_price_from_seller` above the old price.
+  `askBinds == false` → one door `buy_again_ask_seller` with `fresh: true`, no question, sentence `why` else `buy_again_ask_alone_hint`;
+  absent → ledger 236. Ledger 238: while `direct.can` ONE section instead — `why` (else `buy_again_stands`), the large filled
+  `buy_again_order_now` (asks as before) and a bordered `buy_again_ask_anyway` (asks with `buy_again_send_hint`, never `why`, then
+  `buy-again/ask/` without `fresh`); the 237 section only while `can` is false. The
   seller's quote form prints the invitation's `reorderNote` (non-empty) as one muted line (`WorkisIcons.Retry`) above the currency note.
 - The phone order (ledger 202, `ui/screens/partner/PhoneOrderSheet.kt` + `data/PhoneOrderModels.kt`, `GET|POST seller/phone-order/`):
   Teklifler reads the form beside the invitations (`QuotesViewModel.phoneForm`; no answer = nothing drawn). `can` → `PhoneOrderDoor`
@@ -500,6 +509,21 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   "Teklif iste" (`ListDetailScreen.kt` `SendPreviewSheet`): a refusal with `code: "agreement"` draws `entry_open_agreement` under the
   sentence (`agreement/pending/` re-read, `AgreementReacceptScreen` in a full-screen dialog), `code: "plate"` draws `entry_open_company`
   (Firma's `CompanySections` in a full-screen dialog); the sheet stays open under both.
+- A list for one firm (ledger 238, `ListDetailScreen.kt` `SendPreviewSheet` / `SingleDoors`): `lists/{id}/` › `single {seller, words, last}`
+  (tolerant, null on most lists) with non-empty `words` → under the rows `LastQuoteLines`, `last.total` AS SENT (the server's sentence,
+  never the app's sum), `words`, then the sheet's fill `buy_again_send_seller` (52dp; asked once with `words`, then `request-quotes/
+  {excluded, sign: true}`) and a bordered `buy_again_new_price` (the same door without `sign`), footer `buy_again_new_price_hint`;
+  the usual "Gönder" is not drawn. `sign` is never sent anywhere else (`RequestQuotesBody.sign` null is not encoded).
+- The standing price permission (ledger 238, `data/StandingModels.kt`, `ui/screens/partner/StandingViews.kt`): `seller/invitations/` ›
+  `standing {words, lastDay, times, maxTimes}` and `standingPrices` are kept RAW. Quote form: only while `standing` decodes AND
+  `signNotice` is not empty, `StandingFormSection` after the lead-time / validity / vade / delivery card — switch `standing_toggle` (off),
+  and while on the day (`standing_until`, M3 DatePicker, tomorrow … `lastDay`, opens three months on) and − / + keys (`standing_times`,
+  1 … `maxTimes`, opens at `times`); `standing.words` under it. ONLY Send carries `standing: true, standingUntil: "yyyy-MM-dd",
+  standingTimes` and only while on — the draft autosave and the preview never. Teklifler: `standingPrices` not empty → `StandingDoorRow`
+  (`standing_door`, the count as a bordered number) under the phone order door → `StandingPricesScreen` (full-screen dialog, `GET
+  seller/standing/`): buyer, "number · `standing_until_line`", each line (name, unit price, `standing_max_qty`), `standing_revoke` asks
+  `standing_revoke_ask`, then `POST seller/standing/{quoteId}/revoke/` — the answer's `permissions` replace the list and the door's
+  count, `message` stands on top; empty → `standing_empty`. The app checks no rule of the permission.
 - A list's source (ledger 206): the list page's meta line prints `list.sourceLabel` as sent (requested of Django) or the date alone —
   the `source` code is never printed.
 - Ürünler for every firm that buys or sells (ledgers 207 / 209, `PartnerCompany.side` / `showsProducts`, `CompanySections.kt`

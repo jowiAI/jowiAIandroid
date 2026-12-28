@@ -152,6 +152,10 @@ class QuotesViewModel : ViewModel() {
         private set
     var hasStandardTerms by mutableStateOf(false)
         private set
+    /** Ledger 238: the standing price permission's form part (null = no section) and how many permissions stand now. */
+    var standingForm by mutableStateOf<ai.workis.jowi.data.StandingForm?>(null)
+        private set
+    var standingCount by mutableIntStateOf(0)
     /** The phone order's door (ledger 202): no answer (an older server, a failed read) = nothing drawn. */
     var phoneForm by mutableStateOf<ai.workis.jowi.data.PhoneOrderForm?>(null)
         private set
@@ -163,6 +167,7 @@ class QuotesViewModel : ViewModel() {
             if (r != null) {
                 invitations = r.invitations.orEmpty(); error = null; loadGen++
                 signNotice = r.signNotice.orEmpty(); hasStandardTerms = r.hasStandardTerms == true
+                standingForm = r.standingForm; standingCount = r.standingCount
             } else error = err
         }
         viewModelScope.launch {
@@ -224,6 +229,7 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
     var reviseFor by remember { mutableStateOf<SellerInvitation?>(null) }
     var phoneOrder by remember { mutableStateOf(false) }
     var phoneFix by remember { mutableStateOf<ai.workis.jowi.data.PhoneOrderFix?>(null) }
+    var standing by remember { mutableStateOf(false) }
     val rows = vm.invitations
     ai.workis.jowi.ui.components.ChangesWatch("quotes", "orders") { vm.load() } // changes/ (2026-10-03)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -234,6 +240,8 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
             items(f.pendingFixes, key = { "fix-" + it.orderId }) { fix -> PhoneFixSection(fix) { phoneFix = fix } }
             item { PhoneOrderDoor(f) { phoneOrder = true } }
         }
+        // ledger 238: the permissions the seller gave — only while one stands
+        if (vm.standingCount > 0) item { StandingDoorRow(vm.standingCount) { standing = true } }
         when {
             rows != null -> {
                 if (rows.isEmpty()) item { Text(stringResource(R.string.quotes_empty), fontSize = 13.sp, color = colors.faint) }
@@ -255,6 +263,10 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
         item { Spacer(Modifier.height(30.dp)) }
     }
     pdf?.let { (url, title) -> PdfViewerDialog(title, url = url, fileName = "workis.pdf") { pdf = null } }
+    if (standing) androidx.compose.ui.window.Dialog(
+        onDismissRequest = { standing = false },
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) { StandingPricesScreen(onCount = { vm.standingCount = it }) { standing = false } }
     if (phoneOrder) vm.phoneForm?.let { f -> PhoneOrderSheet(f, onOpened = { vm.load() }) { phoneOrder = false } }
     phoneFix?.let { fix ->
         PhoneFixSheet(fix, onDone = { said -> phoneFix = null; vm.note = said; vm.load() }) { phoneFix = null }
@@ -870,6 +882,12 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     var returnsText by rememberSaveable { mutableStateOf("") }
     // "keep these terms as my standard" (ledger 204): on until the seller has said them once; rides with Send only
     var keepStandard by rememberSaveable { mutableStateOf(!vm.hasStandardTerms) }
+    // ledger 238: the standing price permission — offered only to the seat whose quote binds the firm
+    // (`signNotice`), off unless the seller turns it on
+    val standingForm = vm.standingForm?.takeIf { vm.signNotice.isNotEmpty() }
+    var standingOn by rememberSaveable { mutableStateOf(false) }
+    var standingUntil by remember(standingForm) { mutableStateOf((standingForm ?: ai.workis.jowi.data.StandingForm()).opensOn(java.time.LocalDate.now())) }
+    var standingTimes by remember(standingForm) { mutableIntStateOf(standingForm?.opensAt ?: 3) }
     // ledger 196: the load the seller states beside the packaging — all optional, never in the Send guard
     var pieceW by rememberSaveable { mutableStateOf("") }
     var pieceL by rememberSaveable { mutableStateOf("") }
@@ -932,6 +950,11 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
         "leadTimeDays" to leadTime.toIntOrNull(), "validDays" to validDays.toIntOrNull(),
         "note" to note.ifBlank { null }, "letter" to letter.ifBlank { null },
         "terms" to terms().takeIf { it.isNotEmpty() },
+    )
+    /** What Send carries on top of the form: the standard-terms word and, only while the switch is on, the permission. */
+    fun sendBody(): JsonObject = JsonObject(
+        body() + ai.workis.jowi.data.StandingForm.body(standingOn && standingForm != null, standingUntil, standingTimes) +
+            (if (keepStandard) mapOf("saveStandard" to JsonPrimitive(true)) else emptyMap()),
     )
     // the web's Send guard: packaging and warranty months become the order's terms at award
     val termsMissing = packaging.isBlank() || warrantyMonths.trim().toIntOrNull() == null
@@ -1032,7 +1055,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                 onClick = {
                     // the web refuses Send without packaging and warranty months — the same here
                     if (termsMissing) { error = guardText; tab = 0 }
-                    else { busy = true; error = null; scope.launch { val (ok, msg) = vm.submit(invitationId, if (keepStandard) JsonObject(body() + ("saveStandard" to JsonPrimitive(true))) else body()); busy = false; if (ok) { sent = true; onClose() } else error = msg } }
+                    else { busy = true; error = null; scope.launch { val (ok, msg) = vm.submit(invitationId, sendBody()); busy = false; if (ok) { sent = true; onClose() } else error = msg } }
                 },
                 enabled = canSend, colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.surface, disabledContentColor = colors.faint), modifier = Modifier.height(36.dp),
             ) {
@@ -1153,6 +1176,9 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                     NumberRow(stringResource(R.string.valid_days_field), validDays, "30") { validDays = it }
                     PickerRow(stringResource(R.string.vade_field), if (vade == 0) payWords(R.string.vade_advance, R.string.vade_on_delivery) else "$vade " + stringResource(R.string.vade_days_word), listOf(0, 30, 45, 60, 90).map { d -> (if (d == 0) payWords(R.string.vade_advance, R.string.vade_on_delivery) else "$d " + stringResource(R.string.vade_days_word)) to { vade = d } })
                     PickerRow(stringResource(R.string.delivery_field), stringResource(if (delivery == "workis_kargo") R.string.delivery_workis else R.string.delivery_seller), listOf(stringResource(R.string.delivery_workis) to { delivery = "workis_kargo" }, stringResource(R.string.delivery_seller) to { delivery = "satici_teslim" }))
+                }
+                standingForm?.let { sf ->
+                    StandingFormSection(sf, standingOn, standingUntil, standingTimes, { standingOn = it }, { standingUntil = it }, { standingTimes = it })
                 }
                 // born with the quote, frozen at award for both seats — a fresh order opens 7/7;
                 // cell exit saves the draft at once (the 1.5 s timer covers the rest)
