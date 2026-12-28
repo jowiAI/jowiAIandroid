@@ -1067,6 +1067,10 @@ interface WorkisApi {
     @GET("workis/badges/")
     suspend fun badges(): PartnerBadges
 
+    /** Ledger 223: entering a page reads its notices — `{page}` → `badges/`'s shape. The correspondence bells are not touched. */
+    @POST("workis/badges/seen/")
+    suspend fun badgesSeen(@Body body: kotlinx.serialization.json.JsonObject): PartnerBadges
+
     @GET("workis/ledger/")
     suspend fun ledger(@Query("firm") firm: String? = null): LedgerReply
 

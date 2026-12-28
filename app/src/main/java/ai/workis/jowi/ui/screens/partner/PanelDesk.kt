@@ -215,13 +215,18 @@ fun PanelSlash() {
 }
 
 @Composable
-fun IdentityRow(name: String, markName: String, logoUrl: String?, seats: List<String>) {
+fun IdentityRow(short: String, name: String, markName: String, logoUrl: String?, seats: List<String>) {
     val colors = WorkisTheme.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
         FirmMark(markName, logoUrl)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(name, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 24.sp)
+            // ledger 229: a firm is known by its short name — the heading; the official name one small line under it
+            val (head, official) = ai.workis.jowi.data.firmNameLines(short, name)
+            Column {
+                Text(head, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, lineHeight = 26.sp)
+                official?.let { Text(it, fontSize = 12.sp, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 seats.forEach { StatusPill(it) }
                 Text(todayInWords(), fontSize = 12.sp, color = colors.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)

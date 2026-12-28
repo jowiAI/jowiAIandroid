@@ -325,11 +325,21 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   when set. Both POSTs answer the object, which replaces the shown one; a refusal puts the row back and its sentence is the page note.
   `canWrite` NEVER stands in for `canSwitch`.
 - The delivery code (ledger 225, `OrdersScreen.kt` `DeliveryCodeRow`): `shipment.deliveryCode` is drawn wherever it arrives — the
-  orders card (mono 15) and the order page under the `cargo` step (mono 20) — key icon, `order_delivery_code`, selectable; never derived.
+  orders card (mono 15, letter-spacing 2) and the order page under the `cargo` step (mono 20, letter-spacing 4) — key icon, `order_delivery_code`,
+  Plex Mono MEDIUM (ledger 230), selectable; never derived.
 - A firm is known by its short name (ledgers 227 / 228, `ConsolePartners.kt` `ConsoleFirmName`, rule `firmNameLines` in
   `ConsoleModels.kt`): on the console's Ortaklar and Başvurular rows the heading is `shortName` (17 semibold, two lines at most) and the
   official `name` stands under it (12, muted, ONE line cut at the end) — not drawn when the two are equal with Turkish case folded; an
   empty `shortName` → the official name is the heading. Official places (the application's page, contract, invoice) keep the full name.
+- Entering a page reads its notices (ledger 223, `MarketRoot.kt` `BadgesViewModel.seen`): `POST badges/seen/ {page}` (`panel` after
+  every `badges/` read on the Panel; `quotes` · `lists` · `kargo` · `products` when that door's page opens), ONLY while `pages[page] > 0`
+  (`PartnerBadges.unreadPage`); the answer is `badges/`'s shape and replaces the circles. `ordersUnread` / `invUnread` are not this door's.
+- The Panel's head and the carrier's shipment card (ledger 229): `IdentityRow` = the short name (`shortLabel`, 22 semibold, one line) with
+  the official name under it (12 muted, one line, `firmNameLines`). `CarrierScreen.kt`: section titles 17 semibold ink as written (no
+  eyebrow); a shipment card's first line is the number (mono 16) + the status pill alone, the order number under it; `Party` = short name
+  16 semibold · "district / city" 15 semibold · street 13 · official `company` 12 muted one line; the primary action is its own full-width
+  row (48dp, 16 semibold), "Daha fazla" and the crew circle share the row under it. `StatusPill` capitalises in the APP's language
+  (`Graph.language`), never the root locale, and never wraps.
 - Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of
@@ -417,11 +427,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   + `transport_together_ask`, `transport_days` only with both days. Order stage `job.kind == "transport"` (`OrderJobTolerant`, a bad job
   never sinks the stage): quotes in the server's order, `canAccept` → asked first, then `transport/{requestId}/quotes/{id}/accept/` and
   the stage re-read whatever the answer. Cargo term `value.quoted == true` → no level, no payer, `transport_term_quoted`; only
-  "Satıcı teslim eder" can still be saved.
+  "Satıcı teslim eder" can still be saved. Ledger 214: `termChoices.cargo.quoted` says the same BEFORE a quote is accepted (`levels` empty
+  on purpose) → the same one sentence, then `transport_term_awaits_quote`.
 - Unit label (ledger 167): `unitLabel` beside `unit` on the `ask/` answer, a need's `components[]` and history rows — the need card's
   row and the match title print `unitLabel ?: unit`; only `unit` ever goes back (createList, picks, list rows).
 - Earlier orders (ledger 172, `ui/screens/partner/OrderBook.kt` + `data/OrderBookModels.kt`): Siparişler's segment counts and the
-  Panel's Siparişler count are `nActive` / `nDone` (Panel = their sum; absent → the cards). "Aktif" keeps its cards, "Tamamlananlar" is
+  Panel's Siparişler count are `nActive` / `nDone` (the Panel counts the RUNNING orders only — ledger 226, `activeOrderCount`: `nActive`, else the cards not `done`). "Aktif" keeps its cards, "Tamamlananlar" is
   rows of `orders/search/?tab=done` (`OrderBookPager`, `nextOffset`, deduplicated by order id + item id, an answer to an older question
   dropped, the same question re-reads as many rows as were open). The search field is sent on SUBMIT; a search or a filter sends NO `tab`
   (Retrofit `@Query`, null = left out) and the segments and the quote strip leave while it stands; the filter button stays beside the

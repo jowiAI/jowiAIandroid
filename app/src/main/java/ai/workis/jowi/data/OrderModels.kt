@@ -881,3 +881,6 @@ data class NudgeListResult(
     val error: String? = null,
     val message: String? = null,
 )
+
+/** Ledger 226: what the Panel counts — the server's `nActive`; an older server sends none and the cards' own `done` is read. */
+fun activeOrderCount(nActive: Int?, orders: List<PartnerOrder>?): Int? = nActive ?: orders?.count { it.done != true }

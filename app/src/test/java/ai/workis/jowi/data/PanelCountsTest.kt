@@ -1,0 +1,32 @@
+package ai.workis.jowi.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class PanelCountsTest {
+    // ledger 226
+    @Test fun thePanelCountsTheRunningOrders() {
+        assertEquals(0, activeOrderCount(0, listOf(PartnerOrder(done = true))))
+        assertEquals(1, activeOrderCount(null, listOf(PartnerOrder(done = true), PartnerOrder(done = false))))
+        assertEquals(1, activeOrderCount(null, listOf(PartnerOrder())))
+        assertNull(activeOrderCount(null, null))
+    }
+
+    // ledger 223
+    @Test fun aPageIsToldSeenOnlyWhileItHasSomethingUnread() {
+        val b = PartnerBadges(pages = mapOf("quotes" to 2, "lists" to 0))
+        assertEquals("quotes", b.unreadPage("quotes"))
+        assertNull(b.unreadPage("lists"))
+        assertNull(b.unreadPage("kargo"))
+        assertNull(b.unreadPage(null))
+        assertNull(PartnerBadges().unreadPage("panel"))
+    }
+
+    // ledger 214
+    @Test fun theCargoChoicesSayTheFeeIsAQuote() {
+        val c = WorkisJson.decodeFromString<TermChoiceCargo>("""{"mode":"workis_kargo","quoted":true,"levels":[]}""")
+        assertEquals(true, c.quoted)
+        assertNull(WorkisJson.decodeFromString<TermChoiceCargo>("""{"mode":"workis_kargo"}""").quoted)
+    }
+}

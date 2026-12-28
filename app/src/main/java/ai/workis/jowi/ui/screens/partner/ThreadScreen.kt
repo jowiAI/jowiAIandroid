@@ -1376,7 +1376,9 @@ private fun TermChoiceSheet(term: OrderTerm, choices: TermChoices?, vm: ThreadVi
     var errorText by remember { mutableStateOf<String?>(null) }
     val failWord = stringResource(R.string.st_error)
     // ledger 176: the fee is the carrier's accepted quote — no tariff level and no payer; the server refuses a level here
-    val quoted = key == "cargo" && term.valueBool("quoted") == true
+    // ledger 214: the card's own value says "quoted" only once a quote is accepted; the choices say it before
+    val quoteAccepted = key == "cargo" && term.valueBool("quoted") == true
+    val quoted = quoteAccepted || (key == "cargo" && cc?.quoted == true)
     val canSave = !vm.busy && when (key) {
         "cargo" -> cargoMode == "satici_teslim" || (level.isNotEmpty() && !quoted)
         "payment" -> payMode == "escrow" || days.toIntOrNull() in 1..365
@@ -1438,7 +1440,7 @@ private fun TermChoiceSheet(term: OrderTerm, choices: TermChoices?, vm: ThreadVi
                         ) { cargoMode = it }
                     }
                     if (cargoMode == "workis_kargo" && quoted) {
-                        Text(stringResource(R.string.transport_term_quoted), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
+                        Text(stringResource(if (quoteAccepted) R.string.transport_term_quoted else R.string.transport_term_awaits_quote), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                     } else if (cargoMode == "workis_kargo") {
                         FormSection(stringResource(R.string.cargo_levels_header)) {
                             levels.forEach { l ->

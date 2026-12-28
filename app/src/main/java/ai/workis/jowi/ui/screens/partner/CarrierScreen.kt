@@ -494,7 +494,8 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
                                     onOffer = { offerFor = row.shipment },
                                 )
                                 is CargoRow.Footer -> Text(stringResource(row.text), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
-                                is CargoRow.Header -> Eyebrow(stringResource(row.text).uppercase())
+                                // ledger 229: a section's title is read at arm's length in a cab — 17 semibold, ink, as written
+                                is CargoRow.Header -> Text(stringResource(row.text), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp))
                                 is CargoRow.Empty -> Text(stringResource(row.text), fontSize = 13.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                                 is CargoRow.Job -> JobCard(row.job, vm) { dispatchFor = row.job }
                                 is CargoRow.Ship -> ShipmentCard(row.shipment, vm, highlighted = vm.highlight == row.shipment.id, perform = perform, onCrew = onCrew)
@@ -647,22 +648,14 @@ private fun JobCard(j: CargoJob, vm: CargoViewModel, onDispatchList: () -> Unit)
 private fun ShipmentCard(sh: CargoShipment, vm: CargoViewModel, highlighted: Boolean, perform: (String, CargoShipment) -> Unit, onCrew: (CargoShipment) -> Unit) {
     val colors = WorkisTheme.colors
     CargoCard(highlighted) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(sh.number.orEmpty(), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
-            sh.statusLabel?.takeIf { it.isNotEmpty() }?.let { StatusPill(it) }
-            Spacer(Modifier.weight(1f))
+        // ledger 229: the number and its state share the first line with nothing else; the order number under them
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(sh.number.orEmpty(), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                sh.statusLabel?.takeIf { it.isNotEmpty() }?.let { StatusPill(it) }
+            }
             sh.poNumber?.takeIf { it.isNotEmpty() }?.let {
                 Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            // ledger 187: the firm's inner correspondence with this job's driver — never shown to
-            // the buyer or the seller; a bordered circle, never a fill
-            if (sh.id != null) {
-                IconButton(
-                    onClick = { onCrew(sh) },
-                    modifier = Modifier.size(32.dp).border(1.dp, colors.border, CircleShape),
-                ) {
-                    Icon(WorkisIcons.SteeringWheel, contentDescription = stringResource(R.string.crew_title), tint = colors.ink, modifier = Modifier.size(17.dp))
-                }
             }
         }
         Party(stringResource(R.string.cargo_pickup), sh.pickup, WorkisIcons.ShippingBox)
@@ -678,8 +671,19 @@ private fun ShipmentCard(sh: CargoShipment, vm: CargoViewModel, highlighted: Boo
         )
         sh.packageNote?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, color = colors.muted) }
         Spacer(Modifier.height(2.dp))
-        if (sh.primaryAction != null || sh.moreActions != null) StepControls(sh, vm.busy, perform)
-        else LegacyDoors(sh, vm.busy, perform = perform)
+        if (sh.primaryAction != null || sh.moreActions != null) StepControls(sh, vm.busy, perform) { CrewCircle(sh, onCrew) }
+        else { LegacyDoors(sh, vm.busy, perform = perform); CrewCircle(sh, onCrew) }
+    }
+}
+
+/** Ledger 187: the firm's inner correspondence with this job's driver — never shown to the buyer or the
+ *  seller; a bordered circle, never a fill. */
+@Composable
+private fun CrewCircle(sh: CargoShipment, onCrew: (CargoShipment) -> Unit) {
+    if (sh.id == null) return
+    val colors = WorkisTheme.colors
+    IconButton(onClick = { onCrew(sh) }, modifier = Modifier.size(40.dp).border(1.dp, colors.border, CircleShape)) {
+        Icon(WorkisIcons.SteeringWheel, contentDescription = stringResource(R.string.crew_title), tint = colors.ink, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -688,23 +692,25 @@ private fun ShipmentCard(sh: CargoShipment, vm: CargoViewModel, highlighted: Boo
  * control on the card; the rest of `moreActions` sit behind "Daha fazla".
  */
 @Composable
-private fun StepControls(sh: CargoShipment, busy: Boolean, perform: (String, CargoShipment) -> Unit) {
+private fun StepControls(sh: CargoShipment, busy: Boolean, perform: (String, CargoShipment) -> Unit, crew: @Composable () -> Unit) {
     val colors = WorkisTheme.colors
     val more = sh.moreActions.orEmpty().filter { offered(it, sh) }
     var menu by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        sh.primaryAction?.takeIf { offered(it, sh) }?.let { key ->
-            Button(
-                onClick = { perform(key, sh) },
-                enabled = !busy,
-                colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.surface, disabledContentColor = colors.faint),
-                modifier = Modifier.height(40.dp),
-            ) {
-                Icon(actionIcon(key), contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(actionTitle(key), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            }
+    // ledger 229: what the courier does now is a row of its own at the card's full width — beside the
+    // other two controls its word was cut; "Daha fazla" and the crew circle share the row under it
+    sh.primaryAction?.takeIf { offered(it, sh) }?.let { key ->
+        Button(
+            onClick = { perform(key, sh) },
+            enabled = !busy,
+            colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.surface, disabledContentColor = colors.faint),
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) {
+            Icon(actionIcon(key), contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(actionTitle(key), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (more.isNotEmpty()) Box {
             OutlinedButton(onClick = { menu = true }, enabled = !busy, modifier = Modifier.height(40.dp)) {
                 Text("⋯ " + stringResource(R.string.cargo_more), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink)
@@ -719,6 +725,7 @@ private fun StepControls(sh: CargoShipment, busy: Boolean, perform: (String, Car
                 }
             }
         }
+        crew()
     }
 }
 
@@ -755,7 +762,7 @@ private fun MonoLine(parts: List<String>) {
     Text(parts.joinToString("  "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = WorkisTheme.colors.muted)
 }
 
-/** name · company, street, district / city, phone (tappable → the dialer). */
+/** short name, district / city, street, official name, phone (tappable → the dialer). */
 @Composable
 private fun Party(title: String, p: CargoParty?, icon: ImageVector) {
     val colors = WorkisTheme.colors
@@ -767,11 +774,14 @@ private fun Party(title: String, p: CargoParty?, icon: ImageVector) {
             Text(title, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = colors.muted)
         }
         if (p == null) return@Column
-        val who = listOfNotNull(p.name, p.company).filter { it.isNotEmpty() }
-        if (who.isNotEmpty()) Text(who.joinToString(" · "), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink)
-        val place = listOfNotNull(p.street, listOfNotNull(p.district, p.city).filter { it.isNotEmpty() }.joinToString(" / "))
-            .filter { it.isNotEmpty() }
-        if (place.isNotEmpty()) Text(place.joinToString(", "), fontSize = 12.sp, color = colors.ink)
+        // ledger 229: what a driver looks for first — WHO (the name the firm is known by) and WHERE
+        // (district / city), both bold; the street under them, the official name last
+        val (who, official) = ai.workis.jowi.data.firmNameLines(p.name, p.company)
+        val area = listOfNotNull(p.district, p.city).filter { it.isNotEmpty() }.joinToString(" / ")
+        if (who.isNotEmpty()) Text(who, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = colors.ink)
+        if (area.isNotEmpty()) Text(area, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
+        p.street?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 13.sp, color = colors.ink) }
+        official?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         p.phone?.takeIf { it.isNotEmpty() }?.let { phone ->
             val digits = phone.filter { it.isDigit() || it == '+' }
             Text(

@@ -86,6 +86,17 @@ class BadgesViewModel : ViewModel() {
         viewModelScope.launch {
             val (r, _) = partnerCall(Graph.language.value) { Graph.api.badges() }
             if (r != null) badges = r
+            // the Panel is a page too: being on it reads its own notices
+            seen("panel")
+        }
+    }
+
+    /** Ledger 223: `POST badges/seen/ {page}` only while `pages[page] > 0`; the circles are redrawn from the answer. */
+    fun seen(page: String?) {
+        val p = badges?.unreadPage(page) ?: return
+        viewModelScope.launch {
+            val (r, _) = partnerCall(Graph.language.value) { Graph.api.badgesSeen(ai.workis.jowi.data.jsonBody("page" to p)) }
+            if (r != null) badges = r
         }
     }
 
@@ -143,6 +154,18 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             is MarketDest.Crew -> MarketDest.Cargo
             else -> MarketDest.Home
         }
+    }
+    // ledger 223: entering a door's page reads its notices (the server's page names)
+    LaunchedEffect(dest) {
+        badgesVm.seen(
+            when (dest) {
+                MarketDest.Quotes -> "quotes"
+                MarketDest.Lists -> "lists"
+                MarketDest.Cargo -> "kargo"
+                MarketDest.Catalog -> "products"
+                else -> null
+            },
+        )
     }
     when (val d = dest) {
         MarketDest.Home -> MarketHome(listsVm, quotesVm, catalogVm, ordersVm, approvalsVm, badgesVm, cargoVm, deskVm, onAskJowi) {
@@ -285,7 +308,7 @@ private fun MarketHome(
 
             val firm = c.company
             IdentityRow(
-                name = firm?.name ?: c.shortLabel,
+                short = c.shortLabel, name = firm?.name ?: c.shortLabel,
                 markName = firm?.shortName ?: firm?.name ?: c.shortLabel,
                 logoUrl = firm?.logoUrl,
                 seats = buildList {
@@ -303,7 +326,7 @@ private fun MarketHome(
             val rows = mineRows(orders, ordersVm.quoting, quotesVm.invitations, c.isBuyer, c.isSeller)
             val footer = buildList {
                 add(DeskCount(nApprovals, stringResource(R.string.panel_approvals_word)))
-                // every order of the firm (ledger 172: nActive + nDone — the cards stop at 40 finished)
+                // the orders still RUNNING (ledger 226) — a finished order is not a waiting job
                 add(DeskCount(ordersVm.orderCount ?: 0, stringResource(R.string.orders_unit)))
                 if (c.isBuyer) add(DeskCount(lists?.size ?: 0, stringResource(R.string.lists_unit)))
                 if (c.isSeller) {

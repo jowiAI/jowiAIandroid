@@ -51,6 +51,8 @@ data class TermChoiceCargo(
     val currency: String? = null,
     val deliveryDate: String? = null,
     val levels: List<TermChoiceLevel>? = null,
+    /** Ledger 214: the fee is a carrier's quote — before AND after one is accepted; `levels` is then empty on purpose. */
+    val quoted: Boolean? = null,
 )
 
 @Serializable

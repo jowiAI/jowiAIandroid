@@ -129,8 +129,8 @@ class OrdersViewModel : ViewModel() {
         private set
     var nDone by mutableStateOf<Int?>(null)
         private set
-    /** The Panel's Siparişler count: the server's two counts together, else the cards. */
-    val orderCount: Int? get() = nActive?.let { a -> nDone?.let { d -> a + d } } ?: orders?.size
+    /** The Panel's Siparişler count (ledger 226): the orders still running — the server's `nActive`, else the cards not `done`. */
+    val orderCount: Int? get() = ai.workis.jowi.data.activeOrderCount(nActive, orders)
 
     /** Tamamlananlar as rows (`orders/search/?tab=done`), and what a search found (no tab). */
     val doneBook = OrderBookPager("done", viewModelScope)
@@ -1149,7 +1149,8 @@ internal fun DeliveryCodeRow(code: String, modifier: Modifier = Modifier, size: 
         Text(stringResource(R.string.order_delivery_code) + ":", fontSize = 12.sp, color = colors.muted)
         Spacer(Modifier.width(6.dp))
         SelectionContainer {
-            Text(code, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = size.sp, color = colors.ink)
+            // ledger 230: Plex Mono's digits look like the sans's — medium weight and wide spacing make it read as a code
+            Text(code, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = size.sp, letterSpacing = (if (size >= 20) 4 else 2).sp, color = colors.ink)
         }
     }
 }

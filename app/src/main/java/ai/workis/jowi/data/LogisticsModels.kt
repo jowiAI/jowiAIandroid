@@ -21,7 +21,10 @@ data class PartnerBadges(
     val pages: Map<String, Int>? = null,
     /** invitation id → unread doorbells */
     val invUnread: Map<String, Int>? = null,
-)
+) {
+    /** Ledger 223: the page to tell `badges/seen/` about — only while it has something unread, else null (no call). */
+    fun unreadPage(page: String?): String? = page?.takeIf { (pages?.get(it) ?: 0) > 0 }
+}
 
 // --- Cari (ledger.serialize_sections) ---
 
