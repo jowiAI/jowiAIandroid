@@ -71,6 +71,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -813,10 +814,12 @@ fun ListDetailScreen(listId: String, onBack: () -> Unit, onThread: (String) -> U
 
     // the web shows the pencil for draft and quoting only (panel_list_detail.html:185)
     val canRename = d != null && (d.isDraft || d.isQuoting)
+    // ledger 242: the bar's one-line title was cut beside "Teklif iste" — then the page prints the name in full
+    var titleCut by remember { mutableStateOf(false) }
     ConsoleSub(
         title = d?.list?.title ?: "",
         onBack = onBack,
-        titleContent = { ListTitle(vm.pendingTitle ?: d?.list?.title.orEmpty(), editable = canRename, onRename = vm::rename) },
+        titleContent = { ListTitle(vm.pendingTitle ?: d?.list?.title.orEmpty(), editable = canRename, onRename = vm::rename) { titleCut = it } },
         trailing = {
             // one tinted action: request quotes (draft + stage ready + items)
             if (d != null && d.isDraft && d.isReady && !d.items.isNullOrEmpty()) {
@@ -834,7 +837,7 @@ fun ListDetailScreen(listId: String, onBack: () -> Unit, onThread: (String) -> U
             ChangesWatch("lists", "quotes", typing = typing) { vm.load() } // changes/ (2026-10-03)
             when {
                 d != null -> {
-                    Header(d)
+                    Header(d, (vm.pendingTitle ?: d.list?.title).takeIf { titleCut })
                     ListLinks(d, onOpenList)
                     NoteBand(vm.note)
                     // a withdrawn request starts again as a new draft (ledger 88)
@@ -1108,9 +1111,13 @@ private fun CariRows(d: PurchaseListDetail, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun Header(d: PurchaseListDetail) {
+private fun Header(d: PurchaseListDetail, fullTitle: String? = null) {
     val colors = WorkisTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // the list's name in full, as typed — never recased, never cut (ledger 242); the bar keeps its title (rename lives there)
+        fullTitle?.takeIf { it.isNotEmpty() }?.let {
+            Text(it, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, modifier = Modifier.padding(bottom = 2.dp).semantics { heading() })
+        }
         // the strip says the status (2026-10-29): up here the tags, the web's meta line
         // ("19.10.2026 01:55 · Jowi") and, on the right, whose move it is — blue only when
         // it is the buyer's own (the rule on `WorkisColors.blue`)
@@ -1146,7 +1153,7 @@ private fun metaDate(iso: String?): String? = iso?.let(WorkisClock::stamp)
  * focus loss commits a trimmed, non-empty, changed value; a refusal falls back to the title.
  */
 @Composable
-private fun RowScope.ListTitle(title: String, editable: Boolean, onRename: (String) -> Unit) {
+private fun RowScope.ListTitle(title: String, editable: Boolean, onRename: (String) -> Unit, onCut: (Boolean) -> Unit = {}) {
     val colors = WorkisTheme.colors
     var editing by remember { mutableStateOf(false) }
     LaunchedEffect(editable) { if (!editable) editing = false }
@@ -1157,7 +1164,7 @@ private fun RowScope.ListTitle(title: String, editable: Boolean, onRename: (Stri
             ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = MaterialTheme.typography.headlineMedium, fontSize = 22.sp, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, style = MaterialTheme.typography.headlineMedium, fontSize = 22.sp, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { onCut(it.hasVisualOverflow) }, modifier = Modifier.weight(1f, fill = false))
             if (editable) {
                 Spacer(Modifier.width(6.dp))
                 Icon(WorkisIcons.Pencil, contentDescription = null, tint = colors.faint, modifier = Modifier.size(14.dp))

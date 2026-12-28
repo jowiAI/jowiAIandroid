@@ -516,6 +516,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   Teklifler. Ledger 240: the sheet's − / + keys are read "<product>, Miktar ±1" (`contentDescription`).
 - A product's name is never the one-line title of a narrow sheet (ledger 241): the list row's quantity dialog is titled `qty_field`
   and the name stands as its first row, whole (no `maxLines`).
+- A list's name in full (ledger 242, `ListDetailScreen.kt` `Header(fullTitle)`): when the bar's one-line title is cut (`ListTitle` reports
+  `hasVisualOverflow`), the page's header starts with the name — 22 semibold, wrapped, as typed, never recased — above the date line. The
+  bar keeps its title (rename lives there); a name that fits is not repeated.
 - A list for one firm (ledger 238, `ListDetailScreen.kt` `SendPreviewSheet` / `SingleDoors`): `lists/{id}/` › `single {seller, words, last}`
   (tolerant, null on most lists) with non-empty `words` → under the rows `LastQuoteLines`, `last.total` AS SENT (the server's sentence,
   never the app's sum), `words`, then the sheet's fill `buy_again_send_seller` (52dp; asked once with `words`, then `request-quotes/
