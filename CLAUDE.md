@@ -334,6 +334,10 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   empty `shortName` → the official name is the heading. Official places (the application's page, contract, invoice) keep the full name.
 - "Kargo N" on the Panel (ledger 233, `CargoBoard.panelCount`): `cargo/` › `openCount` as sent — the door's number and the summary
   word; absent → `jobs.size`. Never derived from `jobs` / `shipments`; transport requests awaiting a quote are `badges.pages.kargo`'s.
+- A seller-delivered order's ready step (ledger 234, `OrdersScreen.kt` `ReadySheet(sellerDelivers)`): stage `job.sellerDelivers == true`,
+  orders card `deliveryMode == "satici_teslim"` → the row reads `order_ready_seller`; the sheet's title `order_ready_seller_title`, confirm
+  `order_ready_seller_confirm`, the order number and one `delivery_seller` row — no date picker, no hand-over rows, no carrier hint — and
+  `orders/{id}/ready/` goes with an EMPTY body (`readyDate` null is not encoded). Workis Kargo orders unchanged.
 - Entering a page reads its notices (ledger 223, `MarketRoot.kt` `BadgesViewModel.seen`): `POST badges/seen/ {page}` (`panel` after
   every `badges/` read on the Panel; `quotes` · `lists` · `kargo` · `products` when that door's page opens), ONLY while `pages[page] > 0`
   (`PartnerBadges.unreadPage`); the answer is `badges/`'s shape and replaces the circles. `ordersUnread` / `invUnread` are not this door's.

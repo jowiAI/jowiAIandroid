@@ -314,6 +314,7 @@ fun OrderStageScreen(
             deliveryDate = ready.job?.deliveryDate,
             handover = ready.job?.handover,
             handoverOk = ready.job?.handoverOk,
+            sellerDelivers = ready.job?.sellerDelivers == true,
             onReady = { day, done -> doors.ready(orderId, day) { ok, msg -> done(ok, msg); if (ok) after(true, msg) } },
         ) { readyOpen = false }
     }
@@ -457,13 +458,13 @@ private fun JobView(
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.order_fund), fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
         "ready" -> {
-            if (job.sellerDelivers == true) Text(stringResource(R.string.delivery_seller), fontSize = 13.sp, color = colors.muted)
             job.deliveryDate?.takeIf { it.isNotEmpty() }?.let { StageFact(stringResource(R.string.stage_delivery_date), WorkisClock.day(it)) }
             job.handover?.takeIf { it.isNotEmpty() }?.let {
                 StageFact(stringResource(R.string.stage_handover), WorkisClock.day(it))
                 if (job.handoverOk == false) HandoverLate()
             }
-            OrderDoorRow(WorkisIcons.ShippingBox, stringResource(R.string.order_ready_action), enabled = !busy, onClick = onReady)
+            // ledger 234: a seller-delivered order's step tells the buyer — no carrier, no ready day
+            OrderDoorRow(WorkisIcons.ShippingBox, stringResource(if (job.sellerDelivers == true) R.string.order_ready_seller else R.string.order_ready_action), enabled = !busy, onClick = onReady)
         }
         // the carriers' quotes for this buyer's transport (ledger 176)
         "transport" -> TransportOffers(job, busy, onAcceptTransport)

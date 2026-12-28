@@ -38,4 +38,10 @@ class PanelCountsTest {
         assertEquals(1, WorkisJson.decodeFromString<CargoBoard>("""{"jobs":[{}],"shipments":[{},{}]}""").panelCount)
         assertNull(CargoBoard().panelCount)
     }
+
+    // ledger 234
+    @Test fun aSellerDeliveredReadyGoesWithAnEmptyBody() {
+        assertEquals("{}", WorkisJson.encodeToString(OrderReadyBody.serializer(), OrderReadyBody(null)))
+        assertEquals("""{"readyDate":"2026-12-28"}""", WorkisJson.encodeToString(OrderReadyBody.serializer(), OrderReadyBody("2026-12-28")))
+    }
 }

@@ -289,7 +289,7 @@ class OrdersViewModel : ViewModel() {
     }
 
     /** Seller: "Kargoya teslim" on `readyDate` ('YYYY-MM-DD'). */
-    fun ready(id: String, readyDate: String, onResult: (Boolean, String?) -> Unit) =
+    fun ready(id: String, readyDate: String?, onResult: (Boolean, String?) -> Unit) =
         sheetDoor(onResult) { Graph.api.orderReady(id, OrderReadyBody(readyDate)) }
 
     /**
@@ -425,7 +425,7 @@ fun OrdersScreen(
         }
     }
     reviewFor?.let { o -> ReviewSheet(o, vm) { reviewFor = null } }
-    readyFor?.let { o -> ReadySheet(o, vm.busy, onReady = { day, done -> o.id?.let { vm.ready(it, day, done) } }) { readyFor = null } }
+    readyFor?.let { o -> ReadySheet(o, vm.busy, sellerDelivers = o.deliveryMode == "satici_teslim", onReady = { day, done -> o.id?.let { vm.ready(it, day, done) } }) { readyFor = null } }
     cargoFor?.let { o -> CargoLevelSheet(o, vm) { cargoFor = null } }
     pdfDoor?.let { (title, url, file) -> PdfViewerDialog(title, url = url, fileName = file) { pdfDoor = null } }
     payPage?.let { u -> PaymentWebView(u) { payPage = null; vm.load() } }
@@ -741,7 +741,8 @@ private fun OrderCard(
         // server's `canReady`; while the door is closed its `readyHint` stands in
         // its place, the server's sentence (like `fundHint`)
         if (o.canReady == true) {
-            OrderDoorRow(WorkisIcons.ShippingBox, stringResource(R.string.order_ready_action), enabled = !vm.busy, onClick = onReady)
+            // ledger 234: the seller delivers itself — no carrier is called, the step only tells the buyer
+            OrderDoorRow(WorkisIcons.ShippingBox, stringResource(if (o.deliveryMode == "satici_teslim") R.string.order_ready_seller else R.string.order_ready_action), enabled = !vm.busy, onClick = onReady)
         } else o.readyHint?.takeIf { it.isNotEmpty() }?.let {
             Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
         }
@@ -866,8 +867,10 @@ internal fun ReadySheet(
     deliveryDate: String? = null,
     handover: String? = null,
     handoverOk: Boolean? = null,
-    /** ('YYYY-MM-DD', result) — the door; `result(ok, sentence)` closes the sheet on ok. */
-    onReady: (String, (Boolean, String?) -> Unit) -> Unit,
+    /** Ledger 234: the seller delivers the goods itself — no ready day, no hand-over rows, no carrier hint; the body is empty. */
+    sellerDelivers: Boolean = false,
+    /** ('YYYY-MM-DD' | null for a seller-delivered order, result) — the door; `result(ok, sentence)` closes the sheet on ok. */
+    onReady: (String?, (Boolean, String?) -> Unit) -> Unit,
     onClose: () -> Unit,
 ) {
     val colors = WorkisTheme.colors
@@ -879,16 +882,18 @@ internal fun ReadySheet(
     val failWord = stringResource(R.string.st_error)
     ModalBottomSheet(onDismissRequest = onClose, containerColor = colors.surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SheetTitle(stringResource(R.string.order_ready_action), busy) {
+            SheetTitle(stringResource(if (sellerDelivers) R.string.order_ready_seller_title else R.string.order_ready_action), busy) {
                 TextButton(onClick = {
                     if (order.id == null) return@TextButton
                     errorText = null
                     // 'YYYY-MM-DD', the calendar day as picked
-                    onReady(day.toString()) { ok, msg -> if (ok) onClose() else errorText = msg ?: failWord }
-                }) { Text(stringResource(R.string.order_ready_action), color = colors.accentText, fontWeight = FontWeight.SemiBold) }
+                    onReady(if (sellerDelivers) null else day.toString()) { ok, msg -> if (ok) onClose() else errorText = msg ?: failWord }
+                }) { Text(stringResource(if (sellerDelivers) R.string.order_ready_seller_confirm else R.string.order_ready_action), color = colors.accentText, fontWeight = FontWeight.SemiBold) }
             }
             Text(order.po.orEmpty(), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
-            FormSection(null) {
+            if (sellerDelivers) FormSection(null) {
+                Text(stringResource(R.string.delivery_seller), fontSize = 14.sp, color = colors.ink, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp))
+            } else FormSection(null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) { picking = true }.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -905,8 +910,8 @@ internal fun ReadySheet(
                     StageFact(stringResource(R.string.stage_handover), WorkisClock.day(it), Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
                 }
             }
-            if (!handover.isNullOrEmpty() && handoverOk == false) HandoverLate()
-            Text(stringResource(R.string.order_ready_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
+            if (!sellerDelivers && !handover.isNullOrEmpty() && handoverOk == false) HandoverLate()
+            if (!sellerDelivers) Text(stringResource(R.string.order_ready_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
             errorText?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger) }
         }
     }
