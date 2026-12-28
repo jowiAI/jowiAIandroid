@@ -208,7 +208,7 @@
     <string name="buy_again_not_on_sale">Şu an katalogda yok. Adıyla eklenir, listede benzer ürünler önerilir.</string>
     <string name="buy_again_note">Listeye eklemek sipariş vermez. Yeni fiyat, listede isteyeceğiniz tekliflerle gelir.</string>
     <string name="buy_again_now_price">şimdi birim %s, KDV hariç</string>
-    <string name="buy_again_order_confirm">Sipariş şimdi, satıcının geçerli teklifindeki birim fiyatlarla verilecek. Sipariş vermek teklifin koşullarını kabul etmek ve imzanızdır. Onaylıyor musunuz?</string>
+    <string name="buy_again_order_confirm">Sipariş şimdi, satıcının verdiği fiyat izniyle açılacak; satıcıya yeniden sorulmaz. Sipariş vermek o teklifin fiyatını ve koşullarını kabul etmek ve imzanızdır. Onaylıyor musunuz?</string>
     <string name="buy_again_order_now">Sipariş ver</string>
     <string name="buy_again_paid">o günkü birim fiyat, KDV hariç</string>
     <string name="buy_again_price_from_seller">Fiyat satıcıdan gelecek</string>
