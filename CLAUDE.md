@@ -324,7 +324,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   chosen sentence. The carriers section is headed `cargo_net_carriers`: name, then `cargo_net_fleet` (gate `canWrite`) and
   `cargo_trial_carrier` (gate `canSwitch`, `{carrier, trial}`) as labelled switches; a tick the seat cannot turn is "✓ word", only
   when set. Both POSTs answer the object, which replaces the shown one; a refusal puts the row back and its sentence is the page note.
-  `canWrite` NEVER stands in for `canSwitch`.
+  `canWrite` NEVER stands in for `canSwitch`. Ledger 244: each switch is a row of its own height (`TickRow`, 48dp at least, full width).
 - The delivery code (ledger 225, `OrdersScreen.kt` `DeliveryCodeRow`): `shipment.deliveryCode` is drawn wherever it arrives — the
   orders card (mono 15, letter-spacing 2) and the order page under the `cargo` step (mono 20, letter-spacing 4) — key icon, `order_delivery_code`,
   Plex Mono MEDIUM (ledger 230), selectable; never derived.

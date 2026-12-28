@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -421,7 +422,7 @@ fun ConsoleCargoScreen(onBack: () -> Unit, vm: ConsoleCargoViewModel = viewModel
                         ) {
                             Rows(carriers) { c ->
                                 val cid = c.id
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column {
                                     Text((c.short ?: c.company).orEmpty(), fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.ink)
                                     if (vm.canWrite && cid != null) TickRow(stringResource(R.string.cargo_net_fleet), vm.fleet[cid] == true, !vm.busy) { vm.setFleet(cid, it) }
                                     else if (c.ownFleet == true) Ticked(stringResource(R.string.cargo_net_fleet))
@@ -571,7 +572,11 @@ private fun positionWord(p: String): String = when (p) {
 @Composable
 private fun TickRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     val colors = WorkisTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // a row of its own height (ledger 244): two switches under one name never run into each other
+    Row(
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) {
         Text(label, fontSize = 13.sp, color = colors.muted, modifier = Modifier.weight(1f))
         Switch(
             checked = checked, onCheckedChange = onChange, enabled = enabled,
