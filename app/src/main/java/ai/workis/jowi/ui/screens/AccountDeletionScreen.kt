@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * "Hesabımı sil" (ledger 162, iOS b9091c8; Django `docs/ios_notes/2026-12-01_hesap_silme.md`).
@@ -229,7 +230,7 @@ private fun Sentences(title: String, lines: List<String>) {
 @Composable
 private fun Eyebrow(text: String) {
     Text(
-        text.uppercase(),
+        text.capitals(),
         fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 1.5.sp,
         color = WorkisTheme.colors.faint, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp),
     )

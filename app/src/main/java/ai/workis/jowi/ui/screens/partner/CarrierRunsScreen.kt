@@ -94,6 +94,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import ai.workis.jowi.ui.theme.readingStep
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Rotalar — the carrier's runs per vehicle AND per day (Django note 2026-10-03 §I,
@@ -476,13 +477,13 @@ private fun PlanRunSheet(vm: CargoRunsViewModel, initialDay: String, onClose: ()
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(stringResource(R.string.cargo_plan_run), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink)
-            Eyebrow(stringResource(R.string.cargo_plan_vehicle).uppercase())
+            Eyebrow(stringResource(R.string.cargo_plan_vehicle).capitals())
             ChoiceRow(stringResource(R.string.cargo_plan_all_vehicles), vehicleId == "all") { vehicleId = "all" }
             vm.vehicles.orEmpty().forEach { v ->
                 val id = v.id ?: return@forEach
                 ChoiceRow(listOfNotNull(v.plate, v.kindLabel).joinToString(" · "), vehicleId == id) { vehicleId = id }
             }
-            Eyebrow(stringResource(R.string.cargo_plan_day).uppercase())
+            Eyebrow(stringResource(R.string.cargo_plan_day).capitals())
             DaySwitch(day) { day = it }
             error?.let { Text(it, fontSize = 13.sp, color = colors.danger) }
             Button(
@@ -665,7 +666,7 @@ private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose
                 shape = RoundedCornerShape(14.dp), colors = fieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Eyebrow(stringResource(R.string.cargo_vehicle_kind).uppercase())
+            Eyebrow(stringResource(R.string.cargo_vehicle_kind).capitals())
             KindPickerRow(options, chosen) { kind = it }
             loadSpace?.let { FactRow(stringResource(R.string.cargo_vehicle_load_space), it) }
             door?.let { FactRow(stringResource(R.string.cargo_vehicle_door), it) }
@@ -681,7 +682,7 @@ private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose
                 shape = RoundedCornerShape(14.dp), colors = fieldColors,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Eyebrow(stringResource(R.string.vehicle_ownership).uppercase())
+            Eyebrow(stringResource(R.string.vehicle_ownership).capitals())
             ChoiceRow(stringResource(R.string.vehicle_own), ownership == "own") { ownership = "own" }
             ChoiceRow(stringResource(R.string.vehicle_contracted), ownership == "contracted") { ownership = "contracted" }
             if (ownership == "contracted") {
@@ -694,7 +695,7 @@ private fun VehicleSheet(vm: CargoRunsViewModel, vehicle: CargoVehicle?, onClose
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Eyebrow(stringResource(R.string.drivers_title).uppercase())
+            Eyebrow(stringResource(R.string.drivers_title).capitals())
             // ledger 199: every driver of the firm with its state; one without an account or not ready and available
             // cannot be picked — the server would drop it
             vm.drivers.forEach { d ->

@@ -160,6 +160,7 @@ import ai.workis.jowi.ui.theme.readingStep
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.math.abs
+import ai.workis.jowi.ui.theme.capitals
 
 class ListDetailViewModel : ViewModel() {
     var detail by mutableStateOf<PurchaseListDetail?>(null)
@@ -1197,7 +1198,7 @@ private fun ChatInvitesSection(d: PurchaseListDetail, onThread: (String) -> Unit
     val invites = d.chatInvites.orEmpty().filter { !it.id.isNullOrEmpty() }
     if (invites.isEmpty()) return
     Spacer(Modifier.height(14.dp))
-    FormSection(stringResource(R.string.chat_invites_title).uppercase()) {
+    FormSection(stringResource(R.string.chat_invites_title).capitals()) {
         invites.forEachIndexed { i, inv ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1283,7 +1284,7 @@ private fun ItemsSegment(
     val sug = d.suggestions.orEmpty()
     if (sug.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Eyebrow(stringResource(R.string.suggestions_title).uppercase())
+            Eyebrow(stringResource(R.string.suggestions_title).capitals())
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 sug.forEach { s -> SuggestionCard(s, d.isDraft, d.showsPrices) { vm.addSuggestion(s, onNeedsVariant) } }
             }
@@ -1293,7 +1294,7 @@ private fun ItemsSegment(
     val reqs = d.generalRequirements.orEmpty()
     if (reqs.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Eyebrow(stringResource(R.string.requirements_title).uppercase())
+            Eyebrow(stringResource(R.string.requirements_title).capitals())
             SurfaceCard { reqs.forEach { Text("• $it", fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted) } }
         }
     }
@@ -1317,7 +1318,7 @@ private fun QuoteFromRow(d: PurchaseListDetail, vm: ListDetailViewModel) {
     // ledger 125: 22 dp above the heading (the page's 14 + 8) — the rows' hint closes its card,
     // this heading starts its own section
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Eyebrow(stringResource(R.string.quote_from_title).uppercase())
+        Eyebrow(stringResource(R.string.quote_from_title).capitals())
         SurfaceCard(if (door) Modifier.clip(RoundedCornerShape(20.dp)).clickable(role = Role.Button) { open = true } else Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(summary, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.weight(1f))
@@ -1372,7 +1373,7 @@ private fun QuoteFromDialog(q: ai.workis.jowi.data.PLQuoteFrom, vm: ListDetailVi
                 }
                 error?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger) }
                 shown?.let { r ->
-                    Eyebrow(stringResource(R.string.quote_from_understood).uppercase())
+                    Eyebrow(stringResource(R.string.quote_from_understood).capitals())
                     val ask = r.ask.orEmpty()
                     if (ask.isNotEmpty()) Text(ask, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink)
                     else Text(r.summary.orEmpty(), fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = colors.ink)
@@ -1536,7 +1537,7 @@ private fun JowiNoteCard(d: PurchaseListDetail, onPick: (PLItem) -> Unit) {
         // the web's title carries `at[:16]`
         val at = note.at
         val head = stringResource(R.string.jowi_note_title) + if (!at.isNullOrEmpty()) " · " + WorkisClock.stamp(at) else ""
-        Eyebrow(head.uppercase())
+        Eyebrow(head.capitals())
         // the web's card (ledger 64): a note has a beige frame — colour says what the block IS (information)
         SurfaceCard(border = Beige.copy(alpha = 0.6f), fill = BeigeBg.copy(alpha = 0.35f)) {
             if (summary.isNotEmpty()) Text(summary, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink)
@@ -1780,7 +1781,7 @@ private fun RowAmountSheet(item: PLItem, units: List<WorkisUnit>, vm: ListDetail
                     keyboardActions = KeyboardActions(onDone = { save() }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
-                Eyebrow(stringResource(R.string.unit_field).uppercase())
+                Eyebrow(stringResource(R.string.unit_field).capitals())
                 UnitChips(units, unit, enabled = !busy) { unit = it; error = null }
                 // what one unit holds, while the row keeps the unit it came with
                 item.unitContent?.trim()?.takeIf { it.isNotEmpty() && unit == hadUnit }?.let {
@@ -2008,7 +2009,7 @@ private fun NoteLetterSection(d: PurchaseListDetail, vm: ListDetailViewModel, on
     // ledger 125: the same 22 dp above this heading — the quote currency's explanation sat on it
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Eyebrow(stringResource(R.string.note_title).uppercase())
+            Eyebrow(stringResource(R.string.note_title).capitals())
             if (vm.noteTick) { Spacer(Modifier.width(6.dp)); Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(14.dp)) }
         }
         OutlinedTextField(value = noteText, onValueChange = { noteText = it; dirty = true }, placeholder = { Text(stringResource(R.string.note_placeholder), color = colors.faint, fontSize = 14.sp) }, minLines = 2, maxLines = 6, shape = RoundedCornerShape(14.dp), colors = fieldColors, modifier = Modifier.fillMaxWidth().then(commit { noteFocused = it }))
@@ -2034,7 +2035,7 @@ private fun RequestPage(d: PurchaseListDetail, vm: ListDetailViewModel, withdraw
     // where the request stands (ledger 128): the Talep step read in detail, under the strip
     d.process?.let { ProcessSections(it, d.list?.units) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Eyebrow(stringResource(R.string.send_preview_title).uppercase())
+        Eyebrow(stringResource(R.string.send_preview_title).capitals())
         SurfaceCard {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("$invited", fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = colors.ink)
@@ -2073,7 +2074,7 @@ private fun RequestPage(d: PurchaseListDetail, vm: ListDetailViewModel, withdraw
     // the e-mail lane is backstage: a buyer seat (no catalogue prices) never sees it
     val vi = if (d.showsPrices) d.virtualInvites.orEmpty() else emptyList()
     if (vi.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Eyebrow(stringResource(R.string.virtual_title).uppercase())
+        Eyebrow(stringResource(R.string.virtual_title).capitals())
         SurfaceCard {
             vi.forEach { v ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2101,7 +2102,7 @@ private fun OrderPage(d: PurchaseListDetail, vm: ListDetailViewModel, onRequote:
     val colors = WorkisTheme.colors
     val orders = d.orders.orEmpty()
     if (orders.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Eyebrow(stringResource(R.string.orders_title).uppercase())
+        Eyebrow(stringResource(R.string.orders_title).capitals())
         SurfaceCard {
             orders.forEach { o ->
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -2147,7 +2148,7 @@ private fun SendGroupCard(g: SendGroup, d: PurchaseListDetail) {
                 if (g.rows.firstOrNull()?.chased == true) append(" · " + stringResource(R.string.chased_tag))
             }
         }
-        Eyebrow(head.uppercase())
+        Eyebrow(head.capitals())
         SurfaceCard {
             g.rows.forEach { r -> SendRowLine(r, uncovered, d.list?.units) }
         }
@@ -2422,7 +2423,7 @@ private fun CandidateSheet(item: PLItem, draft: Boolean, vm: ListDetailViewModel
             Text(row.name.orEmpty(), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
             row.requirements.orEmpty().forEach { Text("• $it", fontSize = 12.sp, color = colors.muted) }
             error?.let { Text(it, color = colors.danger, fontSize = 13.sp) }
-            Eyebrow(stringResource(R.string.candidates_title).uppercase())
+            Eyebrow(stringResource(R.string.candidates_title).capitals())
             val cands = row.candidates.orEmpty()
             if (cands.isEmpty()) Text(stringResource(R.string.row_free_text), fontSize = 13.sp, color = colors.faint)
             cands.forEach { c ->
@@ -2523,7 +2524,7 @@ private fun VariantPicker(itemId: String, cpid: String, title: String, vm: ListD
         Text(stringResource(R.string.back), fontSize = 14.sp, color = colors.accentText)
     }
     Text(stringResource(R.string.variant_choose), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = colors.ink)
-    if (title.isNotEmpty()) Eyebrow(title.uppercase())
+    if (title.isNotEmpty()) Eyebrow(title.capitals())
     error?.let { Text(it, color = colors.danger, fontSize = 13.sp) }
     val list = rows
     when {
@@ -2674,10 +2675,10 @@ private fun AddItemSheet(vm: ListDetailViewModel, prices: Boolean, units: List<W
                 )
             }
             if (results.isNotEmpty() && p == null) {
-                Eyebrow(stringResource(R.string.add_item_from_catalogue).uppercase())
+                Eyebrow(stringResource(R.string.add_item_from_catalogue).capitals())
                 results.forEach { r -> SearchLine(r, prices) { if (!busy && !vm.busy) { picked = r; error = null } } }
                 // the manual row stays the fallback below the catalogue lines
-                Eyebrow(stringResource(R.string.add_item_manual).uppercase())
+                Eyebrow(stringResource(R.string.add_item_manual).capitals())
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = qty, onValueChange = { qty = it }, placeholder = { Text(stringResource(R.string.qty_field), color = colors.faint) }, singleLine = true, shape = RoundedCornerShape(14.dp), colors = fc, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f).focusRequester(qtyFocus))

@@ -96,6 +96,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Siparişler — one card per order per seat the firm holds (Django §5). The
@@ -502,7 +503,7 @@ private fun FoundRows(vm: OrdersViewModel, canTrade: Boolean, onOrder: (String) 
 private fun QuotingStrip(rows: List<OrderQuoting>, onList: (String) -> Unit) {
     val colors = WorkisTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Eyebrow(stringResource(R.string.orders_quoting_title).uppercase())
+        Eyebrow(stringResource(R.string.orders_quoting_title).capitals())
         SurfaceCard {
             val came = stringResource(R.string.quoting_came)
             val waiting = stringResource(R.string.quoting_waiting)

@@ -1310,6 +1310,10 @@ data class SellerInvitation(
     val rfqStatus: String? = null, // open | comparing | awarded
     @Serializable(with = FlexString::class) val caseId: String? = null,
     val caseTitle: String? = null,
+    /** Ledger 235: the order's word as the server says it ("" without an order · "Sipariş kazanıldı" · "Telefon siparişi"). */
+    val wonLabel: String? = null,
+    /** An order the seller opened itself (ledger 202) — read, no separate section is drawn for it. */
+    @Serializable(with = FlexBool::class) val phoneOrder: Boolean? = null,
     val request: String? = null,
     val buyer: InvBuyer? = null,
     /**

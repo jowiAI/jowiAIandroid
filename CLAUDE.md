@@ -338,6 +338,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   orders card `deliveryMode == "satici_teslim"` → the row reads `order_ready_seller`; the sheet's title `order_ready_seller_title`, confirm
   `order_ready_seller_confirm`, the order number and one `delivery_seller` row — no date picker, no hand-over rows, no carrier hint — and
   `orders/{id}/ready/` goes with an EMPTY body (`readyDate` null is not encoded). Workis Kargo orders unchanged.
+- Capitals follow the app's language (ledger 235, `ui/theme/Capitals.kt`): every label the app sets in capitals goes through
+  `String.capitals()` (`Graph.language`; Turkish rules for `tr`) — NEVER a bare `uppercase()` on a word. A bare `uppercase()` is only for
+  codes: a language code, an IBAN, a typed pickup code, a server key shown raw (application role / status / tag, `surface`, `toWho`).
+- The order's word on a seller's request (ledger 235, `QuotesScreen.kt` `wonWord`): `seller/invitations/` rows carry `wonLabel` — the
+  third step's label and the order block's heading print it, `order_won` only while it is absent or empty; `caseTitle` as sent;
+  `phoneOrder` is read and draws no section of its own.
 - Entering a page reads its notices (ledger 223, `MarketRoot.kt` `BadgesViewModel.seen`): `POST badges/seen/ {page}` (`panel` after
   every `badges/` read on the Panel; `quotes` · `lists` · `kargo` · `products` when that door's page opens), ONLY while `pages[page] > 0`
   (`PartnerBadges.unreadPage`); the answer is `badges/`'s shape and replaces the circles. `ordersUnread` / `invUnread` are not this door's.

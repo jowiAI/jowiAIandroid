@@ -96,6 +96,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Hesap → Firma: the web /workis/panel/firma/ page as sections for the partner
@@ -637,9 +638,9 @@ private fun SellingSection(setup: SellerSetup, vm: CompanyViewModel) {
                 if (pf.missing.orEmpty().isNotEmpty()) {
                     Text(stringResource(R.string.plate_facts_missing), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
                 }
-                FormRow(stringResource(R.string.tax_office_label), vm.plateOffice, { vm.plateOffice = it.uppercase() }, {}, false, placeholder = "—")
+                FormRow(stringResource(R.string.tax_office_label), vm.plateOffice, { vm.plateOffice = it.capitals() }, {}, false, placeholder = "—")
                 FormRow(stringResource(R.string.vkn_label), pf.vkn?.takeIf { it.isNotEmpty() } ?: "—", {}, {}, false, mono = true, locked = true)
-                FormRow(stringResource(R.string.plate_code_label), vm.plateCode, { vm.plateCode = it.uppercase() }, {}, false, placeholder = "—", mono = true)
+                FormRow(stringResource(R.string.plate_code_label), vm.plateCode, { vm.plateCode = it.capitals() }, {}, false, placeholder = "—", mono = true)
                 if (pf.verified == true) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(androidx.compose.material.icons.Icons.Filled.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(16.dp))

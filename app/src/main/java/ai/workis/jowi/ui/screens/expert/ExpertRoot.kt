@@ -56,6 +56,7 @@ import ai.workis.jowi.ui.theme.SuccessGreen
 import ai.workis.jowi.ui.theme.WorkisIcons
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * The expert seat's native console (role 5) — the mobile twin of the web's
@@ -283,7 +284,7 @@ private fun MonthCard(m: ExpertMonth?, onClick: () -> Unit) {
         ) {
             chips.forEach { c ->
                 Text(
-                    c.uppercase(),
+                    c.capitals(),
                     fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp,
                     letterSpacing = 1.sp, color = colors.muted, maxLines = 1,
                     modifier = Modifier

@@ -169,6 +169,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxHeight
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Ürünler — the seller's catalogue (web /workis/panel/urunler/): three
@@ -1269,7 +1270,7 @@ private fun ReviewSections(page: CatalogPage, vm: CatalogViewModel, onOpenFamily
     if (brandChips.isNotEmpty()) FilterChipRow(stringResource(R.string.brand_field), brandChips, brandFilter) { brandFilter = it }
     if (groups.isEmpty()) Text(stringResource(R.string.review_empty), fontSize = 13.sp, color = colors.faint, modifier = Modifier.padding(4.dp))
     groups.forEach { (cat, rows) ->
-        SectionHeader("${cat.uppercase()} · ${rows.size}")
+        SectionHeader("${cat.capitals()} · ${rows.size}")
         SurfaceCard {
             rows.forEachIndexed { i, f ->
                 SwipeRow(stringResource(R.string.reject_family), colors.danger, { rejectTarget = f }, leadingLabel = groupsWord, onLeading = { openCard(f) }) {
@@ -1389,7 +1390,7 @@ data class FilterChipSpec(val id: String, val name: String, val count: Int)
 @Composable
 private fun FilterChipRow(title: String, chips: List<FilterChipSpec>, selection: String?, onSelect: (String?) -> Unit) {
     val colors = WorkisTheme.colors
-    SectionHeader(title.uppercase())
+    SectionHeader(title.capitals())
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1588,7 +1589,7 @@ private fun BandSections(vm: CatalogViewModel, onEdit: (CatalogLiveRow) -> Unit,
     }
     groups.forEach { (g, list) ->
         val main = list.firstOrNull()?.mainGroup?.takeIf { it.isNotEmpty() && it != g }
-        SectionHeader("${g.uppercase()} · ${list.sumOf { it.n ?: 0 }}" + (main?.let { " · $it" } ?: ""))
+        SectionHeader("${g.capitals()} · ${list.sumOf { it.n ?: 0 }}" + (main?.let { " · $it" } ?: ""))
         SurfaceCard {
             list.forEachIndexed { i, b ->
                 val open = b.uid in vm.openBands
@@ -1879,7 +1880,7 @@ private fun OfferEditSheet(row: CatalogLiveRow, vm: CatalogViewModel, onClose: (
                 }
                 FormRow(stringResource(R.string.product_name), name, { name = it }, {}, false, stacked = true, maxLines = 3)
                 FormRow(stringResource(R.string.lead_time_field), leadTime, { leadTime = it }, {}, false, placeholder = "—", mono = true, keyboardType = KeyboardType.Number)
-                FormRow(stringResource(R.string.stock_label).replaceFirstChar { it.uppercase() }, stock, { stock = it }, {}, false, placeholder = "—", mono = true, keyboardType = KeyboardType.Number)
+                FormRow(stringResource(R.string.stock_label).replaceFirstChar { it.toString().capitals() }, stock, { stock = it }, {}, false, placeholder = "—", mono = true, keyboardType = KeyboardType.Number)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
                     Text(stringResource(R.string.published_label), fontSize = 14.sp, color = colors.ink, modifier = Modifier.weight(1f))
                     Switch(checked = published, onCheckedChange = { published = it; saveNow("published", it) }, colors = SwitchDefaults.colors(checkedTrackColor = colors.blue))
@@ -2004,7 +2005,7 @@ private fun UploadSections(page: CatalogPage, vm: CatalogViewModel) {
         vm.upload(bytes, name, kind, pages, brand, resumedNote, plannedNote, mailNote)
     }
 
-    SectionHeader(stringResource(R.string.upload_title).uppercase())
+    SectionHeader(stringResource(R.string.upload_title).capitals())
     FormSection(null) {
         val kindLabel = kinds.firstOrNull { it.first == kind }?.second ?: kind
         var open by remember { mutableStateOf(false) }
@@ -2058,7 +2059,7 @@ private fun UploadSections(page: CatalogPage, vm: CatalogViewModel) {
     var deleteTarget by remember { mutableStateOf<CatalogIngestion?>(null) }
     if (ings.isNotEmpty()) {
         Spacer(Modifier.height(8.dp))
-        SectionHeader(stringResource(R.string.ingestions_title).uppercase())
+        SectionHeader(stringResource(R.string.ingestions_title).capitals())
         SurfaceCard {
             ings.forEachIndexed { i, ing ->
                 val parent = ing.parentId?.takeIf { it.isNotEmpty() }?.let { pid -> all.firstOrNull { it.id == pid } }

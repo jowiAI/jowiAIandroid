@@ -76,6 +76,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ai.workis.jowi.ui.theme.capitals
 
 // Jowi's stage (ledger 66, Django row_use.py · contract "Lists: the row asks what it is for"):
 // the row asks what it is for, Jowi answers with a better fit and what goes with the job.
@@ -376,7 +377,7 @@ private fun SpecRow(spec: PLUseSpec, onSpec: (String, String) -> Unit) {
 
 @Composable
 private fun StageEyebrow(text: String) {
-    Text(text.uppercase(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.2.sp, color = WorkisTheme.colors.faint, modifier = Modifier.padding(top = 4.dp))
+    Text(text.capitals(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.2.sp, color = WorkisTheme.colors.faint, modifier = Modifier.padding(top = 4.dp))
 }
 
 /** A bordered (never filled) stage button — kiremit for Jowi's doors, ink for "+ Ekle". */

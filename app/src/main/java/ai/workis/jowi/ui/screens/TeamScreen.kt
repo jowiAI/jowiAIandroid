@@ -69,6 +69,7 @@ import ai.workis.jowi.ui.theme.WorkisIcons
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
 import kotlinx.coroutines.launch
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Ekip (API_CONTRACT "Team seats"). The firm's admin seat invites colleagues,
@@ -466,7 +467,7 @@ private fun ScopeSheet(seat: TeamSeat, scopes: List<TeamScope>, onClose: () -> U
 @Composable
 private fun SeatMark(text: String) {
     Text(
-        text.uppercase(),
+        text.capitals(),
         fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp,
         color = WorkisTheme.colors.accentText,
         modifier = Modifier
@@ -492,7 +493,7 @@ private fun TeamEyebrow(text: String, trailing: String? = null) {
     val colors = WorkisTheme.colors
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text.uppercase(),
+            text.capitals(),
             fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 1.5.sp,
             color = colors.faint, modifier = Modifier.weight(1f),
         )

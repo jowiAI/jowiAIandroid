@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Fetches the agreement metadata (version · date · sha · urls) from
@@ -296,7 +297,7 @@ private fun SignatureCards(
 @Composable
 private fun CardLabel(text: String) {
     Text(
-        text.uppercase(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 8.sp,
+        text.capitals(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 8.sp,
         letterSpacing = 1.2.sp, color = PaperInk.copy(alpha = 0.55f), maxLines = 1, overflow = TextOverflow.Ellipsis,
     )
 }

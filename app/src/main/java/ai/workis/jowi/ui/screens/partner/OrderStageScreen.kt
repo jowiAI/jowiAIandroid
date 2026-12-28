@@ -87,6 +87,7 @@ import kotlinx.coroutines.launch
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Sipariş — ONE order as the web stage draws it (`GET orders/{id}/stage/`, Django
@@ -221,7 +222,7 @@ fun OrderStageScreen(
                             StepGlyph(s.state, cut = colors.canvas)
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                (s.label?.takeIf { it.isNotEmpty() } ?: s.key.orEmpty()).uppercase(),
+                                (s.label?.takeIf { it.isNotEmpty() } ?: s.key.orEmpty()).capitals(),
                                 fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 1.sp,
                                 color = if (s.state == "now") colors.ink else colors.faint,
                             )

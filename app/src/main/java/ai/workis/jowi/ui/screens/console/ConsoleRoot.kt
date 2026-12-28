@@ -66,6 +66,7 @@ import androidx.compose.runtime.collectAsState
 import ai.workis.jowi.ui.theme.WorkisIcons
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
+import ai.workis.jowi.ui.theme.capitals
 
 sealed interface ConsoleDest {
     data object Home : ConsoleDest
@@ -539,7 +540,7 @@ private fun JowiAnsweredBlock(ja: JowiAnswered, onFilter: (source: String?, topi
                                     .padding(10.dp),
                             ) {
                                 Text(
-                                    (src.label ?: src.source.orEmpty()).uppercase(),
+                                    (src.label ?: src.source.orEmpty()).capitals(),
                                     fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp,
                                     lineHeight = 12.sp, color = colors.accentText, maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 )

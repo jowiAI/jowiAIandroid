@@ -153,6 +153,7 @@ import androidx.compose.foundation.layout.sizeIn
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import ai.workis.jowi.ui.theme.capitals
 
 /** A purchase request read by Jowi — the parsed line + the catalogue's sellers (price-blind). */
 data class AskMatch(
@@ -1663,7 +1664,7 @@ private fun ReplyBubble(line: JowiLine, vm: JowiViewModel, onFocusAsk: () -> Uni
                 // a request to act on (a quote request) — tagged, so the card is
                 // told apart from the answers by its words too, not its tint alone
                 Text(
-                    stringResource(R.string.quote_request_tag).uppercase(),
+                    stringResource(R.string.quote_request_tag).capitals(),
                     fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp,
                     color = colors.accentText,
                 )
@@ -1706,7 +1707,7 @@ private fun ReplyBubble(line: JowiLine, vm: JowiViewModel, onFocusAsk: () -> Uni
                     // that product (ledger 120) — its name as a new turn, the match card comes back
                     if (line.suggestions.isNotEmpty()) {
                         Text(
-                            stringResource(R.string.jowi_photo_suggestions).uppercase(),
+                            stringResource(R.string.jowi_photo_suggestions).capitals(),
                             fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp,
                             color = colors.faint, modifier = Modifier.padding(top = 2.dp),
                         )
@@ -1967,7 +1968,7 @@ private fun NextCard(n: AskNext, line: JowiLine, vm: JowiViewModel) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (n.kind == "gap") WorkisIcons.QuestionCircle else WorkisIcons.ShippingBox, contentDescription = null, tint = colors.faint, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
-            Text(n.item.orEmpty().uppercase(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = colors.faint, maxLines = 1)
+            Text(n.item.orEmpty().capitals(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = colors.faint, maxLines = 1)
         }
         Text(n.text.orEmpty(), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted)
         Row(
@@ -2188,7 +2189,7 @@ private fun MatchCard(m: AskMatch, line: JowiLine, vm: JowiViewModel) {
                 modifier = Modifier.fillMaxWidth().background(BeigeBg, RoundedCornerShape(10.dp)).padding(10.dp),
             )
         } else {
-            Text(stringResource(R.string.match_header).uppercase(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = colors.faint)
+            Text(stringResource(R.string.match_header).capitals(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = colors.faint)
         }
         Text(m.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp, color = colors.ink)
         // ledger 105: the server's sentence, as it came — the app re-formats nothing

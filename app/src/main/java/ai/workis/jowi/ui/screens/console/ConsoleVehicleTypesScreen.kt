@@ -71,6 +71,7 @@ import ai.workis.jowi.ui.theme.WorkisIcons
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
 import kotlinx.coroutines.launch
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Konsol › Kargo › Araç tipleri (ledger 195, iOS `WorkisConsoleVehicleTypesView`): the ONE vehicle
@@ -269,13 +270,13 @@ private fun VehicleTypeSheet(vm: ConsoleVehicleTypesViewModel, type: ConsoleVehi
                 }
                 Hint(stringResource(R.string.console_vt_class_hint))
             }
-            FormSection(stringResource(R.string.cargo_vehicle_load_space).uppercase()) {
+            FormSection(stringResource(R.string.cargo_vehicle_load_space).capitals()) {
                 Measure(stringResource(R.string.console_vt_inner_width), w) { w = it; refusal = null }
                 Measure(stringResource(R.string.console_vt_length), l) { l = it; refusal = null }
                 Measure(stringResource(R.string.console_vt_height), h) { h = it; refusal = null }
             }
             Column {
-                FormSection(stringResource(R.string.cargo_vehicle_door).uppercase()) {
+                FormSection(stringResource(R.string.cargo_vehicle_door).capitals()) {
                     Measure(stringResource(R.string.console_vt_door_width), dw) { dw = it; refusal = null }
                     Measure(stringResource(R.string.console_vt_door_entry), dh) { dh = it; refusal = null }
                 }

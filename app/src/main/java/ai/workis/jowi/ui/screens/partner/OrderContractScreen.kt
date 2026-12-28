@@ -66,6 +66,7 @@ import ai.workis.jowi.ui.theme.WorkisIcons
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
 import kotlinx.coroutines.launch
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * The order contract (Django §7): the terms, settled, as one paper. White in
@@ -323,7 +324,7 @@ private fun percentOf(rate: Double?): Double = Math.round((rate ?: 0.0) * 1000.0
 @Composable
 private fun AnnexHead(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Start) {
     Text(
-        text.uppercase(),
+        text.capitals(),
         fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 8.sp, letterSpacing = 0.8.sp,
         color = PaperInk.copy(alpha = 0.55f), textAlign = align, modifier = modifier,
     )
@@ -362,7 +363,7 @@ private fun AcceptanceCard(label: String, a: ai.workis.jowi.data.ContractAccepta
         Modifier.fillMaxWidth().border(1.dp, PaperInk.copy(alpha = 0.18f), RoundedCornerShape(8.dp)).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(label.uppercase(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 8.sp, letterSpacing = 1.2.sp, color = PaperInk.copy(alpha = 0.55f))
+        Text(label.capitals(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 8.sp, letterSpacing = 1.2.sp, color = PaperInk.copy(alpha = 0.55f))
         if (a?.signer?.isNotEmpty() == true) {
             Text(stringResource(R.string.sig_accepted), fontSize = 11.sp, color = PaperInk.copy(alpha = 0.6f))
             Text(

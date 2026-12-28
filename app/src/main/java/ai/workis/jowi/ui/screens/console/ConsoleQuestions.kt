@@ -39,6 +39,7 @@ import ai.workis.jowi.ui.components.AnswerSheet
 import ai.workis.jowi.ui.theme.Kiremit500
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
+import ai.workis.jowi.ui.theme.capitals
 
 @Composable
 fun ConsoleQuestionsScreen(
@@ -135,7 +136,7 @@ fun ConsoleQuestionsScreen(
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         // an address request says so by its tag (ledger 215), whatever its kind
-                        (if (q.isAddressChange) stringResource(R.string.badge_address_ask) else q.kind?.uppercase())?.let {
+                        (if (q.isAddressChange) stringResource(R.string.badge_address_ask) else q.kind?.capitals())?.let {
                             Text(
                                 it,
                                 fontFamily = WorkisMono,

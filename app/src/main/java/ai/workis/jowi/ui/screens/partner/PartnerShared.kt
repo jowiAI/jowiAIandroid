@@ -24,13 +24,14 @@ import ai.workis.jowi.data.PLCompliance
 import ai.workis.jowi.ui.theme.SuccessGreen
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
+import ai.workis.jowi.ui.theme.capitals
 
 /** Status pill: text + quiet well, never colour alone. */
 @Composable
 fun StatusPill(text: String, tint: Color = WorkisTheme.colors.muted) {
     Text(
         // the in-app language's capitals (ledger 229): "TESLİM EDİLDİ", not "TESLIM EDILDI"
-        text.uppercase(java.util.Locale.forLanguageTag(ai.workis.jowi.Graph.language.value)),
+        text.capitals(),
         fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = tint,
         maxLines = 1, softWrap = false,
         modifier = Modifier.background(WorkisTheme.colors.ink.copy(alpha = 0.06f), CircleShape).padding(horizontal = 8.dp, vertical = 4.dp),

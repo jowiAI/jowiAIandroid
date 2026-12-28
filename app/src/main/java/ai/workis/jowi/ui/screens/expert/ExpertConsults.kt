@@ -56,6 +56,7 @@ import ai.workis.jowi.ui.theme.Kiremit500
 import ai.workis.jowi.ui.theme.OnKiremitFill
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
+import ai.workis.jowi.ui.theme.capitals
 
 /** Danışmalar — one channel per buyer; price-blind by design. */
 @Composable
@@ -232,7 +233,7 @@ private fun Bubble(m: ConsultMessage) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(who.uppercase(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = if (mine) colors.blue else colors.faint)
+            Text(who.capitals(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = if (mine) colors.blue else colors.faint)
             Spacer(Modifier.weight(1f))
             m.at?.let { Text(WorkisClock.stamp(it), fontFamily = WorkisMono, fontSize = 9.sp, color = colors.faint) }
         }

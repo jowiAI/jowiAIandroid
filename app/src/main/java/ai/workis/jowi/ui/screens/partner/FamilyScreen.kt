@@ -112,6 +112,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * The review row's Workis group handed to the preview (ledger 171) — `GET families/{id}/` carries none.
@@ -519,7 +520,7 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, g
 
                 // rows
                 val variants = d.variants.orEmpty()
-                FormSection(stringResource(R.string.variants_title).uppercase() + " · ${variants.size}") {
+                FormSection(stringResource(R.string.variants_title).capitals() + " · ${variants.size}") {
                     variants.forEachIndexed { i, v ->
                         SwipeDelete(stringResource(R.string.delete_row), { v.code?.let { vm.deleteRow(it) } }) {
                             Column(Modifier.fillMaxWidth().background(colors.surface).clickable { editVariant = v }.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -554,7 +555,7 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, g
 
                 // specs
                 val specs = d.specAttrs.orEmpty()
-                if (specs.isNotEmpty()) FormSection(stringResource(R.string.specs_title).uppercase()) {
+                if (specs.isNotEmpty()) FormSection(stringResource(R.string.specs_title).capitals()) {
                     specs.forEachIndexed { i, s ->
                         SwipeDelete(stringResource(R.string.delete_row), { s.key?.let { vm.deleteSpec(it) } }) {
                             Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().background(colors.surface).padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -568,7 +569,7 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, g
                 }
 
                 // the maker's web page
-                FormSection(stringResource(R.string.web_title).uppercase()) {
+                FormSection(stringResource(R.string.web_title).capitals()) {
                     val w = d.web
                     val url = w?.url
                     if (w != null && !url.isNullOrEmpty()) {
@@ -618,7 +619,7 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, g
                 val media = d.media.orEmpty()
                 val mediaTitle = stringResource(R.string.media_title)
                 val primaryWord = stringResource(R.string.media_is_primary)
-                FormSection(mediaTitle.uppercase()) {
+                FormSection(mediaTitle.capitals()) {
                     if (media.isNotEmpty()) {
                         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             media.forEachIndexed { i, m ->
@@ -672,7 +673,7 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, g
                     val en = u.textEn?.takeIf { it.isNotBlank() }; val tr = u.textTr?.takeIf { it.isNotBlank() }
                     if (lang == "en") en ?: tr else tr ?: en
                 }
-                if (knowledge.isNotEmpty()) FormSection(stringResource(R.string.knowledge_title).uppercase() + " · ${knowledge.size}") {
+                if (knowledge.isNotEmpty()) FormSection(stringResource(R.string.knowledge_title).capitals() + " · ${knowledge.size}") {
                     knowledge.forEachIndexed { i, text ->
                         Text(text, fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
                         if (i < knowledge.lastIndex) Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
@@ -680,7 +681,7 @@ fun FamilyScreen(familyId: String, onBack: () -> Unit, seller: String? = null, g
                 }
 
                 // teach
-                FormSection(stringResource(R.string.teach_title).uppercase()) {
+                FormSection(stringResource(R.string.teach_title).capitals()) {
                     FormRow("", vm.teach, { vm.teach = it }, {}, false, placeholder = stringResource(R.string.teach_placeholder), stacked = true, minLines = 2, maxLines = 6)
                     val can = !vm.busy && vm.teach.trim().length >= 10
                     val unitsWord = stringResource(R.string.units_word)
@@ -781,7 +782,7 @@ private fun MediaSheet(media: CatalogMedia, vm: FamilyViewModel, seller: String?
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.media_primary), fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
             }
-            FormSection(stringResource(R.string.media_note).uppercase()) {
+            FormSection(stringResource(R.string.media_note).capitals()) {
                 FormRow("", note, { note = it }, {}, false, placeholder = stringResource(R.string.media_note_placeholder), stacked = true, minLines = 1, maxLines = 5)
                 val canSave = !vm.busy && note != media.note.orEmpty()
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(enabled = canSave) { act("note", note) }.padding(horizontal = 14.dp, vertical = 12.dp)) {

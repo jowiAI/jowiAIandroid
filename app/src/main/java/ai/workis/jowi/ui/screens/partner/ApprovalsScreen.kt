@@ -67,6 +67,7 @@ import ai.workis.jowi.ui.theme.Kiremit500
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
 import kotlinx.coroutines.launch
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Onaylar (Django §8): nine kinds, one card each, one action each. The app
@@ -540,7 +541,7 @@ private fun Section(title: String, count: Int, content: @Composable () -> Unit) 
     val colors = WorkisTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            "${title.uppercase()} · $count",
+            "${title.capitals()} · $count",
             fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 1.sp,
             color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp),
         )

@@ -71,6 +71,7 @@ import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
+import ai.workis.jowi.ui.theme.capitals
 
 class ExpertEarningsViewModel : ViewModel() {
     var data by mutableStateOf<ExpertEarnings?>(null)
@@ -173,7 +174,7 @@ private fun ChipFlow(chips: List<String>) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         chips.forEach { c ->
             Text(
-                c.uppercase(),
+                c.capitals(),
                 fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 1.sp,
                 color = colors.muted, maxLines = 1,
                 modifier = Modifier.background(colors.ink.copy(alpha = 0.06f), CircleShape).padding(horizontal = 10.dp, vertical = 6.dp),

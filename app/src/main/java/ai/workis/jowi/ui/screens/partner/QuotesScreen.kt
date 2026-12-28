@@ -136,6 +136,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import ai.workis.jowi.ui.theme.readingStep
+import ai.workis.jowi.ui.theme.capitals
 
 class QuotesViewModel : ViewModel() {
     var invitations by mutableStateOf<List<SellerInvitation>?>(null)
@@ -285,6 +286,10 @@ private fun currentStage(inv: SellerInvitation): InvStage = when {
 }
 
 /** Request ✓/●/⊖ · Quote ✓/●/○ (✕ when lost) · Order ●/○ — the order step drops out of a lost request. */
+/** Ledger 235: the order's word is the server's `wonLabel`; the catalogue's `order_won` only while it is absent or empty. */
+@Composable
+private fun wonWord(inv: SellerInvitation): String = inv.wonLabel?.takeIf { it.isNotBlank() } ?: stringResource(R.string.order_won)
+
 @Composable
 private fun invSteps(inv: SellerInvitation): List<InvStep> {
     val hasQuote = inv.quote != null
@@ -296,7 +301,7 @@ private fun invSteps(inv: SellerInvitation): List<InvStep> {
         when { lost -> "lost"; hasOrder -> "done"; hasQuote -> "now"; else -> "wait" },
         stringResource(if (lost) R.string.stage_lost else R.string.stage_quote), hasQuote,
     )
-    val order = InvStep(InvStage.Order, if (hasOrder) "now" else "wait", stringResource(if (hasOrder) R.string.order_won else R.string.stage_order), hasOrder)
+    val order = InvStep(InvStage.Order, if (hasOrder) "now" else "wait", if (hasOrder) wonWord(inv) else stringResource(R.string.stage_order), hasOrder)
     return listOf(request, quote, order).filter { it.exists || !lost || it.stage != InvStage.Order }
 }
 
@@ -346,7 +351,7 @@ private fun InvitationCard(inv: SellerInvitation, loadGen: Int, onCompose: () ->
                 when (stage) {
                     InvStage.Request -> RequestPage(inv)
                     InvStage.Quote -> inv.quote?.let { QuoteBlock(it, inv, onRevise) }
-                    InvStage.Order -> inv.order?.let { OrderBlock(it) }
+                    InvStage.Order -> inv.order?.let { OrderBlock(it, wonWord(inv)) }
                 }
             }
         }
@@ -576,7 +581,7 @@ private fun ListItemBlock(li: InvListItem) {
             if (li.urgent == true) {
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    stringResource(R.string.urgent_word).uppercase(),
+                    stringResource(R.string.urgent_word).capitals(),
                     fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 1.sp, color = Beige, softWrap = false,
                     modifier = Modifier.padding(top = 2.dp).background(BeigeBg, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
                 )
@@ -712,11 +717,11 @@ private class QuoteSum(val currency: String) {
 
 /** The won order: ONE non-wrapping line "SİPARİŞ KAZANILDI … total", the PO under it, payment, shipment. */
 @Composable
-private fun OrderBlock(o: SellerOrder) {
+private fun OrderBlock(o: SellerOrder, won: String) {
     val colors = WorkisTheme.colors
     Column(Modifier.fillMaxWidth().background(BeigeBg.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.order_won).uppercase(), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 1.sp, color = SuccessGreen, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(won.capitals(), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 1.sp, color = SuccessGreen, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(8.dp))
             Text(WorkisMoney.text(o.total, o.currency), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.ink, maxLines = 1, softWrap = false)
         }
@@ -1076,7 +1081,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                 val discountLabel = stringResource(R.string.discount_pct_field)
                 rows.groupBy { it.group.orEmpty() }.toSortedMap().forEach { (g, rs) ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Eyebrow((g.ifEmpty { stringResource(R.string.shortlist_label) }).uppercase())
+                        Eyebrow((g.ifEmpty { stringResource(R.string.shortlist_label) }).capitals())
                         // the buyer's demands for this item, so the seller prices the asked size
                         val groupItem = inv.listItems?.firstOrNull { it.itemName == g }?.takeIf { g.isNotEmpty() }
                         groupItem?.requirements?.takeIf { it.isNotEmpty() }?.let { reqs ->
@@ -1152,7 +1157,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                 // born with the quote, frozen at award for both seats — a fresh order opens 7/7;
                 // cell exit saves the draft at once (the 1.5 s timer covers the rest)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FormSection(stringResource(R.string.quote_terms_title).uppercase()) {
+                    FormSection(stringResource(R.string.quote_terms_title).capitals()) {
                         FormRow(stringResource(R.string.term_packaging), packaging, { packaging = it }, onCommit = { saveDraftNow() }, tick = false, stacked = true, maxLines = 3)
                         FormRow(stringResource(R.string.term_warranty_months), warrantyMonths, { warrantyMonths = it.filter(Char::isDigit) }, onCommit = { saveDraftNow() }, tick = false, placeholder = "—", keyboardType = KeyboardType.Number, mono = true)
                         FormRow(stringResource(R.string.term_warranty_text), warrantyText, { warrantyText = it }, onCommit = { saveDraftNow() }, tick = false, stacked = true, maxLines = 3)
@@ -1168,7 +1173,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                 }
                 // ledger 196: what the carriers read when they price the transport — optional, the server judges it
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FormSection(stringResource(R.string.quote_load_title).uppercase()) {
+                    FormSection(stringResource(R.string.quote_load_title).capitals()) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(stringResource(R.string.quote_load_piece), fontSize = 14.sp, color = colors.ink)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1189,12 +1194,12 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                 Text(stringResource(R.string.preview_hint), fontSize = 12.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Eyebrow(stringResource(R.string.letter_title).uppercase())
+                    Eyebrow(stringResource(R.string.letter_title).capitals())
                     OutlinedTextField(value = letter, onValueChange = { letter = it }, minLines = 4, maxLines = 14, shape = RoundedCornerShape(14.dp), colors = fc, modifier = Modifier.fillMaxWidth())
                     PolishLink(enabled = letter.isNotBlank() && !busy) { busy = true; error = null; scope.launch { val (s, msg) = vm.polish(letter); busy = false; if (s != null) suggestion = "letter" to s else error = msg } }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Eyebrow(stringResource(R.string.note_title).uppercase())
+                    Eyebrow(stringResource(R.string.note_title).capitals())
                     OutlinedTextField(value = note, onValueChange = { note = it }, placeholder = { Text(stringResource(R.string.note_placeholder), color = colors.faint, fontSize = 14.sp) }, minLines = 2, maxLines = 6, shape = RoundedCornerShape(14.dp), colors = fc, modifier = Modifier.fillMaxWidth())
                     PolishLink(enabled = note.isNotBlank() && !busy) { busy = true; error = null; scope.launch { val (s, msg) = vm.polish(note); busy = false; if (s != null) suggestion = "note" to s else error = msg } }
                 }

@@ -66,6 +66,7 @@ import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
 import android.content.Context
 import kotlinx.coroutines.launch
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Hesap → Güvenlik (API_CONTRACT §2 "Passkeys"). Every door here is the
@@ -617,7 +618,7 @@ private fun SecurityCard(content: @Composable () -> Unit) {
 @Composable
 private fun Eyebrow(text: String) {
     Text(
-        text.uppercase(),
+        text.capitals(),
         fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 1.5.sp,
         color = WorkisTheme.colors.faint, modifier = Modifier.padding(horizontal = 4.dp),
     )

@@ -64,6 +64,7 @@ import ai.workis.jowi.ui.theme.OnKiremitFill
 import ai.workis.jowi.ui.theme.SuccessGreen
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
+import ai.workis.jowi.ui.theme.capitals
 
 /**
  * Bilgi — the composer (Kaydet = the screen's one tinted control), conflicts
@@ -140,8 +141,8 @@ fun ExpertKnowledgeScreen(seat: KnowledgeSeat = KnowledgeSeat.Expert, onSaved: (
                         Modifier.fillMaxWidth().background(BeigeBg.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(stringResource(R.string.expert_conflict_new).uppercase() + " · " + c.newText.orEmpty(), fontSize = 13.sp, color = colors.ink)
-                        Text(stringResource(R.string.expert_conflict_old).uppercase() + " · " + c.oldText.orEmpty(), fontSize = 13.sp, color = colors.muted)
+                        Text(stringResource(R.string.expert_conflict_new).capitals() + " · " + c.newText.orEmpty(), fontSize = 13.sp, color = colors.ink)
+                        Text(stringResource(R.string.expert_conflict_old).capitals() + " · " + c.oldText.orEmpty(), fontSize = 13.sp, color = colors.muted)
                     }
                 }
             }
@@ -204,7 +205,7 @@ private fun PairCard(c: CompanionPair, vm: KnowledgeViewModel) {
             Text(c.b ?: "?", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            c.relation?.takeIf { it.isNotEmpty() }?.let { Text(it.uppercase(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = colors.accentText) }
+            c.relation?.takeIf { it.isNotEmpty() }?.let { Text(it.capitals(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = colors.accentText) }
             c.count?.takeIf { it > 0 }?.let { Text("×$it", fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint) }
         }
         c.rationale?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = colors.muted) }

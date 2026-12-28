@@ -31,6 +31,7 @@ import ai.workis.jowi.ui.theme.Kiremit500
 import ai.workis.jowi.ui.theme.SuccessGreen
 import ai.workis.jowi.ui.theme.WorkisMono
 import ai.workis.jowi.ui.theme.WorkisTheme
+import ai.workis.jowi.ui.theme.capitals
 
 @Composable
 fun ConsolePipeline(vm: ConsoleViewModel, onOpen: (ApplicationRow) -> Unit) {
@@ -72,7 +73,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
     if (rows.isEmpty()) return
     item {
         Text(
-            stringResource(titleRes).uppercase(),
+            stringResource(titleRes).capitals(),
             fontFamily = WorkisMono,
             fontWeight = FontWeight.Medium,
             fontSize = 11.sp,

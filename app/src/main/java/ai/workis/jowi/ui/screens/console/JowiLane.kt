@@ -46,6 +46,7 @@ import ai.workis.jowi.ui.theme.WorkisTheme
 import java.time.Duration
 import java.time.Instant
 import java.time.OffsetDateTime
+import ai.workis.jowi.ui.theme.capitals
 
 /** "3 sa", "2 gün" — relative age from an ISO timestamp, in the app language. */
 @Composable
@@ -156,7 +157,7 @@ private fun SourceChips(sources: List<JowiSource>, selected: String?, onTap: (St
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
         items.forEach { src ->
             Chip(selected = selected == src.source, onClick = { onTap(src.source!!) }) {
-                Text((src.label ?: src.source.orEmpty()).uppercase(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = colors.muted, maxLines = 1)
+                Text((src.label ?: src.source.orEmpty()).capitals(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = colors.muted, maxLines = 1)
                 ChipMarks(src.count ?: 0, src.downOpen ?: src.down ?: 0, src.downReviewed ?: 0)
             }
         }
@@ -196,14 +197,14 @@ private fun LaneRow(row: JowiAnsweredRow, labels: Map<String, String>, onOpenThr
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                pill.uppercase(),
+                pill.capitals(),
                 fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp,
                 color = if (off) colors.faint else if (mixed) colors.accentText else SuccessGreen,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.background(colors.ink.copy(alpha = 0.06f), RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 3.dp),
             )
             row.topic?.takeIf { it.isNotEmpty() }?.let {
-                Text(it.uppercase(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(it.capitals(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 9.sp, letterSpacing = 1.sp, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             }
             Spacer(Modifier.weight(1f))
             // web parity: a reviewed 👎 wears a check (green); an open one stands alone
