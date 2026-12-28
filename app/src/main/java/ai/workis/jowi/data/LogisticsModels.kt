@@ -165,7 +165,12 @@ data class CalendarOrderOption(@Serializable(with = FlexString::class) val id: S
 data class CargoBoard(
     val jobs: List<CargoJob>? = null,
     val shipments: List<CargoShipment>? = null,
-)
+    /** Ledger 233: shipments not delivered / returned / cancelled + the pool's takeable jobs — the server's count. */
+    val openCount: Int? = null,
+) {
+    /** The Panel's "Kargo N": `openCount` as sent; an older server sends none → the pool's jobs. Never derived from `shipments`. */
+    val panelCount: Int? get() = openCount ?: jobs?.size
+}
 
 @Serializable
 data class CargoJob(

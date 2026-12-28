@@ -333,7 +333,7 @@ private fun MarketHome(
                     add(DeskCount(openInv ?: 0, stringResource(R.string.panel_quote_requests_word)))
                     add(DeskCount(catalogVm.page?.counts?.proposed ?: 0, stringResource(R.string.panel_in_review_word)))
                 }
-                if (c.isCarrier) add(DeskCount(cargoVm.board?.jobs?.size ?: 0, stringResource(R.string.cargo_title).lowercase()))
+                if (c.isCarrier) add(DeskCount(cargoVm.board?.panelCount ?: 0, stringResource(R.string.cargo_title).lowercase()))
             }
             MineCard(rows, badgesVm.badges?.invUnread, footer, deskVm.lastMove) { row ->
                 when (row) {
@@ -357,7 +357,7 @@ private fun MarketHome(
                 // Onaylar leads — and only when something waits there
                 if (nApprovals > 0) add(DeskDoor(stringResource(R.string.approvals_title), WorkisIcons.Checklist, nApprovals, null, MarketDest.Approvals))
                 if (c.isSeller) add(DeskDoor(stringResource(R.string.quotes_title), WorkisIcons.Sparkle, openInv, newLine(badgesVm.page("quotes")), MarketDest.Quotes))
-                if (c.isCarrier) add(DeskDoor(stringResource(R.string.cargo_title), WorkisIcons.Truck, cargoVm.board?.jobs?.size, newLine(badgesVm.page("kargo")), MarketDest.Cargo))
+                if (c.isCarrier) add(DeskDoor(stringResource(R.string.cargo_title), WorkisIcons.Truck, cargoVm.board?.panelCount, newLine(badgesVm.page("kargo")), MarketDest.Cargo))
                 add(DeskDoor(stringResource(R.string.orders_screen_title), WorkisIcons.DocText, ordersVm.orderCount, unread.takeIf { it > 0 }?.let { "$it $unreadWord" }, MarketDest.Orders))
                 if (c.isBuyer) add(DeskDoor(stringResource(R.string.panel_lists_door), WorkisIcons.Tray, lists?.size, newLine(badgesVm.page("lists")), MarketDest.Lists))
                 // Ürünler for every firm that buys or sells (ledger 207): the catalogue for a seller, where selling

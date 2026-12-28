@@ -29,4 +29,13 @@ class PanelCountsTest {
         assertEquals(true, c.quoted)
         assertNull(WorkisJson.decodeFromString<TermChoiceCargo>("""{"mode":"workis_kargo"}""").quoted)
     }
+
+    // ledger 233
+    @Test fun kargoCountIsTheServersOpenCount() {
+        val b = WorkisJson.decodeFromString<CargoBoard>("""{"jobs":[{}],"shipments":[{},{},{}],"openCount":2}""")
+        assertEquals(2, b.panelCount)
+        assertEquals(0, WorkisJson.decodeFromString<CargoBoard>("""{"jobs":[{}],"openCount":0}""").panelCount)
+        assertEquals(1, WorkisJson.decodeFromString<CargoBoard>("""{"jobs":[{}],"shipments":[{},{}]}""").panelCount)
+        assertNull(CargoBoard().panelCount)
+    }
 }

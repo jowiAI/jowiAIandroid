@@ -331,6 +331,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `ConsoleModels.kt`): on the console's Ortaklar and Başvurular rows the heading is `shortName` (17 semibold, two lines at most) and the
   official `name` stands under it (12, muted, ONE line cut at the end) — not drawn when the two are equal with Turkish case folded; an
   empty `shortName` → the official name is the heading. Official places (the application's page, contract, invoice) keep the full name.
+- "Kargo N" on the Panel (ledger 233, `CargoBoard.panelCount`): `cargo/` › `openCount` as sent — the door's number and the summary
+  word; absent → `jobs.size`. Never derived from `jobs` / `shipments`; transport requests awaiting a quote are `badges.pages.kargo`'s.
 - Entering a page reads its notices (ledger 223, `MarketRoot.kt` `BadgesViewModel.seen`): `POST badges/seen/ {page}` (`panel` after
   every `badges/` read on the Panel; `quotes` · `lists` · `kargo` · `products` when that door's page opens), ONLY while `pages[page] > 0`
   (`PartnerBadges.unreadPage`); the answer is `badges/`'s shape and replaces the circles. `ordersUnread` / `invUnread` are not this door's.
