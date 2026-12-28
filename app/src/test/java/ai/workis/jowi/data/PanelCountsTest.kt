@@ -44,4 +44,18 @@ class PanelCountsTest {
         assertEquals("{}", WorkisJson.encodeToString(OrderReadyBody.serializer(), OrderReadyBody(null)))
         assertEquals("""{"readyDate":"2026-12-28"}""", WorkisJson.encodeToString(OrderReadyBody.serializer(), OrderReadyBody("2026-12-28")))
     }
+
+    // ledger 236
+    @Test fun theSendLineIsTheServersSentenceAlone() {
+        assertEquals("Son fiyatla gider.", BuyAgainDirect(why = " Son fiyatla gider. ").sendLine("x"))
+        assertEquals("x", BuyAgainDirect(why = "  ").sendLine("x"))
+        assertEquals("x", BuyAgainDirect().sendLine("x"))
+    }
+
+    @Test fun theAmountStepsByOneAndNeverUnderOne() {
+        assertEquals(WorkisMoney.field(4.0), buyAgainStepped(WorkisMoney.field(3.0), 1))
+        assertEquals(WorkisMoney.field(1.0), buyAgainStepped(WorkisMoney.field(1.0), -1))
+        assertEquals(WorkisMoney.field(1.0), buyAgainStepped("", 1))
+        assertEquals("abc", buyAgainStepped("abc", 1))
+    }
 }

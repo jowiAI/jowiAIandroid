@@ -467,9 +467,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   tick), `buy_again_stands` under it only with `validUntil`. The press asks (`buy_again_order_confirm`), then `POST orders/{id}/buy-again/order/
   {rows[{lineId, qty}]}`: the server's `message` with a tick replaces the sheet's body, the add button leaves, `onOrdered` re-reads the
   screen behind (Siparişler, the stage); a 409's `error` stands on top and the rows stay. The seat is NOT gated in the app.
-  Ledger 203: `direct.ask` → a second card after it, `buy_again_ask_seller` (`WorkisIcons.Tag`, waits for a tick, NO question), under it
-  `direct.askLine`: `why` + " " first only when not `can`, then `buy_again_ask_seller_hint` (seller) → `POST orders/{id}/buy-again/ask/
-  {rows}`; success = the added-to-a-list state (`message` + "Listeyi aç"), a 409's `error` on top. `buy_again_ask_quote` is unused. The
+  Ledger 236 (replacing 203's row): `direct.ask` → `direct.sendLine` in body ink (the server's `why` ALONE; `buy_again_send_hint` with the
+  seller only while it is empty), then `buy_again_send_seller` — full width, 52dp, the sheet's ONE fill while "Sipariş ver" is closed,
+  bordered when `direct.can`; waits for a tick; asked once (`ConfirmDialog`: the button's words, the same sentence), then `POST
+  orders/{id}/buy-again/ask/ {rows}`; success = the added-to-a-list state (`message` + "Listeyi aç"), a 409's `error` on top. A ticked row's
+  amount has − / + keys (`buyAgainStepped`: ±1, never under 1, unreadable text left as typed). `buy_again_ask_seller`, its hint and
+  `buy_again_ask_quote` are unused. The
   seller's quote form prints the invitation's `reorderNote` (non-empty) as one muted line (`WorkisIcons.Retry`) above the currency note.
 - The phone order (ledger 202, `ui/screens/partner/PhoneOrderSheet.kt` + `data/PhoneOrderModels.kt`, `GET|POST seller/phone-order/`):
   Teklifler reads the form beside the invitations (`QuotesViewModel.phoneForm`; no answer = nothing drawn). `can` → `PhoneOrderDoor`

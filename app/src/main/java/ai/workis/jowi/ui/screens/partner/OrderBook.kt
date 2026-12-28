@@ -83,6 +83,12 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
+import ai.workis.jowi.ui.theme.Kiremit400
+import ai.workis.jowi.ui.theme.OnKiremitFill
+import androidx.compose.foundation.border
 
 /*
  * Every order of the firm as rows (ledger 172; iOS WorkisOrderBookViews / WorkisOrderBookService,
@@ -478,8 +484,8 @@ private sealed interface BuyAgainPick {
  * Ledger 201: while the seller's quote to this buyer stands (`direct.can` — the server's word, no
  * seat gate here) the ticked rows can be ORDERED at once, after the signing question; adding to a
  * list stays beside it. `onOrdered` = the screen behind reads its orders again.
- * Ledger 203: `direct.ask` → "Satıcıdan fiyat iste" after it — no question; its answer is a list,
- * shown as an added one.
+ * Ledger 236 (replacing 203's row): `direct.ask` → the server's `why` above one large "Satıcıya gönder",
+ * asked once; its answer is a list, shown as an added one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -498,6 +504,7 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
     // the order was placed at once: the server's sentence, shown as it came
     var orderedWords by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf(false) }
+    var sending by remember { mutableStateOf(false) }
     val failWord = stringResource(R.string.buy_again_failed)
     val loadFail = stringResource(R.string.st_error)
     LaunchedEffect(target) {
@@ -570,6 +577,14 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
             destructive = false, onDismiss = { asking = false },
         ) { orderNow() }
     }
+    // ledger 236: sending is signing — the same sentence once more, as the question
+    val sendLine = offer?.direct?.let { d -> d.sendLine(stringResource(R.string.buy_again_send_hint, d.seller.orEmpty())) }.orEmpty()
+    if (sending) {
+        ConfirmDialog(
+            stringResource(R.string.buy_again_send_seller), sendLine,
+            destructive = false, onDismiss = { sending = false },
+        ) { askSeller() }
+    }
     ModalBottomSheet(
         onDismissRequest = { if (!busy) onClose() },
         containerColor = colors.surface,
@@ -640,23 +655,23 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
                             )
                         }
                     }
-                    // the same seller asked for its price again — after "Sipariş ver", no question (ledger 203)
+                    // the frequent-buying door (ledger 236): the request goes with the seller's last price and terms and is
+                    // the buyer's signature — the server's sentence ABOVE one large button, the sheet's one fill
+                    // unless "Sipariş ver" is open (then bordered)
                     if (o.canAskSeller) {
                         val can = anyTicked && !busy
-                        SurfaceCard {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().clickable(enabled = can, role = Role.Button) { askSeller() },
-                            ) {
-                                Icon(WorkisIcons.Tag, contentDescription = null, tint = if (can) colors.accentText else colors.faint, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.buy_again_ask_seller), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (can) colors.accentText else colors.faint)
+                        Text(sendLine, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 4.dp))
+                        if (!o.canOrderNow) {
+                            Button(
+                                onClick = { sending = true }, enabled = can,
+                                colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.border, disabledContentColor = colors.faint),
+                                modifier = Modifier.fillMaxWidth().height(52.dp),
+                            ) { Text(stringResource(R.string.buy_again_send_seller), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                        } else {
+                            OutlinedButton(onClick = { sending = true }, enabled = can, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                                Text(stringResource(R.string.buy_again_send_seller), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = if (can) colors.ink else colors.faint)
                             }
                         }
-                        Text(
-                            o.direct?.askLine(stringResource(R.string.buy_again_ask_seller_hint, o.direct.seller.orEmpty())).orEmpty(),
-                            fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp),
-                        )
                     }
                     Text(stringResource(R.string.buy_again_which_list), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                     SurfaceCard {
@@ -741,9 +756,24 @@ private fun BuyAgainProduct(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(r.unit.orEmpty(), fontSize = 14.sp, color = colors.muted)
+                // ledger 236: one tap for "one more box" — ±1, never under 1
+                Spacer(Modifier.width(8.dp))
+                StepKey("−", stringResource(R.string.qty_field) + " −1") { onQty(ai.workis.jowi.data.buyAgainStepped(amount, -1)) }
+                Spacer(Modifier.width(6.dp))
+                StepKey("+", stringResource(R.string.qty_field) + " +1") { onQty(ai.workis.jowi.data.buyAgainStepped(amount, 1)) }
             }
         }
     }
+}
+
+@Composable
+private fun StepKey(sign: String, label: String, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(40.dp).border(1.dp, colors.border, RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+    ) { Text(sign, fontSize = 18.sp, fontWeight = FontWeight.Medium, color = colors.ink) }
 }
 
 @Composable

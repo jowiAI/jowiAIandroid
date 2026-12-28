@@ -225,6 +225,15 @@ data class BuyAgainDirect(
 ) {
     /** Under "Satıcıdan fiyat iste": why it cannot be ordered at once (only when it cannot), then what asking does. */
     fun askLine(what: String): String = why?.takeIf { can != true && it.isNotEmpty() }?.let { "$it $what" } ?: what
+
+    /** Ledger 236: what is read ABOVE "Satıcıya gönder" — the server's `why` alone, the app's line only while it says nothing. */
+    fun sendLine(fallback: String): String = why?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
+}
+
+/** Ledger 236: the amount field one step on, never under 1; what cannot be read is left as typed (empty → 1). */
+fun buyAgainStepped(typed: String, by: Int): String {
+    val v = WorkisMoney.wire(typed).toDoubleOrNull() ?: return if (typed.isBlank()) WorkisMoney.field(1.0) else typed
+    return WorkisMoney.field(maxOf(1.0, v + by))
 }
 
 /** `direct` read tolerantly: anything but an object, or an object that does not decode, is none. */
