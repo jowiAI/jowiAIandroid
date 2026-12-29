@@ -132,6 +132,15 @@ class LedgerViewModel : ViewModel() {
 fun LedgerScreen(vm: LedgerViewModel, firm: String? = null, onBack: () -> Unit) {
     val colors = WorkisTheme.colors
     LaunchedEffect(firm) { vm.open(firm) }
+    // ledger 250: the page's own labels for Jowi; the scope reads the page's name
+    val jowiCtx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        ai.workis.jowi.data.ScreenContext.setPage("ledger")
+        ai.workis.jowi.data.ScreenContext.set(
+            ai.workis.jowi.data.TradeScreenLabels.LEDGER, visible = ai.workis.jowi.data.TradeScreenLabels.ledger(jowiCtx::getString),
+            title = jowiCtx.getString(R.string.cari_title),
+        )
+    }
     // one open-account door waiting for its one line (a receipt no., an invoice no.)
     var act by remember { mutableStateOf<Pair<LedgerOpenInvoice, String>?>(null) }
     var actText by remember { mutableStateOf("") }

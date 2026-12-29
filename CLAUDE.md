@@ -523,6 +523,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   number, "Tekrar al", "Teklif istekleri", "Teklif gönder", "Satın alma listeleri". With no list open and a titled snapshot the tab's
   scope picker reads "<title> | Genel"; a newly arrived scope starts on the screen; on "Genel" the ask goes WITHOUT `screen` / `state` /
   `visible` (`JowiViewModel.screenCtx`), `page` as before. An untitled snapshot (catalogue, Firma, a list's page) is sent as it always was.
+- Onaylar, Cari and the carrier's Kargo tell Jowi too (ledger 250, `TradeScreenLabels.approvals` / `ledger` / `cargo`): `page` `onaylar` ·
+  `ledger` · `kargo`, screens `partner.approvals` · `partner.ledger` · `carrier.cargo`, titled with the page's name, the labels every
+  page CAN draw and NO `primary`. Before it a question from these pages rode the previous page's `page`.
 - The list pages tell Jowi too (ledger 247, `TradeScreenLabels.lists` / `listDetail`): Listeler = `buyer.lists`; a list's page =
   `buyer.list_detail`, `state {status}` as the server says it, labels by stage — draft: `request_quotes` the one `primary`; quoting:
   `award_action`; ordered / closed: none. No title on the list's page (the scope keeps the LIST's name, `ctxList` as before).

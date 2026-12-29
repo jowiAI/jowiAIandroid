@@ -228,6 +228,15 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
     // its title: "Teslimatı onayla" and "yeni tarihi kabul et" build something
     var confirm by remember { mutableStateOf<ApConfirm?>(null) }
     LaunchedEffect(Unit) { vm.load() }
+    // ledger 250: the page's own labels for Jowi; the scope reads the page's name
+    val jowiCtx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        ai.workis.jowi.data.ScreenContext.setPage("onaylar")
+        ai.workis.jowi.data.ScreenContext.set(
+            ai.workis.jowi.data.TradeScreenLabels.APPROVALS, visible = ai.workis.jowi.data.TradeScreenLabels.approvals(jowiCtx::getString),
+            title = jowiCtx.getString(R.string.approvals_title),
+        )
+    }
     val d = vm.data
 
     ConsoleSub(stringResource(R.string.approvals_title), onBack, trailing = {

@@ -409,6 +409,15 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
     val colors = WorkisTheme.colors
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.load() }
+    // ledger 250: the page's own labels for Jowi; the scope reads the page's name
+    val jowiCtx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        ai.workis.jowi.data.ScreenContext.setPage("kargo")
+        ai.workis.jowi.data.ScreenContext.set(
+            ai.workis.jowi.data.TradeScreenLabels.CARGO, visible = ai.workis.jowi.data.TradeScreenLabels.cargo(jowiCtx::getString),
+            title = jowiCtx.getString(R.string.cargo_title),
+        )
+    }
     var otpTarget by remember { mutableStateOf<CargoShipment?>(null) }
     var dispatchFor by remember { mutableStateOf<CargoJob?>(null) }
     var dropTarget by remember { mutableStateOf<CargoShipment?>(null) }

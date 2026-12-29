@@ -56,7 +56,57 @@ object TradeScreenLabels {
     const val LISTS = "buyer.lists"
     const val LIST_DETAIL = "buyer.list_detail"
     /** The screens whose snapshot `ScreenContext` drops when another page comes on. */
-    val ALL = setOf(SCREEN, QUOTES, LISTS, LIST_DETAIL)
+    const val APPROVALS = "partner.approvals"
+    const val LEDGER = "partner.ledger"
+    const val CARGO = "carrier.cargo"
+    val ALL = setOf(SCREEN, QUOTES, LISTS, LIST_DETAIL, APPROVALS, LEDGER, CARGO)
+
+    // Ledger 250: Onaylar, Cari and Kargo name the group titles and doors each page CAN draw. No primary on these
+    // three — money and decision pages tint nothing by themselves.
+
+    /** Onaylar (`page: "onaylar"`): every decision the page can ask for. */
+    fun approvals(s: (Int) -> String): List<VisibleItem> = listOf(
+        vis(s(R.string.approvals_title)), vis(s(R.string.ap_seat_mine)), vis(s(R.string.ap_seat_approve), VisStyle.SECONDARY),
+        vis(s(R.string.ap_seat_decline), VisStyle.SECONDARY), vis(s(R.string.ap_seat_withdraw), VisStyle.SECONDARY),
+        vis(s(R.string.ap_seat_open), VisStyle.SECONDARY), vis(s(R.string.ap_award)), vis(s(R.string.ap_outward)),
+        vis(s(R.string.ap_outward_send), VisStyle.SECONDARY), vis(s(R.string.ap_fund)), vis(s(R.string.order_fund), VisStyle.SECONDARY),
+        vis(s(R.string.ap_overdue)), vis(s(R.string.ap_overdue_accept), VisStyle.SECONDARY),
+        vis(s(R.string.ap_overdue_cancel), VisStyle.SECONDARY), vis(s(R.string.ap_inspection)),
+        vis(s(R.string.ap_confirm_delivery), VisStyle.SECONDARY), vis(s(R.string.ap_object), VisStyle.SECONDARY),
+        vis(s(R.string.ap_object_withdraw), VisStyle.SECONDARY), vis(s(R.string.ap_objection)),
+        vis(s(R.string.ap_resolve), VisStyle.SECONDARY), vis(s(R.string.ap_reduction)), vis(s(R.string.ap_return), VisStyle.SECONDARY),
+        vis(s(R.string.ap_reject), VisStyle.SECONDARY), vis(s(R.string.ap_return_decision)), vis(s(R.string.ap_approve), VisStyle.SECONDARY),
+        vis(s(R.string.ap_call_cargo), VisStyle.SECONDARY), vis(s(R.string.ap_warranty)), vis(s(R.string.ap_repair)),
+        vis(s(R.string.ap_replace)), vis(s(R.string.ap_return_offer)), vis(s(R.string.ap_return_request), VisStyle.SECONDARY),
+        vis(s(R.string.inspection_open)), vis(s(R.string.ap_window_ends)), vis(s(R.string.ap_release_due)), vis(s(R.string.ap_objected)),
+        vis(s(R.string.ap_with_coordinator)), vis(s(R.string.satisfaction_title)),
+    )
+
+    /** Cari (`page: "ledger"`): the accounts, an invoice's words and its two declarations. */
+    fun ledger(s: (Int) -> String): List<VisibleItem> = listOf(
+        vis(s(R.string.cari_title)), vis(s(R.string.cari_open_invoices)), vis(s(R.string.cari_balance)), vis(s(R.string.cari_invoiced)),
+        vis(s(R.string.cari_paid)), vis(s(R.string.cari_as_seller)), vis(s(R.string.cari_as_buyer)), vis(s(R.string.cari_due)),
+        vis(s(R.string.cari_overdue)), vis(s(R.string.cari_disputed)), vis(s(R.string.cari_payee)),
+        vis(s(R.string.cari_declare_paid), VisStyle.SECONDARY), vis(s(R.string.cari_collected), VisStyle.SECONDARY),
+        vis(s(R.string.cari_official_no)), vis(s(R.string.cari_ref_hint)), vis(s(R.string.cari_fee_accrued)),
+        vis(s(R.string.cari_workis_invoices)), vis(s(R.string.cari_status_paid)),
+    )
+
+    /** Kargo, the carrier's page (`page: "kargo"`): open jobs, own shipments and what each step asks for. */
+    fun cargo(s: (Int) -> String): List<VisibleItem> = listOf(
+        vis(s(R.string.cargo_title)), vis(s(R.string.cargo_scan), VisStyle.SECONDARY), vis(s(R.string.cargo_runs)),
+        vis(s(R.string.transport_title)), vis(s(R.string.cargo_jobs_header)), vis(s(R.string.cargo_accept), VisStyle.SECONDARY),
+        vis(s(R.string.cargo_bundle_take_all), VisStyle.SECONDARY), vis(s(R.string.cargo_dispatch_list)),
+        vis(s(R.string.cargo_fee_consolidated)), vis(s(R.string.cargo_pickup_after)), vis(s(R.string.cargo_due_at)),
+        vis(s(R.string.cargo_day_full)), vis(s(R.string.cargo_shipments_header)), vis(s(R.string.cargo_pickup)),
+        vis(s(R.string.cargo_dropoff)), vis(s(R.string.order_promised)), vis(s(R.string.cargo_act_scan), VisStyle.SECONDARY),
+        vis(s(R.string.cargo_act_out), VisStyle.SECONDARY), vis(s(R.string.cargo_act_retry), VisStyle.SECONDARY),
+        vis(s(R.string.cargo_deliver), VisStyle.SECONDARY), vis(s(R.string.cargo_act_return), VisStyle.SECONDARY),
+        vis(s(R.string.cargo_drop), VisStyle.SECONDARY), vis(s(R.string.shipment_label_pdf)), vis(s(R.string.crew_title)),
+        vis(s(R.string.cargo_otp_title)), vis(s(R.string.cargo_pickup_title)), vis(s(R.string.cargo_pickup_confirm), VisStyle.SECONDARY),
+        vis(s(R.string.cargo_status_kuryede)), vis(s(R.string.cargo_status_dagitimda)), vis(s(R.string.cargo_status_teslim_edilemedi)),
+        vis(s(R.string.cargo_status_iade)), vis(s(R.string.cargo_status_iptal)),
+    )
 
     /** Satın alma listeleri (ledger 247): the page's doors and the words of a card. */
     fun lists(s: (Int) -> String): List<VisibleItem> = buildList {

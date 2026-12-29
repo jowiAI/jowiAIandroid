@@ -97,4 +97,18 @@ class TradeScreenLabelsTest {
         assertNull(ScreenContext.current)
         ScreenContext.clear()
     }
+
+    @Test fun decisionMoneyAndCargoPagesDeclareNoPrimary() {
+        listOf(TradeScreenLabels.approvals(s), TradeScreenLabels.ledger(s), TradeScreenLabels.cargo(s)).forEach { l ->
+            assertTrue(l.isNotEmpty() && l.size <= 60)
+            assertTrue(l.none { it.style == VisStyle.PRIMARY })
+            assertEquals(l.size, l.distinctBy { it.label }.size)
+        }
+        ScreenContext.setPage("onaylar")
+        ScreenContext.set(TradeScreenLabels.APPROVALS, visible = TradeScreenLabels.approvals(s), title = "Onaylar")
+        assertEquals("onaylar", ScreenContext.page); assertEquals("Onaylar", ScreenContext.current?.title)
+        ScreenContext.setPage("lists")
+        assertNull(ScreenContext.current)
+        ScreenContext.clear()
+    }
 }
