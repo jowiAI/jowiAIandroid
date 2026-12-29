@@ -81,8 +81,8 @@ object ScreenContext {
     /** A page without a list open: Listeler, Teklifler, Siparişler. */
     fun setPage(page: String) {
         this.page = page; openListId = null; openListTitle = null; openListDraft = false
-        // an order screen's snapshot (ledger 239) never rides along from another page; the order screens write theirs after this
-        if (current?.screen == TradeScreenLabels.SCREEN) current = null
+        // a trade screen's snapshot (ledgers 239 / 245) never rides along from another page; those screens write theirs after this
+        if (current?.screen == TradeScreenLabels.SCREEN || current?.screen == TradeScreenLabels.QUOTES) current = null
     }
 
     /** The list detail: its page is `lists` and the list rides as the scope. */

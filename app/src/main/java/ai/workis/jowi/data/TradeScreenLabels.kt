@@ -51,4 +51,38 @@ object TradeScreenLabels {
         }
         add(vis(s(R.string.add_to_list), VisStyle.SECONDARY)); add(vis(s(R.string.buy_again_which_list))); add(vis(s(R.string.close_lead)))
     }
+
+    const val QUOTES = "seller.quotes"
+
+    /**
+     * Teklif istekleri (ledger 245): the doors the page can draw and the stage words of an invitation card.
+     * `phone` / `standing` are the server's doors — a door the page does not draw is not named.
+     */
+    fun quotes(s: (Int) -> String, phone: Boolean, standing: Boolean): List<VisibleItem> = buildList {
+        add(vis(s(R.string.quotes_title)))
+        if (phone) add(vis(s(R.string.phone_order_title), VisStyle.SECONDARY))
+        if (standing) add(vis(s(R.string.standing_door)))
+        add(vis(s(R.string.awaiting_your_quote)))
+        add(vis(s(R.string.send_quote), VisStyle.SECONDARY)); add(vis(s(R.string.quote_revise), VisStyle.SECONDARY))
+        listOf(
+            R.string.thread_open, R.string.rfq_doc, R.string.quote_pdf, R.string.order_doc, R.string.stage_request,
+            R.string.stage_quote, R.string.stage_order, R.string.stage_lost, R.string.delivery_place_label, R.string.phone_fix_correct,
+        ).forEach { add(vis(s(it))) }
+    }
+
+    /** The quote form: "Teklif gönder" the ONE primary; the price-permission switch only when the server offers it. */
+    fun quoteForm(s: (Int) -> String, standing: Boolean): List<VisibleItem> = buildList {
+        add(vis(s(R.string.send_quote), VisStyle.PRIMARY)); add(vis(s(R.string.cancel), VisStyle.SECONDARY))
+        listOf(
+            R.string.prices_tab, R.string.letter_note_tab, R.string.qty_field, R.string.unit_price_field, R.string.discount_pct_field,
+            R.string.vat_word, R.string.goods_total_ex_vat, R.string.quote_total_inc_vat, R.string.lead_time_field,
+            R.string.valid_days_field, R.string.vade_field, R.string.delivery_field,
+        ).forEach { add(vis(s(it))) }
+        if (standing) add(vis(s(R.string.standing_toggle)))
+        listOf(
+            R.string.quote_terms_title, R.string.term_packaging, R.string.term_warranty_months, R.string.term_warranty_text,
+            R.string.term_returns, R.string.quote_keep_standard, R.string.quote_load_title, R.string.letter_title, R.string.quote_note_title,
+        ).forEach { add(vis(s(it))) }
+        add(vis(s(R.string.polish_action), VisStyle.SECONDARY)); add(vis(s(R.string.preview_pdf), VisStyle.SECONDARY))
+    }
 }

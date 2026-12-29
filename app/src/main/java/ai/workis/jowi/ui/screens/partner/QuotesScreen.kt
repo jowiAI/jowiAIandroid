@@ -225,6 +225,17 @@ class QuotesViewModel : ViewModel() {
 fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (String) -> Unit = {}, onCari: (String) -> Unit = {}) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { ai.workis.jowi.data.ScreenContext.setPage("quotes"); vm.load() } // Jowi's page (2026-09-19)
+    // ledger 245: what THIS page draws, for Jowi — said again when the doors arrive with the data
+    val jowiCtx = androidx.compose.ui.platform.LocalContext.current
+    val phoneDoor = vm.phoneForm?.can == true
+    val standingDoor = vm.standingCount > 0
+    LaunchedEffect(phoneDoor, standingDoor) {
+        ai.workis.jowi.data.ScreenContext.setPage("quotes")
+        ai.workis.jowi.data.ScreenContext.set(
+            ai.workis.jowi.data.TradeScreenLabels.QUOTES, ai.workis.jowi.data.jsonBody("view" to "list"),
+            ai.workis.jowi.data.TradeScreenLabels.quotes(jowiCtx::getString, phoneDoor, standingDoor),
+        )
+    }
     var pdf by remember { mutableStateOf<Pair<String, String>?>(null) } // url to title
     var reviseFor by remember { mutableStateOf<SellerInvitation?>(null) }
     var phoneOrder by remember { mutableStateOf(false) }
@@ -888,6 +899,15 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     var standingOn by rememberSaveable { mutableStateOf(false) }
     var standingUntil by remember(standingForm) { mutableStateOf((standingForm ?: ai.workis.jowi.data.StandingForm()).opensOn(java.time.LocalDate.now())) }
     var standingTimes by remember(standingForm) { mutableIntStateOf(standingForm?.opensAt ?: 3) }
+    // ledger 245: the form's own labels for Jowi (the page under it writes its own again when the form closes)
+    val jowiCtx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(standingForm != null) {
+        ai.workis.jowi.data.ScreenContext.setPage("quotes")
+        ai.workis.jowi.data.ScreenContext.set(
+            ai.workis.jowi.data.TradeScreenLabels.QUOTES, ai.workis.jowi.data.jsonBody("view" to "quote_form"),
+            ai.workis.jowi.data.TradeScreenLabels.quoteForm(jowiCtx::getString, standingForm != null),
+        )
+    }
     // ledger 196: the load the seller states beside the packaging — all optional, never in the Send guard
     var pieceW by rememberSaveable { mutableStateOf("") }
     var pieceL by rememberSaveable { mutableStateOf("") }
@@ -1225,8 +1245,8 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                     PolishLink(enabled = letter.isNotBlank() && !busy) { busy = true; error = null; scope.launch { val (s, msg) = vm.polish(letter); busy = false; if (s != null) suggestion = "letter" to s else error = msg } }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Eyebrow(stringResource(R.string.note_title).capitals())
-                    OutlinedTextField(value = note, onValueChange = { note = it }, placeholder = { Text(stringResource(R.string.note_placeholder), color = colors.faint, fontSize = 14.sp) }, minLines = 2, maxLines = 6, shape = RoundedCornerShape(14.dp), colors = fc, modifier = Modifier.fillMaxWidth())
+                    Eyebrow(stringResource(R.string.quote_note_title).capitals())
+                    OutlinedTextField(value = note, onValueChange = { note = it }, placeholder = { Text(stringResource(R.string.quote_note_placeholder), color = colors.faint, fontSize = 14.sp) }, minLines = 2, maxLines = 6, shape = RoundedCornerShape(14.dp), colors = fc, modifier = Modifier.fillMaxWidth())
                     PolishLink(enabled = note.isNotBlank() && !busy) { busy = true; error = null; scope.launch { val (s, msg) = vm.polish(note); busy = false; if (s != null) suggestion = "note" to s else error = msg } }
                 }
             }

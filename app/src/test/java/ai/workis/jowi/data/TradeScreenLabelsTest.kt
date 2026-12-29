@@ -44,4 +44,30 @@ class TradeScreenLabelsTest {
         assertNull(ScreenContext.current)
         ScreenContext.clear()
     }
+
+    @Test fun theQuotesPageNamesOnlyTheDoorsItDraws() {
+        val bare = TradeScreenLabels.quotes(s, phone = false, standing = false).map { it.label }
+        assertFalse(s(R.string.phone_order_title) in bare); assertFalse(s(R.string.standing_door) in bare)
+        assertTrue(s(R.string.send_quote) in bare)
+        val full = TradeScreenLabels.quotes(s, phone = true, standing = true).map { it.label }
+        assertTrue(s(R.string.phone_order_title) in full); assertTrue(s(R.string.standing_door) in full)
+    }
+
+    @Test fun theQuoteFormHasOnePrimaryAndTheSwitchOnlyWhenOffered() {
+        val off = TradeScreenLabels.quoteForm(s, standing = false)
+        assertEquals(listOf(s(R.string.send_quote)), off.filter { it.style == VisStyle.PRIMARY }.map { it.label })
+        assertFalse(off.any { it.label == s(R.string.standing_toggle) })
+        val on = TradeScreenLabels.quoteForm(s, standing = true)
+        assertTrue(on.any { it.label == s(R.string.standing_toggle) })
+        assertTrue(on.size <= 60)
+    }
+
+    @Test fun aQuotesSnapshotNeverRidesAlongEither() {
+        ScreenContext.setPage("quotes")
+        ScreenContext.set(TradeScreenLabels.QUOTES, jsonBody("view" to "quote_form"), TradeScreenLabels.quoteForm(s, false))
+        assertEquals("seller.quotes", ScreenContext.current?.screen)
+        ScreenContext.setPage("lists")
+        assertNull(ScreenContext.current)
+        ScreenContext.clear()
+    }
 }

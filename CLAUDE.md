@@ -514,6 +514,16 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   screen's own catalogue labels, the one tinted action `primary`, the rest `secondary` or bare; "Tekrar al" names ONLY the doors the
   server opened (`direct.can` · `ask` · `askBinds`). `setPage` drops a `partner.orders` snapshot, so it never rides along from Listeler /
   Teklifler. Ledger 240: the sheet's − / + keys are read "<product>, Miktar ±1" (`contentDescription`).
+- Teklif istekleri and the quote form tell Jowi too (ledger 245, `TradeScreenLabels.quotes` / `quoteForm`): screen `seller.quotes`, `state
+  {view: list | quote_form}`; the page names "Telefon siparişi" only while `phoneForm.can`, the permissions door only while
+  `standingCount > 0` (said again when they arrive), the form names `standing_toggle` only when the switch is drawn and `send_quote` is its
+  one `primary`. The form is its own destination here, so the page writes its labels again when it comes back. `setPage` drops this
+  snapshot as well. The form's note field is `quote_note_title` / `quote_note_placeholder` (never the buyer's `note_title`).
+- "Kimden": a name several member firms fit (ledger 243, `data/QuoteFromChoices.kt`, `ListDetailScreen.kt` `QuoteFromDialog`): the reading's
+  `choices` (raw; a key as text or number, read as text) with no `ask` → under the reading the server's `choose` sentence and one switch
+  per firm, ALL ON; a new reading resets them. "Evet, böyle" sends `QuoteFromChoices.merged` — the record as it came plus the firms still
+  on (`{key, name}`), five at most in all, a key never twice, `only: true` only when `saidOnly` and one was added; no `choices` = the
+  record untouched.
 - A product's name is never the one-line title of a narrow sheet (ledger 241): the list row's quantity dialog is titled `qty_field`
   and the name stands as its first row, whole (no `maxLines`).
 - A list's name in full (ledger 242, `ListDetailScreen.kt` `Header(fullTitle)`): when the bar's one-line title is cut (`ListTitle` reports

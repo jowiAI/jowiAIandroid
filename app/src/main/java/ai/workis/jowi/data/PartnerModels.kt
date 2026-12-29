@@ -988,6 +988,10 @@ data class QuoteFromReading(
     val sentence: String? = null,
     val warning: String? = null,
     val ask: String? = null,
+    /** Ledger 243: firms a written name fits (`QuoteFromChoices.of`), the server's sentence above them, "yalnızca" said. */
+    val choices: kotlinx.serialization.json.JsonElement? = null,
+    val choose: String? = null,
+    @Serializable(with = FlexBool::class) val saidOnly: Boolean? = null,
 )
 
 @Serializable

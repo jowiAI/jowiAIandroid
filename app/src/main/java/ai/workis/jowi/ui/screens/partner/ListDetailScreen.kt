@@ -70,6 +70,10 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -1355,12 +1359,16 @@ private fun QuoteFromDialog(q: ai.workis.jowi.data.PLQuoteFrom, vm: ListDetailVi
     var reading by remember { mutableStateOf<ai.workis.jowi.data.QuoteFromReading?>(null) }
     var readText by remember { mutableStateOf("") }
     val shown = reading?.takeIf { readText == text }
+    // ledger 243: a name several member firms fit — every firm starts on, the buyer turns off what it does not want
+    var unticked by remember { mutableStateOf(setOf<String>()) }
+    val choices = shown?.takeIf { it.ask.isNullOrEmpty() }?.let { ai.workis.jowi.data.QuoteFromChoices.of(it.choices) }.orEmpty()
     val record = shown?.takeIf { it.ask.isNullOrEmpty() }?.record
+        ?.let { ai.workis.jowi.data.QuoteFromChoices.merged(it, choices, unticked, shown.saidOnly == true) }
     fun read() {
         val sent = text
         if (busy || sent.isBlank()) return
         busy = true; error = null
-        vm.readQuoteFrom(sent) { r, msg -> busy = false; reading = r; readText = sent; error = msg }
+        vm.readQuoteFrom(sent) { r, msg -> busy = false; reading = r; readText = sent; unticked = emptySet(); error = msg }
     }
     val fc = OutlinedTextFieldDefaults.colors(focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border, focusedTextColor = colors.ink, unfocusedTextColor = colors.ink, cursorColor = colors.blue)
     AlertDialog(
@@ -1385,6 +1393,23 @@ private fun QuoteFromDialog(q: ai.workis.jowi.data.PLQuoteFrom, vm: ListDetailVi
                     if (ask.isNotEmpty()) Text(ask, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink)
                     else Text(r.summary.orEmpty(), fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = colors.ink)
                     r.warning?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint) }
+                    if (choices.isNotEmpty()) {
+                        r.choose?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted) }
+                        choices.forEach { c ->
+                            val on = c.key !in unticked
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .toggleable(value = on, enabled = !busy, role = Role.Switch) { unticked = if (it) unticked - c.key else unticked + c.key },
+                            ) {
+                                Text(c.name, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+                                Switch(
+                                    checked = on, onCheckedChange = null, enabled = !busy,
+                                    colors = SwitchDefaults.colors(checkedTrackColor = SuccessGreen, checkedThumbColor = colors.surface),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         },
