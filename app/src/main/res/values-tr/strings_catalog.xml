@@ -1511,6 +1511,8 @@
     <string name="quote_load_title">Yük</string>
     <string name="quote_load_w">en</string>
     <string name="quote_load_weight">Toplam ağırlık (kg)</string>
+    <string name="quote_note_placeholder">Teslimat planı, standartlar, koşullar…</string>
+    <string name="quote_note_title">Alıcıya not</string>
     <string name="quote_number_label">Teklif no.</string>
     <string name="quote_pdf">Teklif PDF</string>
     <string name="quote_request_tag">Teklif talebi</string>

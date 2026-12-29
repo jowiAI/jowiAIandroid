@@ -1511,6 +1511,8 @@
     <string name="quote_load_title">Load</string>
     <string name="quote_load_w">width</string>
     <string name="quote_load_weight">Total weight (kg)</string>
+    <string name="quote_note_placeholder">Delivery plan, standards, conditions…</string>
+    <string name="quote_note_title">Note to the buyer</string>
     <string name="quote_number_label">Quote no.</string>
     <string name="quote_pdf">Quote PDF</string>
     <string name="quote_request_tag">Quote request</string>
