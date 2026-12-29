@@ -523,6 +523,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   number, "Tekrar al", "Teklif istekleri", "Teklif gönder", "Satın alma listeleri". With no list open and a titled snapshot the tab's
   scope picker reads "<title> | Genel"; a newly arrived scope starts on the screen; on "Genel" the ask goes WITHOUT `screen` / `state` /
   `visible` (`JowiViewModel.screenCtx`), `page` as before. An untitled snapshot (catalogue, Firma, a list's page) is sent as it always was.
+- The carrier-picking door on an order's page (ledger 254, `OrderStageScreen.kt`): `next.action == "cargo_pick"` → the `cargo` step's
+  card ends with `cargo_pick_carrier` (ShippingBox), which opens the orders list's `CargoLevelSheet`; the stage is read again when it
+  closes. The server names the control, nothing derived. Kargo's open job: a bare-day `pickupAfter` ("2026-12-29") prints "29.12".
 - A list's card on Listeler (ledger 251, `ListsScreen.kt` `ListRow`): the name at the card's whole width, never cut; under it the facts
   and the status pill in one `FlowRow` (one line when both fit, else the pill on its own line); 8dp between cards.
 - A sheet's door to Jowi (ledger 252, `JowiDoor` in `ScreenContext.kt`): "Tekrar al" covers the bottom bar, so its top row starts with an

@@ -388,7 +388,11 @@ private fun stamp(s: String?): String? {
     if (s.isNullOrEmpty()) return null
     return runCatching {
         OffsetDateTime.parse(s).atZoneSameInstant(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
-    }.getOrElse { s.take(10) }
+    }.getOrElse {
+        // a bare day ("2026-12-29") is printed as the other dates are, never as it travels (ledger 254)
+        val day = s.take(10).split("-")
+        if (day.size == 3) day[2] + "." + day[1] else s.take(10)
+    }
 }
 
 /** The screen's rows in order — the scan's scroll finds its shipment by index. */

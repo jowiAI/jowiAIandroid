@@ -154,6 +154,8 @@ fun OrderStageScreen(
     val vm: OrderStageViewModel = viewModel(key = "stage-$orderId")
     val canTrade by ai.workis.jowi.Graph.workspaces.canTrade.collectAsState()
     var buyAgain by remember { mutableStateOf<BuyAgainTarget?>(null) }
+    // ledger 254: "taşıyıcıyı siz seçin" — the list card's sheet, here too
+    var cargoPick by remember { mutableStateOf<PartnerOrder?>(null) }
     val colors = WorkisTheme.colors
     var confirmFund by remember { mutableStateOf(false) }
     // ledger 71: the PSP's card page the fund door answered — closing it re-reads
@@ -241,11 +243,15 @@ fun OrderStageScreen(
                         // the receiver's delivery code, where the step's sentence asks for it (ledger 225):
                         // sent to the receiver alone and only while the parcel is on its way
                         val code = if (s.key == "cargo") o.shipment?.code else null
-                        if (live || stepHasBody(s) || code != null) {
+                        // the server names the control (`next.action`, ledger 254): the sentence says "taşıyıcıyı siz
+                        // seçin" and the door stood on the orders list only
+                        val pick = s.key == "cargo" && o.next?.action == "cargo_pick"
+                        if (live || stepHasBody(s) || code != null || pick) {
                             SurfaceCard {
                                 StepBody(s)
                                 code?.let { DeliveryCodeRow(it, size = 20) }
                                 if (live && job != null) jobView(job)
+                                if (pick) OrderDoorRow(WorkisIcons.ShippingBox, stringResource(R.string.cargo_pick_carrier), enabled = !doors.busy) { cargoPick = o }
                             }
                         }
                     }
@@ -289,6 +295,7 @@ fun OrderStageScreen(
     }
     payPage?.let { u -> PaymentWebView(u) { payPage = null; doors.load(); vm.load(orderId) } }
     buyAgain?.let { t -> BuyAgainSheet(t, onOpenList = onOpenList, onOrdered = { vm.load(orderId) }) { buyAgain = null } }
+    cargoPick?.let { o -> CargoLevelSheet(o, doors) { cargoPick = null; vm.load(orderId) } }
     lineConfirm?.let { l ->
         // on open account nothing is released — the invoice simply runs
         ConfirmDialog(

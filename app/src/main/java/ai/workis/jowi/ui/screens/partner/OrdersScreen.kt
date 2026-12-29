@@ -959,7 +959,7 @@ internal fun ReadySheet(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CargoLevelSheet(order: PartnerOrder, vm: OrdersViewModel, onClose: () -> Unit) {
+internal fun CargoLevelSheet(order: PartnerOrder, vm: OrdersViewModel, onClose: () -> Unit) {
     val colors = WorkisTheme.colors
     var data by remember { mutableStateOf<CarrierOptions?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
