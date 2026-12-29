@@ -536,6 +536,11 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   fill, with the paper plane. The form's discount and unit price are 16 / 17 mono, right-aligned; wiping the discount puts the list
   price back. Ledger 259: the waiting segment reads "Teklifinizi bekleyen (n)" and the card draws NO blue "teklifinizi bekliyor"
   line — `awaiting_your_quote` is not used on this page (nor in its Jowi labels).
+- Unread yazışma messages read "N `msg_word`" wherever they are counted (ledgers 260 / 261): the Panel's Siparişler door, the "Sizde"
+  row of an invitation, the Teklif istekleri door — split by `PartnerBadges.quotesSplit`: `invUnread` summed over the seller's
+  invitations as "N mesaj", the rest of `pages.quotes` as "N yeni" — and on Teklif istekleri itself (`QuotesViewModel.unread`, `badges/`
+  read on every load): each card's Yazışma row ends with its own count, the answered segment reads "Gönderilen · N mesaj". "Teklifi
+  revize et" is a row of the card's actions (pencil, accent, 48dp, NO chevron — it asks first), never a link in the quote's box.
 - The Jowi tab names the screen the asker came from (ledger 246): `ScreenContext.Snapshot.title` (never sent) — Siparişler, an order's
   number, "Tekrar al", "Teklif istekleri", "Teklif gönder", "Satın alma listeleri". With no list open and a titled snapshot the tab's
   scope picker reads "<title> | Genel"; a newly arrived scope starts on the screen; on "Genel" the ask goes WITHOUT `screen` / `state` /

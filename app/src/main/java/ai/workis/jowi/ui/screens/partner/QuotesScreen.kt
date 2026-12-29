@@ -164,7 +164,17 @@ class QuotesViewModel : ViewModel() {
         private set
     private val lang get() = Graph.language.value
 
+    /**
+     * Ledger 260: invitation id → unread yazışma messages (`badges/` › `invUnread`), read on every load. The Panel's
+     * door counts them; here each stands on its own card's Yazışma row and the answered pile says its sum.
+     */
+    var unread by mutableStateOf<Map<String, Int>>(emptyMap())
+        private set
+
     fun load() {
+        viewModelScope.launch {
+            partnerCall(lang) { Graph.api.badges() }.first?.let { unread = it.invUnread.orEmpty() }
+        }
         viewModelScope.launch {
             val (r, err) = partnerCall(lang) { Graph.api.sellerInvitations() }
             if (r != null) {
@@ -268,10 +278,12 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
                 if (all.orEmpty().isEmpty()) item { Text(stringResource(R.string.quotes_empty), fontSize = 13.sp, color = colors.faint) }
                 else {
                     item {
+                        // the answered pile says its unread yazışma messages (ledgers 260 / 261)
+                        val nMsgs = all.orEmpty().filterNot(::awaitsQuote).sumOf { vm.unread[it.id.orEmpty()] ?: 0 }
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                             listOf(
                                 stringResource(R.string.quotes_tab_waiting) + if (nWaiting > 0) " ($nWaiting)" else "",
-                                stringResource(R.string.quotes_tab_sent),
+                                stringResource(R.string.quotes_tab_sent) + if (nMsgs > 0) " · $nMsgs " + stringResource(R.string.msg_word) else "",
                             ).forEachIndexed { i, label ->
                                 SegmentedButton(
                                     selected = activePile == i, onClick = { pile = i },
@@ -291,6 +303,7 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
                 items(rows, key = { it.id ?: it.hashCode() }) { inv ->
                     InvitationCard(
                         inv,
+                        unread = vm.unread[inv.id.orEmpty()] ?: 0,
                         loadGen = vm.loadGen,
                         onCompose = { inv.id?.let(onCompose) },
                         onPdf = { url, title -> pdf = url to title },
@@ -373,7 +386,7 @@ private fun invSteps(inv: SellerInvitation): List<InvStep> {
  * bekliyor" — the seller's own move (the rule on `WorkisColors.blue`).
  */
 @Composable
-private fun InvitationCard(inv: SellerInvitation, loadGen: Int, onCompose: () -> Unit, onPdf: (String, String) -> Unit, onRevise: () -> Unit, onThread: () -> Unit, onCari: (String) -> Unit) {
+private fun InvitationCard(inv: SellerInvitation, unread: Int, loadGen: Int, onCompose: () -> Unit, onPdf: (String, String) -> Unit, onRevise: () -> Unit, onThread: () -> Unit, onCari: (String) -> Unit) {
     val steps = invSteps(inv)
     // forgotten on every answered reload: a request that just moved on opens on its new stage
     var shown by remember(inv.id, loadGen) { mutableStateOf<InvStage?>(null) }
@@ -408,12 +421,12 @@ private fun InvitationCard(inv: SellerInvitation, loadGen: Int, onCompose: () ->
             Crossfade(targetState = sel, label = "invStage") { stage ->
                 when (stage) {
                     InvStage.Request -> RequestPage(inv)
-                    InvStage.Quote -> inv.quote?.let { QuoteBlock(it, inv, onRevise) }
+                    InvStage.Quote -> inv.quote?.let { QuoteBlock(it, inv) }
                     InvStage.Order -> inv.order?.let { OrderBlock(it, wonWord(inv)) }
                 }
             }
         }
-        InvitationActions(inv, onCompose, onPdf, onThread, onCari)
+        InvitationActions(inv, unread, onCompose, onRevise, onPdf, onThread, onCari)
     }
 }
 
@@ -560,7 +573,7 @@ private fun RequestPage(inv: SellerInvitation) {
  * muted text, faint icon; kiremit stays on "Teklif gönder" alone — then the table's door.
  */
 @Composable
-private fun InvitationActions(inv: SellerInvitation, onCompose: () -> Unit, onPdf: (String, String) -> Unit, onThread: () -> Unit, onCari: (String) -> Unit) {
+private fun InvitationActions(inv: SellerInvitation, unread: Int, onCompose: () -> Unit, onRevise: () -> Unit, onPdf: (String, String) -> Unit, onThread: () -> Unit, onCari: (String) -> Unit) {
     val colors = WorkisTheme.colors
     Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (inv.quote == null && inv.isOpen) {
@@ -573,6 +586,15 @@ private fun InvitationActions(inv: SellerInvitation, onCompose: () -> Unit, onPd
                 Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
             }
         }
+        // the same row as "Teklifi hazırla" (ledger 261) — it was a small link inside the quote's box. No chevron:
+        // it asks first, it opens no page
+        if (inv.quote != null && inv.order == null && inv.lost != true && inv.rfqStatus != "awarded" && !inv.isWithdrawn) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onRevise)) {
+                Icon(WorkisIcons.Pencil, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.quote_revise), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.accentText)
+            }
+        }
         inv.rfqPdfUrl?.takeIf { it.isNotEmpty() }?.let { url -> DocRow(stringResource(R.string.rfq_doc)) { t -> onPdf(url, t) } }
         inv.quote?.let(::quotePdfUrl)?.let { url -> DocRow(stringResource(R.string.quote_doc)) { t -> onPdf(url, t) } }
         inv.order?.poPdfUrl?.takeIf { it.isNotEmpty() }?.let { url -> DocRow(stringResource(R.string.order_doc)) { t -> onPdf(url, t) } }
@@ -582,7 +604,9 @@ private fun InvitationActions(inv: SellerInvitation, onCompose: () -> Unit, onPd
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(onClick = onThread).padding(vertical = 4.dp)) {
             Icon(WorkisIcons.Bubble, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.thread_open), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
+            Text(stringResource(R.string.thread_open), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.weight(1f))
+            // this yazışma's unread messages (ledger 260) — number + word, cleared on the server when it is opened
+            if (unread > 0) Text("$unread " + stringResource(R.string.msg_word), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = colors.accentText)
         }
     }
 }
@@ -678,7 +702,7 @@ private fun DeliveryPlaceLine(place: String?, modifier: Modifier = Modifier) {
 
 /** The sent quote: state ↔ WTK on one line, the lines, a faint rule, "Toplam" ↔ the sum (the money written ONCE), the terms. */
 @Composable
-private fun QuoteBlock(q: SellerQuote, inv: SellerInvitation, onRevise: () -> Unit) {
+private fun QuoteBlock(q: SellerQuote, inv: SellerInvitation) {
     val colors = WorkisTheme.colors
     Column(Modifier.fillMaxWidth().background(colors.ink.copy(alpha = 0.05f), RoundedCornerShape(12.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -734,9 +758,6 @@ private fun QuoteBlock(q: SellerQuote, inv: SellerInvitation, onRevise: () -> Un
             val warranty = tm.warrantyMonths?.let { if (it == 0) stringResource(R.string.warranty_none) else "$it " + stringResource(R.string.months_word) }
             val parts = listOf(tm.packaging, warranty, tm.warrantyText, tm.returnsText).filterNotNull().filter { it.isNotEmpty() }
             if (parts.isNotEmpty()) Text(parts.joinToString(" · "), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, maxLines = 3)
-        }
-        if (inv.order == null && inv.lost != true && inv.rfqStatus != "awarded" && !inv.isWithdrawn) {
-            Text(stringResource(R.string.quote_revise), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.clickable(onClick = onRevise))
         }
     }
 }

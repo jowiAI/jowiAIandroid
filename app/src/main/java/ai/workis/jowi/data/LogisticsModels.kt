@@ -33,6 +33,15 @@ data class PartnerBadges(
 
     /** Ledger 223: the page to tell `badges/seen/` about — only while it has something unread, else null (no call). */
     fun unreadPage(page: String?): String? = page?.takeIf { (pages?.get(it) ?: 0) > 0 }
+
+    /**
+     * Ledger 261: what the Teklif istekleri door counts, split — the unread yazışma messages of the seller's
+     * invitations (`invUnread` over the ids it holds) and what is left of `pages.quotes` (the page's own notices).
+     */
+    fun quotesSplit(invitationIds: List<String?>): Pair<Int, Int> {
+        val msgs = invitationIds.sumOf { id -> id?.let { invUnread?.get(it) } ?: 0 }
+        return msgs to maxOf(0, (pages?.get("quotes") ?: 0) - msgs)
+    }
 }
 
 /** Ledger 256: a carrier's transport requests that wait on IT — still open and not priced yet. */

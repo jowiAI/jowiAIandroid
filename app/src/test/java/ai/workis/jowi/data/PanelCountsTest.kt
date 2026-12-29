@@ -5,6 +5,15 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PanelCountsTest {
+    // ledger 261
+    @Test fun theQuotesDoorSplitsMessagesFromThePagesOwnNotices() {
+        val b = PartnerBadges(pages = mapOf("quotes" to 11), invUnread = mapOf("7" to 1, "8" to 9, "99" to 4))
+        assertEquals(10 to 1, b.quotesSplit(listOf("7", "8", null)))
+        assertEquals(0 to 11, b.quotesSplit(emptyList()))
+        assertEquals(1 to 0, PartnerBadges(invUnread = mapOf("7" to 1)).quotesSplit(listOf("7")))
+        assertEquals(0 to 0, PartnerBadges().quotesSplit(listOf("7")))
+    }
+
     // ledger 256
     @Test fun theLastMoveIsTheServersAndAbsentOnSeen() {
         val b = WorkisJson.decodeFromString<PartnerBadges>("""{"pages":{"panel":1},"lastMove":{"at":"2026-12-29T13:19:00+03:00","text":"Sipariş açıldı"}}""")

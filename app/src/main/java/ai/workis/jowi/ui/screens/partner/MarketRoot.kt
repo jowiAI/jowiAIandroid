@@ -358,11 +358,15 @@ private fun MarketHome(
 
             // the server's badge when it came; the cards' own counts until then
             val unread = badgesVm.badges?.ordersUnread ?: ordersVm.unreadTotal
-            val unreadWord = stringResource(R.string.order_unread)
+            // ledger 261: unread yazışma messages read "N mesaj" wherever they are counted
+            val unreadWord = stringResource(R.string.msg_word)
+            // the quotes door says what it counts: the invitations' unread messages, then the page's own notices
+            val (quoteMsgs, quoteRest) = (badgesVm.badges ?: ai.workis.jowi.data.PartnerBadges()).quotesSplit(quotesVm.invitations.orEmpty().map { it.id })
+            val quotesBadge = listOfNotNull(quoteMsgs.takeIf { it > 0 }?.let { "$it $unreadWord" }, newLine(quoteRest)).joinToString(" · ").ifEmpty { null }
             val doors = buildList {
                 // Onaylar leads — and only when something waits there
                 if (nApprovals > 0) add(DeskDoor(stringResource(R.string.approvals_title), WorkisIcons.Checklist, nApprovals, null, MarketDest.Approvals))
-                if (c.isSeller) add(DeskDoor(stringResource(R.string.quotes_title), WorkisIcons.Sparkle, openInv, newLine(badgesVm.page("quotes")), MarketDest.Quotes))
+                if (c.isSeller) add(DeskDoor(stringResource(R.string.quotes_title), WorkisIcons.Sparkle, openInv, quotesBadge, MarketDest.Quotes))
                 if (c.isCarrier) add(DeskDoor(stringResource(R.string.cargo_title), WorkisIcons.Truck, cargoVm.board?.panelCount, newLine(badgesVm.page("kargo")), MarketDest.Cargo))
                 add(DeskDoor(stringResource(R.string.orders_screen_title), WorkisIcons.DocText, ordersVm.orderCount, unread.takeIf { it > 0 }?.let { "$it $unreadWord" }, MarketDest.Orders))
                 if (c.isBuyer) add(DeskDoor(stringResource(R.string.panel_lists_door), WorkisIcons.Tray, lists?.size, newLine(badgesVm.page("lists")), MarketDest.Lists))

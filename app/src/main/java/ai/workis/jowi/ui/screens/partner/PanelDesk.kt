@@ -332,6 +332,7 @@ fun MineCard(
 @Composable
 private fun MineRowView(row: MineRow, invUnread: Map<String, Int>?, onClick: () -> Unit) {
     val newWord = stringResource(R.string.badge_new_word)
+    val msgWord = stringResource(R.string.msg_word)
     when (row) {
         is MineRow.Order -> {
             val o = row.o
@@ -362,7 +363,7 @@ private fun MineRowView(row: MineRow, invUnread: Map<String, Int>?, onClick: () 
                 icon = WorkisIcons.Sparkle,
                 what = listOfNotNull(stringResource(R.string.panel_quote_ask), place).joinToString(" · "),
                 ref = listOfNotNull(inv.caseTitle, inv.buyer?.short, nItems).filter { it.isNotEmpty() }.joinToString(" · "),
-                trailing = unread.takeIf { it > 0 }?.let { "$it $newWord" }, onClick = onClick,
+                trailing = unread.takeIf { it > 0 }?.let { "$it $msgWord" }, onClick = onClick,
             )
         }
         is MineRow.Transport -> MineRowBody(
