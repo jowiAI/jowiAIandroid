@@ -550,6 +550,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - A Teklif istekleri card's head (ledgers 263 / 264, `InvitationHeader`): first line = the buyer's short name (15 semibold, accent
   text) with the stage's number or word beside it; `buyer.city` is not drawn. Second line, 13 muted: `rfqNumber` (mono 12, as sent —
   requested of Django, never composed) + " · " + the day of `createdAt`; while it is absent or empty the server's title as before.
+- A Teklif istekleri card's doors are ONE row (ledger 265, `DocRow`): the request / quote / order documents, Cari (credit-card icon)
+  and Yazışma (its unread count before the chevron) — accent-text icon, Plex Sans 14 medium in ink, a chevron, 44dp. "Teklifi hazırla"
+  keeps its accent word, "Teklifi revize et" no chevron.
 - The Jowi tab names the screen the asker came from (ledger 246): `ScreenContext.Snapshot.title` (never sent) — Siparişler, an order's
   number, "Tekrar al", "Teklif istekleri", "Teklif gönder", "Satın alma listeleri". With no list open and a titled snapshot the tab's
   scope picker reads "<title> | Genel"; a newly arrived scope starts on the screen; on "Genel" the ask goes WITHOUT `screen` / `state` /

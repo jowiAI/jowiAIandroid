@@ -571,7 +571,7 @@ private fun RequestPage(inv: SellerInvitation) {
 @Composable
 private fun InvitationActions(inv: SellerInvitation, unread: Int, onCompose: () -> Unit, onRevise: () -> Unit, onPdf: (String, String) -> Unit, onThread: () -> Unit, onCari: (String) -> Unit) {
     val colors = WorkisTheme.colors
-    Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.padding(top = 2.dp)) {
         if (inv.quote == null && inv.isOpen) {
             // a DOOR to the form, not the sending itself (ledger 258): the word says what opens, the chevron says
             // "next page"; the paper plane and the fill live on the form
@@ -597,24 +597,21 @@ private fun InvitationActions(inv: SellerInvitation, unread: Int, onCompose: () 
         // the seller's current account with this buyer (`cariFirm`, ledger 112)
         inv.cariFirm?.takeIf { it.isNotEmpty() }?.let { firm -> DocRow(stringResource(R.string.cari_title), WorkisIcons.CreditCard) { onCari(firm) } }
         // every invitation carries its own table (slice 2 part 2)
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(onClick = onThread).padding(vertical = 4.dp)) {
-            Icon(WorkisIcons.Bubble, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(14.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.thread_open), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.weight(1f))
-            // this yazışma's unread messages (ledger 260) — number + word, cleared on the server when it is opened
-            if (unread > 0) Text("$unread " + stringResource(R.string.msg_word), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = colors.accentText)
-        }
+        // its trailing words: this yazışma's unread messages (ledger 260), cleared on the server when it is opened
+        DocRow(stringResource(R.string.thread_open), WorkisIcons.Bubble, trailing = unread.takeIf { it > 0 }?.let { "$it " + stringResource(R.string.msg_word) }) { onThread() }
     }
 }
 
-/** A document as a quiet row: faint icon, muted words — never a link colour. */
+/** A door of the card (a document, Cari, Yazışma) — ONE row (ledger 265): accent icon, 14 medium ink, a chevron. */
 @Composable
-private fun DocRow(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector = WorkisIcons.DocText, onOpen: (String) -> Unit) {
+private fun DocRow(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector = WorkisIcons.DocText, trailing: String? = null, onOpen: (String) -> Unit) {
     val colors = WorkisTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { onOpen(title) }.padding(vertical = 4.dp)) {
-        Icon(icon, contentDescription = null, tint = colors.faint, modifier = Modifier.size(15.dp))
-        Spacer(Modifier.width(10.dp))
-        Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.muted)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable { onOpen(title) }) {
+        Icon(icon, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+        trailing?.let { Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = colors.accentText); Spacer(Modifier.width(6.dp)) }
+        Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
     }
 }
 
