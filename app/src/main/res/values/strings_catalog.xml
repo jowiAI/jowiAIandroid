@@ -1531,7 +1531,7 @@
     <string name="quotes_sent_empty">You have sent no quote yet.</string>
     <string name="quotes_sub">Buyer requests that match your catalog. Pick the product you quote and send your price — the buyer compares and orders through Workis.</string>
     <string name="quotes_tab_sent">Sent</string>
-    <string name="quotes_tab_waiting">Waiting</string>
+    <string name="quotes_tab_waiting">Awaiting your quote</string>
     <string name="quotes_title">Quote requests</string>
     <string name="quotes_unit">quotes</string>
     <string name="quotes_waiting_empty">No request is waiting for your quote.</string>

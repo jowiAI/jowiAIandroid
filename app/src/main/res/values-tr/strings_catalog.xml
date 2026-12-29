@@ -1531,7 +1531,7 @@
     <string name="quotes_sent_empty">Henüz gönderdiğiniz teklif yok.</string>
     <string name="quotes_sub">Kataloğunuzla eşleşen alıcı talepleri. Teklif verdiğiniz ürünü seçin ve fiyatınızı gönderin — alıcı karşılaştırır ve Workis üzerinden sipariş verir.</string>
     <string name="quotes_tab_sent">Gönderilen</string>
-    <string name="quotes_tab_waiting">Bekleyen</string>
+    <string name="quotes_tab_waiting">Teklifinizi bekleyen</string>
     <string name="quotes_title">Teklif istekleri</string>
     <string name="quotes_unit">teklif</string>
     <string name="quotes_waiting_empty">Teklifinizi bekleyen istek yok.</string>
