@@ -1631,6 +1631,7 @@
     <string name="session_with_code">e-posta koduyla açıldı</string>
     <string name="session_with_passkey">geçiş anahtarıyla açıldı</string>
     <string name="settings_title">Ayarlar</string>
+    <string name="sheet_ask_jowi">Jowi\'ye sor</string>
     <string name="sheet_rows_title">Tablo satırları</string>
     <string name="sheet_word">tablo</string>
     <string name="shipment_label_pdf">Etiket (PDF)</string>

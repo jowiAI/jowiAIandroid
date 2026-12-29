@@ -1631,6 +1631,7 @@
     <string name="session_with_code">opened with the e-mail code</string>
     <string name="session_with_passkey">opened with a passkey</string>
     <string name="settings_title">Settings</string>
+    <string name="sheet_ask_jowi">Ask Jowi</string>
     <string name="sheet_rows_title">Sheet rows</string>
     <string name="sheet_word">sheet</string>
     <string name="shipment_label_pdf">Label (PDF)</string>
