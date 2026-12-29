@@ -1446,6 +1446,7 @@
     <string name="polish_ignore">Benimki kalsın</string>
     <string name="polish_title">Jowi\'nin önerisi</string>
     <string name="pool_label">havuz</string>
+    <string name="prepare_quote">Teklifi hazırla</string>
     <string name="preview_action">Önizleme</string>
     <string name="preview_hint">Fiyatlandırılmış satırlar teklif PDF\'ine eklenir; boş satırlar atlanır.</string>
     <string name="preview_pdf">PDF önizleme</string>
@@ -1527,9 +1528,13 @@
     <string name="quote_total_label">Teklif toplamı</string>
     <string name="quotes_empty">Henüz teklif isteği yok.</string>
     <string name="quotes_in_word">gelen teklif</string>
+    <string name="quotes_sent_empty">Henüz gönderdiğiniz teklif yok.</string>
     <string name="quotes_sub">Kataloğunuzla eşleşen alıcı talepleri. Teklif verdiğiniz ürünü seçin ve fiyatınızı gönderin — alıcı karşılaştırır ve Workis üzerinden sipariş verir.</string>
+    <string name="quotes_tab_sent">Gönderilen</string>
+    <string name="quotes_tab_waiting">Bekleyen</string>
     <string name="quotes_title">Teklif istekleri</string>
     <string name="quotes_unit">teklif</string>
+    <string name="quotes_waiting_empty">Teklifinizi bekleyen istek yok.</string>
     <string name="quoting_came">teklif geldi</string>
     <string name="quoting_waiting">bekleniyor</string>
     <string name="reaccept_accept">Kabul et</string>
@@ -1843,8 +1848,8 @@
     <string name="standing_revoke">İzni geri al</string>
     <string name="standing_revoke_ask">İzin, bundan sonra verilecek siparişler için kalkar; verilmiş siparişler o fiyatla geçerli kalır. Geri alıyor musunuz?</string>
     <string name="standing_times">Bir siparişte en çok: teklif miktarının %s katı</string>
-    <string name="standing_toggle">Bu alıcı bu fiyattan onayımı beklemeden sipariş verebilsin</string>
-    <string name="standing_until">Geçerli olduğu son gün</string>
+    <string name="standing_toggle">Bu alıcı bu fiyattan sormadan sipariş verebilir</string>
+    <string name="standing_until">Şu güne kadar</string>
     <string name="standing_until_line">%s tarihine kadar</string>
     <string name="start_conv_hint">Partner bunu Jowi ekranında ve akışında görür.</string>
     <string name="start_conversation">Yazışma başlat</string>
