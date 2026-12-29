@@ -162,9 +162,14 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   No key → nothing to tap. Images go through `ImageCache` (the shared client) — no image library.
 - A finished move is not the home page's (ledger 222, `PanelDesk.kt`): `ask/history/` rows carry `settled`; Jowi's row on the Panel
   reads NOTHING when the LAST row's `settled` is true (`lastTurnSettled`) — no earlier turn is looked for. The Jowi tab's own history is
-  unchanged; "finished" is never derived from `listId` / `handedOff`. Ledger 255: the empty day's "Son hareket" line is GONE (the app
-  built it from a Jowi answer); it returns only when the server sends a business movement (`lastMove {at, text}`, requested) —
-  `panel_last_move` stays unused until then.
+  unchanged; "finished" is never derived from `listId` / `handedOff`. Ledgers 255 / 256: the empty day's "Son hareket" line is the
+  SERVER's business move — `GET badges/` › `lastMove {at, text}` → "`panel_last_move` · when — text" (mono 11, faint, two lines); no
+  `lastMove` = no line, never built from a Jowi answer. `BadgesViewModel.lastMove` is kept apart from the circles: `badges/seen/`
+  answers without it.
+- A carrier's owed transport quote is a "Sizde" row (ledger 256, `transportOwed`): a `cargo/transport/` request with `status == "open"`
+  and no `quote` → "`transport_quote_action` · route", the number under it, door = Kargo (`MineRow.Transport`, after the invitations).
+- Jowi's two feedback buttons (ledger 257, `Thumbs` / `ThreadThumbs`): a `FlowRow` — side by side when both fit, else one under the
+  other; a label is one line, never wrapped inside its capsule.
 - "Tahsil ettim" on an order's page (ledger 255, `OrderStageScreen.kt`): job `collect` with an `invoiceId` and not `suspended` → the door
   under the invoice's facts; Cari's own dialog (invoice number, optional receipt no) → `invoices/{id}/collected/ {ref?}`, the sentence is
   the page note, the stage is read again.

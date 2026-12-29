@@ -82,10 +82,14 @@ class BadgesViewModel : ViewModel() {
     var badges by mutableStateOf<PartnerBadges?>(null)
         private set
 
+    /** Ledger 256: kept apart from the circles — `badges/seen/` answers without it and must not wipe it. */
+    var lastMove by mutableStateOf<PartnerBadges.LastMove?>(null)
+        private set
+
     fun load() {
         viewModelScope.launch {
             val (r, _) = partnerCall(Graph.language.value) { Graph.api.badges() }
-            if (r != null) badges = r
+            if (r != null) { badges = r; lastMove = r.lastMove }
             // the Panel is a page too: being on it reads its own notices
             seen("panel")
         }
@@ -323,7 +327,8 @@ private fun MarketHome(
             val openInv = quotesVm.invitations?.count { it.isOpen }
             // ledger 188: a preparing seat's own sends are not in `counts` — the board's rows keep the door
             val nApprovals = approvalsVm.doorCount
-            val rows = mineRows(orders, ordersVm.quoting, quotesVm.invitations, c.isBuyer, c.isSeller)
+            val rows = mineRows(orders, ordersVm.quoting, quotesVm.invitations, c.isBuyer, c.isSeller,
+                transport = if (c.isCarrier) cargoVm.transport?.requests else null)
             val footer = buildList {
                 add(DeskCount(nApprovals, stringResource(R.string.panel_approvals_word)))
                 // the orders still RUNNING (ledger 226) — a finished order is not a waiting job
@@ -335,11 +340,12 @@ private fun MarketHome(
                 }
                 if (c.isCarrier) add(DeskCount(cargoVm.board?.panelCount ?: 0, stringResource(R.string.cargo_title).lowercase()))
             }
-            MineCard(rows, badgesVm.badges?.invUnread, footer) { row ->
+            MineCard(rows, badgesVm.badges?.invUnread, footer, badgesVm.lastMove) { row ->
                 when (row) {
                     is MineRow.Order -> row.o.id?.let { onOpen(MarketDest.Stage(it, MarketDest.Home)) }
                     is MineRow.Quoting -> row.q.listId?.let { onOpen(MarketDest.ListDetail(it, back = MarketDest.Home)) }
                     is MineRow.Invite -> onOpen(MarketDest.Quotes)
+                    is MineRow.Transport -> onOpen(MarketDest.Cargo)
                 }
             }
 

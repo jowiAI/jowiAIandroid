@@ -61,7 +61,10 @@ import ai.workis.jowi.data.Nudge
 import ai.workis.jowi.data.partnerCall
 import ai.workis.jowi.data.statusMessage
 import ai.workis.jowi.data.OrderQuoting
+import ai.workis.jowi.data.PartnerBadges
 import ai.workis.jowi.data.PartnerOrder
+import ai.workis.jowi.data.TransportRequest
+import ai.workis.jowi.data.transportOwed
 import ai.workis.jowi.data.SellerInvitation
 import ai.workis.jowi.data.safeCall
 import ai.workis.jowi.ui.components.AnswerBlock
@@ -240,20 +243,25 @@ sealed interface MineRow {
     data class Order(val o: PartnerOrder) : MineRow
     data class Quoting(val q: OrderQuoting) : MineRow
     data class Invite(val inv: SellerInvitation) : MineRow
+    /** Ledger 256: a carrier's transport request still open and not priced — a quote is owed. */
+    data class Transport(val r: TransportRequest) : MineRow
 }
 
 /**
  * Orders whose next step is this seat's (newest first), then the buyer's lists in
  * the quote stage, then the seller's open invitations.
  */
-fun mineRows(orders: List<PartnerOrder>?, quoting: List<OrderQuoting>, invitations: List<SellerInvitation>?, isBuyer: Boolean, isSeller: Boolean): List<MineRow> {
+fun mineRows(
+    orders: List<PartnerOrder>?, quoting: List<OrderQuoting>, invitations: List<SellerInvitation>?, isBuyer: Boolean, isSeller: Boolean,
+    transport: List<TransportRequest>? = null,
+): List<MineRow> {
     val mine = orders.orEmpty()
         .filter { it.next?.who == "me" && !it.next?.text.isNullOrBlank() && it.id != null }
         .sortedByDescending { it.at.orEmpty() }
         .map { MineRow.Order(it) }
     val q = if (isBuyer) quoting.filter { it.listId != null }.map { MineRow.Quoting(it) } else emptyList()
     val inv = if (isSeller) invitations.orEmpty().filter { it.isOpen }.map { MineRow.Invite(it) } else emptyList()
-    return mine + q + inv
+    return mine + q + inv + transportOwed(transport).map { MineRow.Transport(it) }
 }
 
 /** `next.job` → the row's icon (the sentence beside it carries the meaning). */
@@ -279,6 +287,7 @@ fun MineCard(
     rows: List<MineRow>,
     invUnread: Map<String, Int>?,
     footer: List<DeskCount>,
+    lastMove: PartnerBadges.LastMove?,
     onRow: (MineRow) -> Unit,
 ) {
     val colors = WorkisTheme.colors
@@ -303,7 +312,7 @@ fun MineCard(
         }
         Spacer(Modifier.height(6.dp))
         if (rows.isEmpty()) {
-            NothingWaiting()
+            NothingWaiting(lastMove)
         } else {
             rows.forEachIndexed { i, row ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
@@ -356,6 +365,11 @@ private fun MineRowView(row: MineRow, invUnread: Map<String, Int>?, onClick: () 
                 trailing = unread.takeIf { it > 0 }?.let { "$it $newWord" }, onClick = onClick,
             )
         }
+        is MineRow.Transport -> MineRowBody(
+            icon = WorkisIcons.ShippingBox,
+            what = listOfNotNull(stringResource(R.string.transport_quote_action), row.r.route).filter { it.isNotEmpty() }.joinToString(" · "),
+            ref = row.r.number.orEmpty(), trailing = null, onClick = onClick,
+        )
     }
 }
 
@@ -379,15 +393,20 @@ private fun MineRowBody(icon: ImageVector, what: String, ref: String, trailing: 
 }
 
 /**
- * The empty day: one quiet sentence. "Son hareket" stood under it, built by the app from the newest Jowi answer —
- * a Jowi answer is not a business movement (ledger 255). The line returns when the server names one
- * (REQUESTED: `lastMove {at, text}`); `panel_last_move` stays in the catalogue.
+ * The empty day: one quiet sentence and, under it, the firm's last BUSINESS move in the server's sentence
+ * (`badges/` › `lastMove`, ledger 256). No `lastMove` = no line; the app never builds it (before 255 it quoted a
+ * Jowi answer here).
  */
 @Composable
-private fun NothingWaiting() {
+private fun NothingWaiting(last: PartnerBadges.LastMove?) {
     val colors = WorkisTheme.colors
     Column(Modifier.padding(vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(stringResource(R.string.panel_nothing_waiting), fontSize = 15.sp, color = colors.muted)
+        val line = last?.text?.takeIf { it.isNotEmpty() }
+        if (line != null) {
+            val head = listOf(stringResource(R.string.panel_last_move), whenLabel(last.at)).filter { it.isNotEmpty() }.joinToString(" · ")
+            Text("$head — $line", fontFamily = WorkisMono, fontSize = 11.sp, color = colors.faint, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

@@ -21,10 +21,23 @@ data class PartnerBadges(
     val pages: Map<String, Int>? = null,
     /** invitation id → unread doorbells */
     val invUnread: Map<String, Int>? = null,
+    /**
+     * Ledger 256: the firm's newest BUSINESS move in the server's sentence — never a Jowi answer; null when nothing
+     * was ever written. `GET badges/` only (`badges/seen/` answers without it).
+     */
+    val lastMove: LastMove? = null,
 ) {
+    @Serializable
+    data class LastMove(val at: String? = null, val text: String? = null)
+
+
     /** Ledger 223: the page to tell `badges/seen/` about — only while it has something unread, else null (no call). */
     fun unreadPage(page: String?): String? = page?.takeIf { (pages?.get(it) ?: 0) > 0 }
 }
+
+/** Ledger 256: a carrier's transport requests that wait on IT — still open and not priced yet. */
+fun transportOwed(requests: List<TransportRequest>?): List<TransportRequest> =
+    requests.orEmpty().filter { it.status == "open" && it.quote == null }
 
 // --- Cari (ledger.serialize_sections) ---
 

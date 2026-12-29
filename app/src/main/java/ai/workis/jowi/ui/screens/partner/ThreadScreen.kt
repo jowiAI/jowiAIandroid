@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.imePadding
@@ -964,6 +965,7 @@ private fun TranslationToggle(has: Boolean, showingOriginal: Boolean, onToggle: 
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ThreadThumbs(m: ThreadMessage, vm: ThreadViewModel) {
     val colors = WorkisTheme.colors
@@ -975,11 +977,12 @@ private fun ThreadThumbs(m: ThreadMessage, vm: ThreadViewModel) {
         )
         return
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // ledger 257: side by side when both fit, else one under the other
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(true, false).forEach { up ->
             Text(
                 (if (up) "👍 " else "👎 ") + stringResource(if (up) R.string.thumbs_up else R.string.thumbs_down),
-                fontSize = 12.sp, color = colors.muted,
+                fontSize = 12.sp, color = colors.muted, maxLines = 1, softWrap = false,
                 modifier = Modifier
                     .background(colors.ink.copy(alpha = 0.06f), CircleShape)
                     .clickable { vm.rate(m, up) }

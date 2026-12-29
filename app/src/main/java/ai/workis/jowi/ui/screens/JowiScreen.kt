@@ -1844,6 +1844,7 @@ private fun ReplyBubble(line: JowiLine, vm: JowiViewModel, onFocusAsk: () -> Uni
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Thumbs(line: JowiLine, vm: JowiViewModel) {
     val colors = WorkisTheme.colors
@@ -1855,7 +1856,8 @@ private fun Thumbs(line: JowiLine, vm: JowiViewModel) {
             Text(stringResource(if (verdict == "already") R.string.thumbs_already else R.string.thumbs_thanks), fontSize = 12.sp, color = SuccessGreen)
         }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 2.dp)) {
+        // side by side when both fit, else one under the other — a word is never cut or broken (ledger 257)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 2.dp)) {
             ThumbButton("👍 " + stringResource(R.string.thumbs_up), stringResource(R.string.thumbs_up_full)) { vm.rate(line, true) }
             ThumbButton("👎 " + stringResource(R.string.thumbs_down), stringResource(R.string.thumbs_down_full)) { vm.rate(line, false) }
         }
@@ -1868,7 +1870,7 @@ private fun ThumbButton(label: String, description: String, onClick: () -> Unit)
     val colors = WorkisTheme.colors
     Text(
         label,
-        fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.muted,
+        fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.muted, maxLines = 1, softWrap = false,
         modifier = Modifier
             .border(1.dp, colors.border, CircleShape)
             .clickable(onClickLabel = description, onClick = onClick)

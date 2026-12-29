@@ -5,6 +5,24 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PanelCountsTest {
+    // ledger 256
+    @Test fun theLastMoveIsTheServersAndAbsentOnSeen() {
+        val b = WorkisJson.decodeFromString<PartnerBadges>("""{"pages":{"panel":1},"lastMove":{"at":"2026-12-29T13:19:00+03:00","text":"Sipariş açıldı"}}""")
+        assertEquals("Sipariş açıldı", b.lastMove?.text)
+        assertNull(WorkisJson.decodeFromString<PartnerBadges>("""{"pages":{},"lastMove":null}""").lastMove)
+        assertNull(WorkisJson.decodeFromString<PartnerBadges>("""{"pages":{}}""").lastMove)
+    }
+
+    @Test fun anOpenUnpricedTransportRequestWaitsOnTheCarrier() {
+        val rows = listOf(
+            TransportRequest(id = "1", status = "open"),
+            TransportRequest(id = "2", status = "open", quote = TransportOwnQuote()),
+            TransportRequest(id = "3", status = "accepted"),
+        )
+        assertEquals(listOf("1"), transportOwed(rows).map { it.id })
+        assertEquals(emptyList<TransportRequest>(), transportOwed(null))
+    }
+
     // ledger 226
     @Test fun thePanelCountsTheRunningOrders() {
         assertEquals(0, activeOrderCount(0, listOf(PartnerOrder(done = true))))
