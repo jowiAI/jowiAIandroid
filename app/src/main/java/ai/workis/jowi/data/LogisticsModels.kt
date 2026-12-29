@@ -239,6 +239,11 @@ data class CargoShipment(
     val status: String? = null,
     val statusLabel: String? = null,
     val serviceLevel: String? = null,
+    /** the carrier's OWN fee — the only money on its screen (ledger 270) */
+    @Serializable(with = FlexDouble::class) val fee: Double? = null,
+    val currency: String? = null,
+    /** the price-free dispatch list of an accepted job; null once cancelled or on an older server (ledger 270) */
+    val dispatchPdfUrl: String? = null,
     val packages: Int? = null,
     val packageNote: String? = null,
     val promisedAt: String? = null,
@@ -261,6 +266,63 @@ data class CargoShipment(
     /** the pickup hop is still ahead and needs the label's code (ledger 89) */
     val pickupNeedsCode: Boolean? = null,
 )
+
+/**
+ * The carrier board's three piles (ledger 270): what is in the carrier's hands · what it may take · what is over.
+ * All from `GET cargo/` — the piles and the groups are the app's sorting of the rows the server sent.
+ */
+object CargoPiles {
+    const val MINE = 0
+    const val OPEN = 1
+    const val DONE = 2
+    private val closed = setOf("teslim", "iade", "iptal")
+    /** The groups of "Sizde", most urgent first; a state this build does not know goes last. */
+    private val urgency = listOf("teslim_edilemedi", "dagitimda", "kuryede", "hazirlaniyor")
+
+    fun isClosed(sh: CargoShipment): Boolean = sh.status.orEmpty() in closed
+    fun active(ships: List<CargoShipment>?): List<CargoShipment> = ships.orEmpty().filterNot(::isClosed)
+    fun finished(ships: List<CargoShipment>?): List<CargoShipment> = ships.orEmpty().filter(::isClosed)
+
+    /** Not chosen yet: "Sizde", or "Açık işler" when nothing is in hand and something is open. */
+    fun opensOn(active: Int, open: Int): Int = if (active == 0 && open > 0) OPEN else MINE
+
+    data class Group(val status: String, val label: String, val rows: List<CargoShipment>)
+
+    /** "Sizde" by where each parcel stands — the heading is the server's `statusLabel` (the code when absent). */
+    fun groups(active: List<CargoShipment>): List<Group> =
+        active.groupBy { it.status.orEmpty() }
+            .map { (st, rows) -> Group(st, rows.first().statusLabel?.takeIf { it.isNotEmpty() } ?: st, rows) }
+            .sortedBy { g -> urgency.indexOf(g.status).let { if (it < 0) urgency.size else it } }
+
+    /** The four stations of a parcel's road; a failed delivery stands at "Dağıtımda", a delivered one is past the last. */
+    fun station(status: String?): Int? = when (status) {
+        "hazirlaniyor" -> 0
+        "kuryede" -> 1
+        "dagitimda", "teslim_edilemedi" -> 2
+        "teslim" -> 4
+        else -> null
+    }
+
+    /** Where the courier is headed next: the seller's door until the parcel is picked up. */
+    fun heading(sh: CargoShipment): CargoParty? = if (sh.status == "hazirlaniyor") sh.pickup else sh.dropoff
+
+    /** The address as written, for the maps app; empty = no directions door. */
+    fun address(p: CargoParty?): String =
+        listOfNotNull(p?.street, p?.district, p?.city).filter { it.isNotEmpty() }.joinToString(", ")
+}
+
+/**
+ * The delivery code as a QR (ledger 271): the QR holds the six digits and NOTHING else on both platforms, so a
+ * scan posts the same `otp` a typed code does.
+ */
+object DeliveryCode {
+    /** What the camera read → the code, or null for anything that is not exactly six digits (a parcel label, a link). */
+    fun fromScan(value: String?): String? =
+        value?.trim()?.takeIf { v -> v.length == 6 && v.all { it in '0'..'9' } }
+
+    /** "000 000" for reading aloud; another length as it came. */
+    fun spaced(code: String): String = if (code.length == 6) code.take(3) + " " + code.drop(3) else code
+}
 
 @Serializable
 data class CargoScanReply(val shipment: CargoShipment? = null)

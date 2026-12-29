@@ -1155,10 +1155,12 @@ private fun OrderDriverLines(d: ai.workis.jowi.data.OrderDriver, line: String) {
 /**
  * The receiver's delivery code — key icon · "Teslim kodu" · the digits in mono, selectable. ONE row
  * for the orders card and the order page (ledger 225: size 20 there, under the `cargo` step).
+ * Ledger 271: a round QR door at its end — the second way to hand the code over.
  */
 @Composable
 internal fun DeliveryCodeRow(code: String, modifier: Modifier = Modifier, size: Int = 15) {
     val colors = WorkisTheme.colors
+    var showing by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         Icon(WorkisIcons.Key, contentDescription = null, tint = colors.muted, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))
@@ -1167,6 +1169,65 @@ internal fun DeliveryCodeRow(code: String, modifier: Modifier = Modifier, size: 
         SelectionContainer {
             // ledger 230: Plex Mono's digits look like the sans's — medium weight and wide spacing make it read as a code
             Text(code, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = size.sp, letterSpacing = (if (size >= 20) 4 else 2).sp, color = colors.ink)
+        }
+        Spacer(Modifier.weight(1f))
+        androidx.compose.material3.IconButton(onClick = { showing = true }, modifier = Modifier.size(40.dp).border(1.dp, colors.border, CircleShape)) {
+            Icon(WorkisIcons.Qr, contentDescription = stringResource(R.string.delivery_code_show_qr), tint = colors.ink, modifier = Modifier.size(19.dp))
+        }
+    }
+    if (showing) DeliveryCodeSheet(code) { showing = false }
+}
+
+/**
+ * The receiver's delivery code, large (ledger 271): a QR for the carrier's camera and the six digits to say
+ * aloud. The QR holds the six digits and NOTHING else — typed or scanned, the carrier's phone sends the same
+ * thing to the same door. The paper is white in both themes (a camera reads it) and the window is at full
+ * brightness while the sheet stands.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DeliveryCodeSheet(code: String, onClose: () -> Unit) {
+    val colors = WorkisTheme.colors
+    val qr = remember(code) { ai.workis.jowi.ui.screens.qrBitmap(code) }
+    val title = stringResource(R.string.delivery_code_title)
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
+        ai.workis.jowi.ui.screens.FullBrightness()
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 30.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink)
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Color.White, RoundedCornerShape(20.dp))
+                    .border(1.dp, androidx.compose.ui.graphics.Color(0x14000000), RoundedCornerShape(20.dp))
+                    .padding(vertical = 26.dp, horizontal = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                if (qr != null) androidx.compose.foundation.Image(
+                    qr, contentDescription = title,
+                    filterQuality = androidx.compose.ui.graphics.FilterQuality.None, // crisp modules, no smoothing
+                    modifier = Modifier.size(220.dp),
+                )
+                SelectionContainer {
+                    Text(
+                        ai.workis.jowi.data.DeliveryCode.spaced(code), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 40.sp,
+                        letterSpacing = 4.sp, color = androidx.compose.ui.graphics.Color(0xFF141414), maxLines = 1,
+                    )
+                }
+                Text(
+                    stringResource(R.string.delivery_code_say_or_show), fontSize = 13.sp, lineHeight = 18.sp,
+                    color = androidx.compose.ui.graphics.Color(0xFF595959), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().background(colors.canvas, RoundedCornerShape(16.dp)).border(1.dp, colors.border, RoundedCornerShape(16.dp)).padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(WorkisIcons.Warning, contentDescription = null, tint = colors.muted, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.delivery_code_warn), fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink)
+            }
         }
     }
 }

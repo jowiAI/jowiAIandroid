@@ -327,7 +327,7 @@ private fun openOutside(context: Context, address: String) {
 
 /** The window at full brightness while this is composed; the earlier value restored on leaving. */
 @Composable
-private fun FullBrightness() {
+internal fun FullBrightness() {
     val activity = LocalActivity.current ?: return
     DisposableEffect(activity) {
         val window = activity.window

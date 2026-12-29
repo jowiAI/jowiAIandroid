@@ -95,7 +95,11 @@ object TradeScreenLabels {
     /** Kargo, the carrier's page (`page: "kargo"`): open jobs, own shipments and what each step asks for. */
     fun cargo(s: (Int) -> String): List<VisibleItem> = listOf(
         vis(s(R.string.cargo_title)), vis(s(R.string.cargo_scan), VisStyle.SECONDARY), vis(s(R.string.cargo_runs)),
-        vis(s(R.string.transport_title)), vis(s(R.string.cargo_jobs_header)), vis(s(R.string.cargo_accept), VisStyle.SECONDARY),
+        vis(s(R.string.transport_title)),
+        vis(s(R.string.cargo_pile_mine)), vis(s(R.string.cargo_pile_open)), vis(s(R.string.cargo_pile_done)),
+        vis(s(R.string.cargo_order_thread)), vis(s(R.string.cargo_directions)), vis(s(R.string.cargo_docs)),
+        vis(s(R.string.cargo_fee_label)), vis(s(R.string.cargo_otp_scan)),
+        vis(s(R.string.cargo_jobs_header)), vis(s(R.string.cargo_accept), VisStyle.SECONDARY),
         vis(s(R.string.cargo_bundle_take_all), VisStyle.SECONDARY), vis(s(R.string.cargo_dispatch_list)),
         vis(s(R.string.cargo_fee_consolidated)), vis(s(R.string.cargo_pickup_after)), vis(s(R.string.cargo_due_at)),
         vis(s(R.string.cargo_day_full)), vis(s(R.string.cargo_shipments_header)), vis(s(R.string.cargo_pickup)),

@@ -1,6 +1,19 @@
 package ai.workis.jowi.ui.screens.partner
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import ai.workis.jowi.data.CargoPiles
+import ai.workis.jowi.data.DeliveryCode
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -111,6 +124,7 @@ import ai.workis.jowi.ui.theme.readingStep
  * carrier's OWN fee only — never the goods' prices. (2026-10-03) A job reads
  * before it is taken: its SEVK LİSTESİ, the "you already go there" line, the
  * consolidated fee and the same-direction bundle; Rotalar sits in the toolbar.
+ * (Ledger 270) The board is three piles and a shipment has a detail page — see [CarrierScreen].
  */
 class CargoViewModel : ViewModel() {
     var board by mutableStateOf<CargoBoard?>(null)
@@ -133,6 +147,10 @@ class CargoViewModel : ViewModel() {
     /** Ledger 198: the shipments a job may be offered to a driver for — its own read; a failed one keeps what stands. */
     var offers by mutableStateOf<CrewOfferBoard?>(null)
         private set
+    /** Ledger 270: the pile on screen — null = the pile that has work. Kept here so a way back from a yazışma lands where it left. */
+    var pile by mutableStateOf<Int?>(null)
+    /** Ledger 270: the shipment whose detail page is open; read from the board as it stands, so a step taken there redraws it. */
+    var detailId by mutableStateOf<String?>(null)
     private val lang get() = Graph.language.value
 
     fun load() {
@@ -249,11 +267,12 @@ class CargoViewModel : ViewModel() {
     }
 
     /** Never a status the server did not list for this shipment — and never the pickup: that hop needs the label's code ([pickup]). */
-    fun advance(sh: CargoShipment, status: String) {
+    fun advance(sh: CargoShipment, status: String, why: String? = null) {
         val id = sh.id ?: return
         if (status == "kuryede" || status !in sh.nextStatuses.orEmpty()) return
         act {
-            val (r, err) = partnerCall(lang) { Graph.api.cargoStatus(id, CargoStatusBody(status)) }
+            // ledger 270: "Teslim edilemedi" and the return go with the courier's note, only when one was written
+            val (r, err) = partnerCall(lang) { Graph.api.cargoStatus(id, CargoStatusBody(status, note = why?.trim()?.ifEmpty { null })) }
             if (r?.success == false) r.error ?: err else r?.message ?: err
         }
     }
@@ -306,6 +325,8 @@ class CargoViewModel : ViewModel() {
             // the parcel is in the courier's hand and its label was just read: only the press is left
             if ((own ?: sh).pickupNeedsCode == true) pickupRead = (own ?: sh) to c
             if (own != null) {
+                // ledger 270: the pile that holds it comes forward
+                pile = if (CargoPiles.isClosed(own)) CargoPiles.DONE else CargoPiles.MINE
                 highlight = sh.id; highlightTick++
             } else {
                 // own, but outside the board's latest page — say what it is
@@ -366,15 +387,6 @@ private fun statusWord(code: String): String = when (code) {
     else -> code
 }
 
-private fun statusIcon(code: String): ImageVector = when (code) {
-    "kuryede" -> WorkisIcons.ShippingBox
-    "dagitimda" -> WorkisIcons.Truck
-    "teslim_edilemedi" -> WorkisIcons.Warning
-    "iade" -> WorkisIcons.Undo
-    "iptal" -> WorkisIcons.Cross
-    else -> WorkisIcons.Dot
-}
-
 @Composable
 private fun levelWord(code: String): String = when (code) {
     "acil45" -> stringResource(R.string.cargo_level_acil45)
@@ -398,18 +410,60 @@ private fun stamp(s: String?): String? {
 /** The screen's rows in order — the scan's scroll finds its shipment by index. */
 private sealed interface CargoRow {
     data object Note : CargoRow
+    data object Piles : CargoRow
     data class Transport(val request: TransportRequest) : CargoRow
     data class Offer(val shipment: CrewOfferShipment) : CargoRow
     data class Footer(val text: Int) : CargoRow
-    data class Header(val text: Int) : CargoRow
+    data class Header(val text: Int, val n: Int? = null) : CargoRow
+    /** A group of "Sizde": the server's word for the state, as its heading. */
+    data class GroupHeader(val label: String, val n: Int) : CargoRow
     data class Empty(val text: Int) : CargoRow
     data class Job(val job: CargoJob) : CargoRow
     data class Ship(val shipment: CargoShipment) : CargoRow
 }
 
+/** The server's state word as a heading: its first letter raised in the app's language. */
+private fun raised(label: String): String {
+    val locale = java.util.Locale.forLanguageTag(if (Graph.language.value == "en") "en" else "tr")
+    return label.replaceFirstChar { it.titlecase(locale) }
+}
+
+/** The maps app, driving, to the address as written (the app holds no map of its own). */
+private fun openDirections(context: android.content.Context, address: String) {
+    if (address.isEmpty()) return
+    val road = Uri.parse("https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + Uri.encode(address))
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, road)) }
+        .onFailure { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(address)))) } }
+}
+
+/** A shipment's papers: the price-free dispatch list (while the server names it) and the label. title → address. */
+@Composable
+private fun docsOf(sh: CargoShipment): List<Pair<String, String>> = buildList {
+    sh.dispatchPdfUrl?.takeIf { it.isNotEmpty() }?.let { add(stringResource(R.string.cargo_dispatch_list) to it) }
+    sh.id?.let { add(stringResource(R.string.shipment_label_pdf) to WORKIS_BASE_URL + "workis/shipments/$it/label/") }
+}
+
+/** What the card and the detail page may ask for. */
+private class ShipDoors(
+    val perform: (String, CargoShipment) -> Unit,
+    val onDetail: (CargoShipment) -> Unit,
+    val onThread: (CargoShipment) -> Unit,
+    val onCrew: (CargoShipment) -> Unit,
+    val onDoc: (CargoShipment, String, String) -> Unit,
+)
+
+/**
+ * Ledger 270 (artifact "Kargocu · Aktif işler"): three piles — "Sizde" (grouped by state, most urgent first,
+ * the driver job offers above) · "Açık işler" (transport requests + open jobs) · "Biten". A card's top opens
+ * the detail page; its ONE accent row is the server's next step; the doors are round buttons. The screen's
+ * one fill is the bar's "Tara".
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, onCrew: (CargoShipment) -> Unit = {}) {
+fun CarrierScreen(
+    vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, onCrew: (CargoShipment) -> Unit = {},
+    onThread: (orderId: String) -> Unit = {},
+) {
     val colors = WorkisTheme.colors
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.load() }
@@ -426,7 +480,10 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
     var dispatchFor by remember { mutableStateOf<CargoJob?>(null) }
     var dropTarget by remember { mutableStateOf<CargoShipment?>(null) }
     var statusTarget by remember { mutableStateOf<Pair<CargoShipment, String>?>(null) }
-    var labelFor by remember { mutableStateOf<CargoShipment?>(null) }
+    // ledger 270: "Teslim edilemedi" / "Göndericiye iade" go with a note, as on the web
+    var noteTarget by remember { mutableStateOf<Pair<CargoShipment, String>?>(null) }
+    // a shipment's paper on screen: file name, title, address
+    var docFor by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     val unavailable = stringResource(R.string.cargo_camera_unavailable)
     // the pickup sheet (ledger 89): the row's `scan` step opens it empty, the toolbar scan with the code it read
     var pickupTarget by remember { mutableStateOf<CargoShipment?>(null) }
@@ -436,30 +493,54 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
     var offerFor by remember { mutableStateOf<CrewOfferShipment?>(null) }
     // Google's code scanner draws its own camera UI — the app asks no camera permission
     val startScan = { scanLabel(context, onUnavailable = { vm.note = unavailable }, onRead = vm::scan) }
+    val labelTitle = stringResource(R.string.shipment_label_pdf)
     val perform: (String, CargoShipment) -> Unit = { key, sh ->
-        // an action key that posts a status, or a legacy door naming the status itself
-        val code = postsStatus[key] ?: key.removePrefix("status:").takeIf { key.startsWith("status:") }
+        val code = postsStatus[key]
         when {
-            // the pickup hop never goes through the plain confirmation — also on the older-server doors
+            // the pickup hop never goes through the plain confirmation
             key == "scan" || code == "kuryede" -> pickupTarget = sh
+            code == "teslim_edilemedi" || code == "iade" -> noteTarget = sh to code
             code != null -> statusTarget = sh to code
             key == "deliver" || key == "deliver_now" -> otpTarget = sh
             key == "drop" -> dropTarget = sh
-            key == "label" -> labelFor = sh
+            key == "label" -> sh.id?.let { docFor = Triple("${sh.number ?: "label"}.pdf", labelTitle, WORKIS_BASE_URL + "workis/shipments/$it/label/") }
         }
     }
+    val doors = ShipDoors(
+        perform = perform,
+        onDetail = { sh -> vm.detailId = sh.id },
+        onThread = { sh -> sh.orderId?.takeIf { it.isNotEmpty() }?.let(onThread) },
+        onCrew = onCrew,
+        onDoc = { sh, title, url -> docFor = Triple("${sh.number ?: "workis"}.pdf", title, url) },
+    )
 
-    ConsoleSub(stringResource(R.string.cargo_title), onBack, trailing = {
+    // changes/ (2026-10-03); a typed reason holds it back — its pill is drawn inside the page that is up
+    val watch: @Composable () -> Unit = {
+        ai.workis.jowi.ui.components.ChangesWatch("cargo", "orders", typing = dropTarget != null || noteTarget != null) { vm.load() }
+    }
+    val detailId = vm.detailId
+    if (detailId != null) {
+        BackHandler { vm.detailId = null }
+        ShipmentDetail(vm.board?.shipments.orEmpty().firstOrNull { it.id == detailId }, vm, doors, watch, onBack = { vm.detailId = null })
+    } else ConsoleSub(stringResource(R.string.cargo_title), onBack, trailing = {
         if (vm.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
-        IconButton(onClick = startScan) {
-            Icon(WorkisIcons.QrScan, contentDescription = stringResource(R.string.cargo_scan), tint = colors.ink, modifier = Modifier.size(22.dp))
+        // the screen's ONE fill (ledger 270): the label scan
+        Button(
+            onClick = startScan,
+            colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            modifier = Modifier.padding(start = 6.dp).height(36.dp),
+        ) {
+            Icon(WorkisIcons.QrScan, contentDescription = null, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.cargo_scan), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
         }
         // Rotalar (2026-10-03): the runs per vehicle and day, the vehicles behind them
         IconButton(onClick = onRuns) {
             Icon(WorkisIcons.Route, contentDescription = stringResource(R.string.cargo_runs), tint = colors.ink, modifier = Modifier.size(22.dp))
         }
     }) {
-        ai.workis.jowi.ui.components.ChangesWatch("cargo", "orders", typing = dropTarget != null) { vm.load() } // changes/ (2026-10-03); a drop reason holds it back
+        watch()
         val board = vm.board
         when {
             board == null && vm.loadError != null -> Text(vm.loadError.orEmpty(), fontSize = 13.sp, color = colors.danger)
@@ -467,27 +548,43 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Kiremit500)
             }
             else -> {
+                val active = CargoPiles.active(board.shipments)
+                val finished = CargoPiles.finished(board.shipments)
+                val jobs = board.jobs.orEmpty()
+                val asked = vm.transport?.requests.orEmpty()
+                val openN = jobs.size + asked.size
+                val pile = vm.pile ?: CargoPiles.opensOn(active.size, openN)
                 val rows = buildList {
                     add(CargoRow.Note)
-                    // ledger 176: requests to price stand ABOVE the open jobs; empty while the switch is off
-                    val asked = vm.transport?.requests.orEmpty()
-                    if (asked.isNotEmpty()) {
-                        add(CargoRow.Header(R.string.transport_title))
-                        asked.forEach { add(CargoRow.Transport(it)) }
+                    add(CargoRow.Piles)
+                    when (pile) {
+                        CargoPiles.OPEN -> {
+                            // ledger 176: requests to price stand ABOVE the open jobs; empty while the switch is off
+                            if (asked.isNotEmpty()) {
+                                add(CargoRow.Header(R.string.transport_title, asked.size))
+                                asked.forEach { add(CargoRow.Transport(it)) }
+                            }
+                            add(CargoRow.Header(R.string.cargo_jobs_header, jobs.size))
+                            if (jobs.isEmpty()) add(CargoRow.Empty(R.string.cargo_jobs_empty)) else jobs.forEach { add(CargoRow.Job(it)) }
+                        }
+                        CargoPiles.DONE ->
+                            if (finished.isEmpty()) add(CargoRow.Empty(R.string.cargo_done_empty)) else finished.forEach { add(CargoRow.Ship(it)) }
+                        else -> {
+                            // ledger 198: the job offered to the firm's own drivers, above the parcels in hand
+                            val offered = vm.offers?.shipments.orEmpty()
+                            if (offered.isNotEmpty()) {
+                                add(CargoRow.Header(R.string.crew_offer_title))
+                                offered.forEach { add(CargoRow.Offer(it)) }
+                                add(CargoRow.Footer(R.string.crew_offer_hint))
+                            }
+                            if (active.isEmpty()) add(CargoRow.Empty(R.string.cargo_shipments_empty))
+                            // grouped by where each parcel stands — the server's word is the heading
+                            CargoPiles.groups(active).forEach { g ->
+                                add(CargoRow.GroupHeader(g.label, g.rows.size))
+                                g.rows.forEach { add(CargoRow.Ship(it)) }
+                            }
+                        }
                     }
-                    // ledger 198: the job offered to the firm's own drivers — after the requests, before the open jobs
-                    val offered = vm.offers?.shipments.orEmpty()
-                    if (offered.isNotEmpty()) {
-                        add(CargoRow.Header(R.string.crew_offer_title))
-                        offered.forEach { add(CargoRow.Offer(it)) }
-                        add(CargoRow.Footer(R.string.crew_offer_hint))
-                    }
-                    add(CargoRow.Header(R.string.cargo_jobs_header))
-                    val jobs = board.jobs.orEmpty()
-                    if (jobs.isEmpty()) add(CargoRow.Empty(R.string.cargo_jobs_empty)) else jobs.forEach { add(CargoRow.Job(it)) }
-                    add(CargoRow.Header(R.string.cargo_shipments_header))
-                    val ships = board.shipments.orEmpty()
-                    if (ships.isEmpty()) add(CargoRow.Empty(R.string.cargo_shipments_empty)) else ships.forEach { add(CargoRow.Ship(it)) }
                 }
                 val listState = rememberLazyListState()
                 LaunchedEffect(vm.highlightTick) {
@@ -495,11 +592,32 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
                     val i = rows.indexOfFirst { it is CargoRow.Ship && it.shipment.id == id }
                     if (i >= 0) listState.animateScrollToItem(i)
                 }
+                val headerStyle: @Composable (String) -> Unit = { title ->
+                    // ledger 229: a section's title is read at arm's length in a cab — 17 semibold, ink, as written
+                    Text(title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp))
+                }
                 PullToRefreshBox(isRefreshing = vm.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
                     LazyColumn(Modifier.fillMaxSize(), state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(rows) { row ->
                             when (row) {
                                 CargoRow.Note -> NoteBand(vm.note)
+                                CargoRow.Piles -> SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                                    listOf(
+                                        stringResource(R.string.cargo_pile_mine) + " (${active.size})",
+                                        stringResource(R.string.cargo_pile_open) + " ($openN)",
+                                        stringResource(R.string.cargo_pile_done),
+                                    ).forEachIndexed { i, label ->
+                                        SegmentedButton(
+                                            selected = pile == i, onClick = { vm.pile = i },
+                                            shape = SegmentedButtonDefaults.itemShape(index = i, count = 3),
+                                            colors = SegmentedButtonDefaults.colors(
+                                                activeContainerColor = colors.surface, activeContentColor = colors.ink,
+                                                inactiveContainerColor = colors.canvas, inactiveContentColor = colors.muted,
+                                            ),
+                                            icon = {},
+                                        ) { Text(label, fontSize = 13.sp, maxLines = 1, softWrap = false) }
+                                    }
+                                }
                                 is CargoRow.Transport -> TransportRequestCard(row.request, enabled = !vm.busy) { quoteFor = row.request }
                                 is CargoRow.Offer -> CrewOfferCard(
                                     row.shipment, enabled = !vm.busy,
@@ -507,11 +625,11 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
                                     onOffer = { offerFor = row.shipment },
                                 )
                                 is CargoRow.Footer -> Text(stringResource(row.text), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
-                                // ledger 229: a section's title is read at arm's length in a cab — 17 semibold, ink, as written
-                                is CargoRow.Header -> Text(stringResource(row.text), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp))
+                                is CargoRow.Header -> headerStyle(stringResource(row.text) + (row.n?.let { " · $it" } ?: ""))
+                                is CargoRow.GroupHeader -> headerStyle(raised(row.label) + " · ${row.n}")
                                 is CargoRow.Empty -> Text(stringResource(row.text), fontSize = 13.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                                 is CargoRow.Job -> JobCard(row.job, vm) { dispatchFor = row.job }
-                                is CargoRow.Ship -> ShipmentCard(row.shipment, vm, highlighted = vm.highlight == row.shipment.id, perform = perform, onCrew = onCrew)
+                                is CargoRow.Ship -> ShipmentCard(row.shipment, vm.busy, highlighted = vm.highlight == row.shipment.id, doors = doors)
                             }
                         }
                         item { Spacer(Modifier.height(30.dp)) }
@@ -526,6 +644,7 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
             vm.advance(sh, code)
         }
     }
+    noteTarget?.let { (sh, code) -> WhyNoteDialog(statusWord(code), onDismiss = { noteTarget = null }) { why -> vm.advance(sh, code, why) } }
     dropTarget?.let { sh -> DropDialog(onDismiss = { dropTarget = null }) { reason -> vm.drop(sh, reason) } }
     otpTarget?.let { sh -> DeliverOtpSheet(sh.number.orEmpty(), onClose = { otpTarget = null }) { otp -> vm.deliver(sh, otp) } }
     val pickupCompany: (CargoShipment) -> String? = { sh -> sh.pickup?.company?.takeIf { it.isNotEmpty() } ?: sh.pickup?.name }
@@ -543,13 +662,8 @@ fun CarrierScreen(vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, on
     offerFor?.let { sh ->
         if (offers != null) CrewOfferSheet(sh, offers, onClose = { offerFor = null }) { body -> vm.postCrewOffer(sh.id, body)?.sentence }
     }
-    labelFor?.let { sh ->
-        PdfViewerDialog(
-            title = stringResource(R.string.shipment_label_pdf),
-            url = WORKIS_BASE_URL + "workis/shipments/${sh.id}/label/",
-            fileName = "${sh.number ?: "label"}.pdf",
-            onDismiss = { labelFor = null },
-        )
+    docFor?.let { (file, title, url) ->
+        PdfViewerDialog(title = title, url = url, fileName = file, onDismiss = { docFor = null })
     }
     // the open job's SEVK LİSTESİ, readable before accepting; 404 → the server's sentence
     dispatchFor?.let { j ->
@@ -657,101 +771,298 @@ private fun JobCard(j: CargoJob, vm: CargoViewModel, onDispatchList: () -> Unit)
     }
 }
 
+/**
+ * One parcel on the board (ledger 270): who → where, when, the carrier's own fee; ONE accent row = the
+ * server's next step; the doors beneath. The card's top opens the detail.
+ */
 @Composable
-private fun ShipmentCard(sh: CargoShipment, vm: CargoViewModel, highlighted: Boolean, perform: (String, CargoShipment) -> Unit, onCrew: (CargoShipment) -> Unit) {
+private fun ShipmentCard(sh: CargoShipment, busy: Boolean, highlighted: Boolean, doors: ShipDoors) {
     val colors = WorkisTheme.colors
     CargoCard(highlighted) {
-        // ledger 229: the number and its state share the first line with nothing else; the order number under them
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.fillMaxWidth().clickable { doors.onDetail(sh) }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(sh.number.orEmpty(), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(sh.number.orEmpty(), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 sh.statusLabel?.takeIf { it.isNotEmpty() }?.let { StatusPill(it) }
+                Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
             }
-            sh.poNumber?.takeIf { it.isNotEmpty() }?.let {
-                Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Leg(sh.pickup, filled = false)
+            Leg(sh.dropoff, filled = true)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(WorkisIcons.Clock, contentDescription = null, tint = colors.muted, modifier = Modifier.size(14.dp))
+                val promised = stringResource(R.string.order_promised)
+                val packagesWord = stringResource(R.string.cargo_packages_word)
+                Text(
+                    listOfNotNull(stamp(sh.promisedAt)?.let { "$promised $it" }, sh.packages?.let { "$it $packagesWord" }).joinToString(" · "),
+                    fontSize = 13.sp, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                )
+                // the carrier's own fee — the only money on this screen (§7.1)
+                sh.fee?.let { Text(WorkisMoney.text(it, sh.currency), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.ink, maxLines = 1) }
             }
         }
-        Party(stringResource(R.string.cargo_pickup), sh.pickup, WorkisIcons.ShippingBox)
-        Party(stringResource(R.string.cargo_dropoff), sh.dropoff, WorkisIcons.Building)
-        val promised = stringResource(R.string.order_promised)
-        val packagesWord = stringResource(R.string.cargo_packages_word)
-        MonoLine(
-            listOfNotNull(
-                stamp(sh.promisedAt)?.let { "$promised: $it" },
-                sh.packages?.let { "$it $packagesWord" },
-                sh.serviceLevel?.takeIf { it.isNotEmpty() }?.let { levelWord(it) },
-            ),
-        )
-        sh.packageNote?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, color = colors.muted) }
-        Spacer(Modifier.height(2.dp))
-        if (sh.primaryAction != null || sh.moreActions != null) StepControls(sh, vm.busy, perform) { CrewCircle(sh, onCrew) }
-        else { LegacyDoors(sh, vm.busy, perform = perform); CrewCircle(sh, onCrew) }
+        sh.primaryAction?.takeIf { offered(it, sh) }?.let { key ->
+            HorizontalDivider(color = colors.border, modifier = Modifier.padding(top = 4.dp))
+            val tint = if (busy) colors.faint else colors.accentText
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !busy) { doors.perform(key, sh) },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(actionIcon(key), contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+                Text(actionTitle(key), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = tint, modifier = Modifier.weight(1f))
+                Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
+            }
+        }
+        if (!CargoPiles.isClosed(sh)) {
+            HorizontalDivider(color = colors.border, modifier = Modifier.padding(bottom = 4.dp))
+            ShipmentDoors(sh, busy, doors)
+        }
     }
 }
 
-/** Ledger 187: the firm's inner correspondence with this job's driver — never shown to the buyer or the
- *  seller; a bordered circle, never a fill. */
+/** One end of the road: the name the firm is known by, then street, district. Hollow dot = pickup, filled = dropoff. */
 @Composable
-private fun CrewCircle(sh: CargoShipment, onCrew: (CargoShipment) -> Unit) {
-    if (sh.id == null) return
+private fun Leg(p: CargoParty?, filled: Boolean) {
     val colors = WorkisTheme.colors
-    IconButton(onClick = { onCrew(sh) }, modifier = Modifier.size(40.dp).border(1.dp, colors.border, CircleShape)) {
-        Icon(WorkisIcons.SteeringWheel, contentDescription = stringResource(R.string.crew_title), tint = colors.ink, modifier = Modifier.size(18.dp))
+    val who = ai.workis.jowi.data.firmNameLines(p?.name, p?.company).first
+    val where = listOfNotNull(p?.street, p?.district).filter { it.isNotEmpty() }.joinToString(", ")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(
+            Modifier.padding(top = 7.dp).size(8.dp)
+                .then(if (filled) Modifier.background(colors.accentText, CircleShape) else Modifier.border(1.5.dp, colors.accentText, CircleShape)),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(who, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
+            if (where.isNotEmpty()) Text(where, fontSize = 13.sp, color = colors.muted)
+        }
+    }
+}
+
+/** A bordered circle, never a fill — a door of the card. */
+@Composable
+private fun RoundDoor(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp).border(1.dp, colors.border, CircleShape)) {
+        Icon(icon, contentDescription = label, tint = if (enabled) colors.ink else colors.faint, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** `moreActions` the server offers for this shipment; the label lives with the papers. */
+private fun moreOf(sh: CargoShipment): List<String> = sh.moreActions.orEmpty().filter { offered(it, sh) && it != "label" }
+
+/** "…" — what is rarely needed. */
+@Composable
+private fun MoreMenu(sh: CargoShipment, more: List<String>, busy: Boolean, perform: (String, CargoShipment) -> Unit) {
+    val colors = WorkisTheme.colors
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        RoundDoor(WorkisIcons.Dots, stringResource(R.string.cargo_more), enabled = !busy) { menu = true }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            more.forEach { key ->
+                DropdownMenuItem(
+                    text = { Text(actionTitle(key), color = if (key == "drop") colors.danger else colors.ink, fontSize = 14.sp) },
+                    leadingIcon = { Icon(actionIcon(key), contentDescription = null, tint = if (key == "drop") colors.danger else colors.accentText, modifier = Modifier.size(16.dp)) },
+                    onClick = { menu = false; perform(key, sh) },
+                )
+            }
+        }
     }
 }
 
 /**
- * One next step (2026-10-01): the server's `primaryAction` is the ONE tinted
- * control on the card; the rest of `moreActions` sit behind "Daha fazla".
+ * The card's doors (ledger 270): the order's yazışma, the driver's inner one (ledger 187 — never shown to the
+ * buyer or the seller), the road, the papers — and what is rarely needed behind "…".
  */
 @Composable
-private fun StepControls(sh: CargoShipment, busy: Boolean, perform: (String, CargoShipment) -> Unit, crew: @Composable () -> Unit) {
+private fun ShipmentDoors(sh: CargoShipment, busy: Boolean, doors: ShipDoors) {
     val colors = WorkisTheme.colors
-    val more = sh.moreActions.orEmpty().filter { offered(it, sh) }
-    var menu by remember { mutableStateOf(false) }
-    // ledger 229: what the courier does now is a row of its own at the card's full width — beside the
-    // other two controls its word was cut; "Daha fazla" and the crew circle share the row under it
-    sh.primaryAction?.takeIf { offered(it, sh) }?.let { key ->
-        Button(
-            onClick = { perform(key, sh) },
-            enabled = !busy,
-            colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.surface, disabledContentColor = colors.faint),
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-        ) {
-            Icon(actionIcon(key), contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(actionTitle(key), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
+    val context = LocalContext.current
+    val more = moreOf(sh)
+    val docs = docsOf(sh)
+    var docsMenu by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (more.isNotEmpty()) Box {
-            OutlinedButton(onClick = { menu = true }, enabled = !busy, modifier = Modifier.height(40.dp)) {
-                Text("⋯ " + stringResource(R.string.cargo_more), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink)
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                more.forEach { key ->
+        if (!sh.orderId.isNullOrEmpty()) RoundDoor(WorkisIcons.Bubble, stringResource(R.string.cargo_order_thread)) { doors.onThread(sh) }
+        if (sh.id != null) RoundDoor(WorkisIcons.SteeringWheel, stringResource(R.string.crew_title)) { doors.onCrew(sh) }
+        // to the pickup while the parcel waits there, else to the receiver
+        val address = CargoPiles.address(CargoPiles.heading(sh))
+        if (address.isNotEmpty()) RoundDoor(WorkisIcons.Directions, stringResource(R.string.cargo_directions)) { openDirections(context, address) }
+        if (docs.isNotEmpty()) Box {
+            RoundDoor(WorkisIcons.DocText, stringResource(R.string.cargo_docs)) { docsMenu = true }
+            DropdownMenu(expanded = docsMenu, onDismissRequest = { docsMenu = false }) {
+                docs.forEach { (title, url) ->
                     DropdownMenuItem(
-                        text = { Text(actionTitle(key), color = if (key == "drop") colors.danger else colors.ink, fontSize = 14.sp) },
-                        leadingIcon = { Icon(actionIcon(key), contentDescription = null, tint = if (key == "drop") colors.danger else colors.accentText, modifier = Modifier.size(16.dp)) },
-                        onClick = { menu = false; perform(key, sh) },
+                        text = { Text(title, color = colors.ink, fontSize = 14.sp) },
+                        leadingIcon = { Icon(WorkisIcons.DocText, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp)) },
+                        onClick = { docsMenu = false; doors.onDoc(sh, title, url) },
                     )
                 }
             }
         }
-        crew()
+        Spacer(Modifier.weight(1f))
+        if (more.isNotEmpty()) MoreMenu(sh, more, busy, doors.perform)
     }
 }
 
-/** An older server without `primaryAction`/`moreActions`: every door as before. */
+// ── the detail ───────────────────────────────────────────────────────────────
+
+/** The four stations of a parcel's road: done = tick, here = ringed dot, ahead = hollow; each with its word. */
 @Composable
-private fun LegacyDoors(sh: CargoShipment, busy: Boolean, perform: (String, CargoShipment) -> Unit) {
-    // the next hops, as the server lists them — each behind a confirmation
-    sh.nextStatuses.orEmpty().forEach { code ->
-        DoorRow(statusWord(code), statusIcon(code), enabled = !busy) { perform("status:$code", sh) }
+private fun Stations(at: Int) {
+    val colors = WorkisTheme.colors
+    val names = listOf(R.string.cargo_step_preparing, R.string.cargo_step_courier, R.string.cargo_step_out, R.string.cargo_step_delivered)
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        names.forEachIndexed { i, name ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                when {
+                    i < at -> Icon(WorkisIcons.CheckCircle, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(20.dp))
+                    i == at -> Box(Modifier.size(20.dp).border(2.dp, colors.accentText, CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(8.dp).background(colors.accentText, CircleShape))
+                    }
+                    else -> Box(Modifier.size(20.dp).border(1.5.dp, colors.border, CircleShape))
+                }
+                Text(
+                    stringResource(name), fontSize = 11.sp, fontWeight = if (i == at) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (i <= at) colors.ink else colors.faint, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
-    if (sh.canDeliver == true) DoorRow(stringResource(R.string.cargo_deliver), WorkisIcons.Check, enabled = !busy) { perform("deliver", sh) }
-    if (sh.canDrop == true) DoorRow(stringResource(R.string.cargo_drop), WorkisIcons.Undo, enabled = !busy) { perform("drop", sh) }
-    if (sh.id != null) DoorRow(stringResource(R.string.shipment_label_pdf), WorkisIcons.DocText, enabled = true) { perform("label", sh) }
+}
+
+@Composable
+private fun Fact(label: String, value: String, mono: Boolean = false) {
+    val colors = WorkisTheme.colors
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, fontSize = 14.sp, color = colors.muted)
+        Text(
+            value, fontSize = 14.sp, color = colors.ink, textAlign = TextAlign.End, modifier = Modifier.weight(1f),
+            fontFamily = if (mono) WorkisMono else null, fontWeight = if (mono) FontWeight.SemiBold else FontWeight.Medium,
+        )
+    }
+}
+
+/** A door of the detail page as a row: accent icon, the words in ink, a chevron. */
+@Composable
+private fun DetailDoor(title: String, icon: ImageVector, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+        Text(title, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.ink, modifier = Modifier.weight(1f))
+        Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Alış / Teslim on the detail page: the party whole (phone → the dialer) and the road to it. */
+@Composable
+private fun Place(title: String, p: CargoParty?, icon: ImageVector) {
+    val context = LocalContext.current
+    CargoCard {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { Party(title, p, icon) }
+            val address = CargoPiles.address(p)
+            if (address.isNotEmpty()) RoundDoor(WorkisIcons.Directions, stringResource(R.string.cargo_directions)) { openDirections(context, address) }
+        }
+    }
+}
+
+/**
+ * One parcel, whole (ledger 270) — read from the board as it stands, so a step taken here redraws it. The
+ * primary step is this page's one fill; `moreActions` sit in the bar.
+ */
+@Composable
+private fun ShipmentDetail(sh: CargoShipment?, vm: CargoViewModel, doors: ShipDoors, watch: @Composable () -> Unit, onBack: () -> Unit) {
+    val colors = WorkisTheme.colors
+    if (sh == null) {
+        // gone from the board's page (delivered long ago, dropped): nothing to show
+        ConsoleSub("", onBack) { Text(stringResource(R.string.cargo_shipments_empty), fontSize = 14.sp, color = colors.muted) }
+        return
+    }
+    val more = moreOf(sh)
+    ConsoleSub(sh.number.orEmpty(), onBack, trailing = {
+        if (vm.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
+        if (more.isNotEmpty()) MoreMenu(sh, more, vm.busy, doors.perform)
+    }) {
+        watch()
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            NoteBand(vm.note)
+            val at = CargoPiles.station(sh.status)
+            val word = sh.statusLabel?.takeIf { it.isNotEmpty() && (at == null || sh.status == "teslim_edilemedi") }
+            if (at != null || word != null) CargoCard {
+                at?.let { Stations(it) }
+                // a state off the road (or a failed delivery): its word, with an icon — never colour alone
+                word?.let {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = if (at != null) 6.dp else 0.dp)) {
+                        Icon(WorkisIcons.Warning, contentDescription = null, tint = colors.danger, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(it, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.danger)
+                    }
+                }
+            }
+            Place(stringResource(R.string.cargo_pickup), sh.pickup, WorkisIcons.ShippingBox)
+            Place(stringResource(R.string.cargo_dropoff), sh.dropoff, WorkisIcons.Building)
+            CargoCard {
+                stamp(sh.promisedAt)?.let { Fact(stringResource(R.string.order_promised), it) }
+                sh.serviceLevel?.takeIf { it.isNotEmpty() }?.let { Fact(stringResource(R.string.cargo_level_label), levelWord(it)) }
+                sh.packages?.let { Fact(stringResource(R.string.cargo_load_label), "$it " + stringResource(R.string.cargo_packages_word)) }
+                sh.packageNote?.takeIf { it.isNotEmpty() }?.let { Fact(stringResource(R.string.cargo_package_note_label), it) }
+                sh.fee?.let { Fact(stringResource(R.string.cargo_fee_label), WorkisMoney.text(it, sh.currency), mono = true) }
+                sh.poNumber?.takeIf { it.isNotEmpty() }?.let { Fact(stringResource(R.string.cargo_order_label), it, mono = true) }
+            }
+            CargoCard {
+                if (!sh.orderId.isNullOrEmpty()) DetailDoor(stringResource(R.string.cargo_order_thread), WorkisIcons.Bubble) { doors.onThread(sh) }
+                if (sh.id != null) DetailDoor(stringResource(R.string.crew_title), WorkisIcons.SteeringWheel) { doors.onCrew(sh) }
+                docsOf(sh).forEach { (title, url) -> DetailDoor("$title (PDF)", WorkisIcons.DocText) { doors.onDoc(sh, title, url) } }
+            }
+            sh.primaryAction?.takeIf { offered(it, sh) }?.let { key ->
+                Button(
+                    onClick = { doors.perform(key, sh) },
+                    enabled = !vm.busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.surface, disabledContentColor = colors.faint),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                ) {
+                    Icon(actionIcon(key), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(actionTitle(key), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+/** "Teslim edilemedi" / "Göndericiye iade" (ledger 270): the hop goes with the courier's note, as on the web. */
+@Composable
+private fun WhyNoteDialog(title: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    val colors = WorkisTheme.colors
+    var why by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = { Text(title, color = colors.ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(stringResource(R.string.cargo_why_note_hint), color = colors.muted)
+                OutlinedTextField(
+                    value = why, onValueChange = { why = it },
+                    placeholder = { Text(stringResource(R.string.cargo_why_note), color = colors.faint) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border,
+                        focusedTextColor = colors.ink, unfocusedTextColor = colors.ink, cursorColor = colors.blue,
+                    ),
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); onConfirm(why) }) {
+                Text(title, color = colors.accentText, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = colors.muted) } },
+    )
 }
 
 /** A plain door: accent icon + words, no fill — the card keeps its one tinted control. */
@@ -853,10 +1164,23 @@ internal fun DeliverOtpSheet(number: String, onClose: () -> Unit, submit: suspen
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val fallback = stringResource(R.string.st_error)
+    val context = LocalContext.current
+    val unavailable = stringResource(R.string.cargo_camera_unavailable)
+    val notACode = stringResource(R.string.cargo_otp_not_acode)
+    val send = {
+        busy = true; error = null
+        scope.launch {
+            val (ok, msg) = submit(code)
+            busy = false
+            if (ok) onClose() else error = msg ?: fallback
+        }
+        Unit
+    }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 30.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.cargo_otp_title), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink)
             Text(number, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = code,
                 onValueChange = { v -> code = v.filter { it.isDigit() }.take(6) },
@@ -866,19 +1190,28 @@ internal fun DeliverOtpSheet(number: String, onClose: () -> Unit, submit: suspen
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border, cursorColor = colors.blue),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.weight(1f),
             )
+            // ledger 271: the second way in — the receiver's screen shows the code as a QR. Six digits and nothing
+            // else is a delivery code and is sent at once; anything else (a parcel label, a link) is refused here.
+            IconButton(
+                onClick = {
+                    error = null
+                    scanLabel(context, onUnavailable = { error = unavailable }) { read ->
+                        val six = DeliveryCode.fromScan(read)
+                        if (six == null) error = notACode else if (!busy) { code = six; send() }
+                    }
+                },
+                enabled = !busy,
+                modifier = Modifier.size(48.dp).border(1.dp, colors.border, CircleShape),
+            ) {
+                Icon(WorkisIcons.QrScan, contentDescription = stringResource(R.string.cargo_otp_scan), tint = colors.ink, modifier = Modifier.size(24.dp))
+            }
+            }
             Text(stringResource(R.string.cargo_otp_hint), fontSize = 13.sp, color = colors.muted)
             error?.let { Text(it, fontSize = 13.sp, color = colors.danger) }
             Button(
-                onClick = {
-                    busy = true; error = null
-                    scope.launch {
-                        val (ok, msg) = submit(code)
-                        busy = false
-                        if (ok) onClose() else error = msg ?: fallback
-                    }
-                },
+                onClick = send,
                 enabled = code.length == 6 && !busy,
                 colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.canvas, disabledContentColor = colors.faint),
                 modifier = Modifier.fillMaxWidth().height(48.dp),

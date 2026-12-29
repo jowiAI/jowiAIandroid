@@ -182,6 +182,8 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         MarketDest.Cargo -> CarrierScreen(
             cargoVm, onBack = { dest = MarketDest.Home }, onRuns = { dest = MarketDest.CargoRuns },
             onCrew = { sh -> sh.id?.let { dest = MarketDest.Crew(it, sh.number) } },
+            // ledger 270: the order's yazışma from a shipment's card — back lands on Kargo as it was left
+            onThread = { orderId -> dest = MarketDest.Thread(ThreadDoor.Order(orderId), MarketDest.Cargo) },
         )
         is MarketDest.Crew -> CrewTalkScreen(d.shipmentId, d.number, onBack = { dest = MarketDest.Cargo })
         MarketDest.CargoRuns -> CarrierRunsScreen(onBack = { dest = MarketDest.Cargo })

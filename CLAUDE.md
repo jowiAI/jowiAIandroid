@@ -359,10 +359,28 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   (`PartnerBadges.unreadPage`); the answer is `badges/`'s shape and replaces the circles. `ordersUnread` / `invUnread` are not this door's.
 - The Panel's head and the carrier's shipment card (ledger 229): `IdentityRow` = the short name (`shortLabel`, 22 semibold, one line) with
   the official name under it (12 muted, one line, `firmNameLines`). `CarrierScreen.kt`: section titles 17 semibold ink as written (no
-  eyebrow); a shipment card's first line is the number (mono 16) + the status pill alone, the order number under it; `Party` = short name
-  16 semibold · "district / city" 15 semibold · street 13 · official `company` 12 muted one line; the primary action is its own full-width
-  row (48dp, 16 semibold), "Daha fazla" and the crew circle share the row under it. `StatusPill` capitalises in the APP's language
+  eyebrow); `Party` (now the detail page's block) = short name 16 semibold · "district / city" 15 semibold · street 13 · official `company`
+  12 muted one line; the shipment card itself was redrawn by ledger 270. `StatusPill` capitalises in the APP's language
   (`Graph.language`), never the root locale, and never wraps.
+- The carrier's board (ledger 270, `CarrierScreen.kt`, rules in `CargoPiles` — `LogisticsModels.kt`; all from `GET cargo/`): three
+  piles in a segmented row — "Sizde (n)" = shipments not `teslim | iade | iptal`, the driver job offers above them · "Açık işler (n)" =
+  transport requests + open jobs · "Biten"; not chosen = Sizde, or Açık işler when nothing is in hand and something is open
+  (`CargoViewModel.pile` / `detailId` live in the view model, so the way back from a yazışma lands where it left; a label scan brings
+  the parcel's pile forward). Sizde is grouped by status, most urgent first (`teslim_edilemedi`, `dagitimda`, `kuryede`, `hazirlaniyor`,
+  unknown last), headed by the server's `statusLabel` (first letter raised in the app's language) + " · n". The card: number + pill +
+  chevron, pickup (hollow dot) / dropoff (filled dot) as short name + "street, district", "Söz verilen dd.MM HH:mm · n koli" and the
+  carrier's own `fee`; that part opens the detail. Under it ONE accent ROW with a chevron = `primaryAction` (never a fill), then round
+  bordered doors: the order's yazışma (`MarketDest.Thread(Order, back = Cargo)`), the inner yazışma, directions (ACTION_VIEW of a maps
+  driving link to the address AS WRITTEN — the pickup while `hazirlaniyor`, else the dropoff), documents (menu: `dispatchPdfUrl` as
+  "Sevk listesi" while sent, the label) and "…" = `moreActions` without `label`; a closed parcel draws no doors. The screen's ONE fill
+  is the bar's "Tara". The detail page (`ShipmentDetail`, read from the board as it stands): four stations (a failed delivery stands
+  at Dağıtımda with its word + warning icon in danger ink), Alış / Teslim blocks (phone, directions), the facts, the doors as rows, the
+  primary step as that page's fill, `moreActions` in the bar. "Teslim edilemedi" and the return ask for a note (`WhyNoteDialog`, `note`
+  sent only when written); the other hops keep the plain confirmation. The older-server doors (no `primaryAction`) are gone.
+- The delivery code as a QR (ledger 271): `DeliveryCodeRow` ends with a round `WorkisIcons.Qr` door → `DeliveryCodeSheet` — the QR of
+  the BARE six digits (`qrBitmap`, nothing else in it, the same on iOS) on white paper in both themes, "000 000" in mono 40, full window
+  brightness while it stands. The carrier's `DeliverOtpSheet` has a round scan door beside the field (Google's code scanner, no camera
+  permission): `DeliveryCode.fromScan` takes exactly six digits and sends at once; anything else prints `cargo_otp_not_acode`.
 - Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of
