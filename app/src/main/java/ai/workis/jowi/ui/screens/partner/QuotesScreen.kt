@@ -1140,8 +1140,19 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
         },
     ) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(inv.caseTitle?.takeIf { it.isNotEmpty() } ?: inv.request.orEmpty(), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.ink)
-            Text(inv.buyer?.short.orEmpty() + (inv.buyer?.city?.let { " ($it)" } ?: ""), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
+            // the same heading as the list's card (ledgers 263 / 264 / 266): the firm first, no city; the request's
+            // number + day when the server sends it, else its title
+            Text(inv.buyer?.short.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.accentText)
+            val rfqNo = inv.rfqNumber?.takeIf { it.isNotEmpty() }
+            if (rfqNo != null) {
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = readingSize(12.sp))) { append(rfqNo) }
+                        inv.createdAt?.takeIf { it.isNotEmpty() }?.let { append(" · " + WorkisClock.day(it)) }
+                    },
+                    fontSize = 13.sp, color = colors.muted,
+                )
+            } else Text(inv.caseTitle?.takeIf { it.isNotEmpty() } ?: inv.request.orEmpty(), fontSize = 13.sp, color = colors.muted)
             // the request's own term, above the price grid
             DeliveryPlaceLine(inv.deliveryPlace)
             // what sending MEANS — the server's sentence, right under the bar's "Gönder" (ledger 204)

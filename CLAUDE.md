@@ -550,6 +550,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - A Teklif istekleri card's head (ledgers 263 / 264, `InvitationHeader`): first line = the buyer's short name (15 semibold, accent
   text) with the stage's number or word beside it; `buyer.city` is not drawn. Second line, 13 muted: `rfqNumber` (mono 12, as sent —
   requested of Django, never composed) + " · " + the day of `createdAt`; while it is absent or empty the server's title as before.
+  Ledger 266: the quote form opens with the same two lines.
 - A Teklif istekleri card's doors are ONE row (ledger 265, `DocRow`): the request / quote / order documents, Cari (credit-card icon)
   and Yazışma (its unread count before the chevron) — accent-text icon, Plex Sans 14 medium in ink, a chevron, 44dp. "Teklifi hazırla"
   keeps its accent word, "Teklifi revize et" no chevron.
