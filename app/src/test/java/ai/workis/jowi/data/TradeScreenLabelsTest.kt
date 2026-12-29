@@ -48,7 +48,9 @@ class TradeScreenLabelsTest {
     @Test fun theQuotesPageNamesOnlyTheDoorsItDraws() {
         val bare = TradeScreenLabels.quotes(s, phone = false, standing = false).map { it.label }
         assertFalse(s(R.string.phone_order_title) in bare); assertFalse(s(R.string.standing_door) in bare)
-        assertTrue(s(R.string.send_quote) in bare)
+        // ledger 258: the card's door is "Teklifi hazırla"; the two piles are named
+        assertTrue(s(R.string.prepare_quote) in bare); assertFalse(s(R.string.send_quote) in bare)
+        assertTrue(s(R.string.quotes_tab_waiting) in bare); assertTrue(s(R.string.quotes_tab_sent) in bare)
         val full = TradeScreenLabels.quotes(s, phone = true, standing = true).map { it.label }
         assertTrue(s(R.string.phone_order_title) in full); assertTrue(s(R.string.standing_door) in full)
     }

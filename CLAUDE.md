@@ -529,6 +529,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `standingCount > 0` (said again when they arrive), the form names `standing_toggle` only when the switch is drawn and `send_quote` is its
   one `primary`. The form is its own destination here, so the page writes its labels again when it comes back. `setPage` drops this
   snapshot as well. The form's note field is `quote_note_title` / `quote_note_placeholder` (never the buyer's `note_title`).
+- Teklif istekleri in two piles (ledger 258, `QuotesScreen.kt`): under the page's doors a segmented row `quotes_tab_waiting` (+ " (n)"
+  above zero; `awaitsQuote` = no quote AND the invitation open) · `quotes_tab_sent` (everything else); not chosen yet = the waiting pile
+  when it holds anything; an empty pile says `quotes_waiting_empty` / `quotes_sent_empty`; the count is the app's count of its rows. The
+  card's door is a ROW `prepare_quote` (pencil, accent text, chevron, 48dp) — never a fill; `send_quote` is the form's title and its one
+  fill, with the paper plane. The form's discount and unit price are 16 / 17 mono, right-aligned; wiping the discount puts the list
+  price back.
 - The Jowi tab names the screen the asker came from (ledger 246): `ScreenContext.Snapshot.title` (never sent) — Siparişler, an order's
   number, "Tekrar al", "Teklif istekleri", "Teklif gönder", "Satın alma listeleri". With no list open and a titled snapshot the tab's
   scope picker reads "<title> | Genel"; a newly arrived scope starts on the screen; on "Genel" the ask goes WITHOUT `screen` / `state` /
