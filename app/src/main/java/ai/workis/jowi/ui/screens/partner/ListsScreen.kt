@@ -244,7 +244,8 @@ fun ListsScreen(vm: ListsViewModel, onOpen: (String) -> Unit) {
         }
         return
     }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    // ledger 251: cards stand closer
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Text(stringResource(R.string.lists_sub), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted) }
         item { NoteBand(vm.note) }
         when {
@@ -348,12 +349,14 @@ private fun ListRow(row: PurchaseListRow, vm: ListsViewModel, onClick: () -> Uni
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Text(row.title ?: "—", fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp, color = colors.ink, maxLines = 2, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(6.dp))
-            // the screens' words come from the server; the app's map is the fallback
-            StatusPill(row.statusLabel ?: listStatusText(row.status), if (row.status == "quoting") colors.accentText else colors.muted)
-        }
+        // ledger 251: the name has the card's whole width and every line it needs — beside the pill it was cut and two
+        // lists could not be told apart
+        Text(row.title ?: "—", fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.fillMaxWidth())
+        // facts and status on ONE line when both fit, else the status on a line of its own — neither is cut
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth(),
+        ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
                 row.stuck == true -> {
@@ -379,6 +382,9 @@ private fun ListRow(row: PurchaseListRow, vm: ListsViewModel, onClick: () -> Uni
             }
             if (row.demo == true) StatusPill(stringResource(R.string.demo_tag))
             if (row.held != null) StatusPill(stringResource(R.string.held_tag), Beige)
+        }
+        // the screens' words come from the server; the app's map is the fallback
+        StatusPill(row.statusLabel ?: listStatusText(row.status), if (row.status == "quoting") colors.accentText else colors.muted)
         }
     }
 }

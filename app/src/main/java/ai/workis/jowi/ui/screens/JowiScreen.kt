@@ -1280,7 +1280,9 @@ fun JowiScreen(photo: Boolean = false, ordersPage: Boolean = false, vm: JowiView
     val openListTitle = ScreenContext.openListTitle
     // no list open: the SCREEN the asker came from is the scope (ledger 246) — the tab hides that screen,
     // so its name is the only sign of what Jowi knows. A newly arrived one starts scoped.
-    val screenTitle = if (openListId == null) ScreenContext.current?.title else null
+    // a sheet opened ON this tab closed through its Jowi door (ledger 252): the tab does not appear again, so the scope is read here
+    val askedFromSheet by ai.workis.jowi.data.JowiDoor.open.collectAsState()
+    val screenTitle = remember(askedFromSheet, openListId, ScreenContext.current) { if (openListId == null) ScreenContext.current?.title else null }
     val scopeKey = openListId ?: screenTitle
     LaunchedEffect(scopeKey) {
         if (scopeKey != vm.scopeFor) { vm.scopeFor = scopeKey; vm.scopeGeneral = false }

@@ -138,6 +138,15 @@ fun MainScreen() {
         else if (seat !is PartnerSeatState.Unknown || isDriver) PushService.openScope.value = null
     }
 
+    // a sheet's "Jowi'ye sor" (ledger 252): the Jowi tab, when the bar has one
+    val jowiTab = MainTab.Jowi in tabs
+    LaunchedEffect(jowiTab) { ai.workis.jowi.data.JowiDoor.reachable.value = jowiTab }
+    val jowiAsk by ai.workis.jowi.data.JowiDoor.open.collectAsState()
+    var jowiAskSeen by remember { mutableStateOf(jowiAsk) }
+    LaunchedEffect(jowiAsk) {
+        if (jowiAsk != jowiAskSeen) { jowiAskSeen = jowiAsk; if (jowiTab) { selected = MainTab.Jowi.name; userPicked = true } }
+    }
+
     // Jowi's order card (ledger 172) opens Siparişler or an order on the Pazar tab; MarketRoot
     // opens the page and clears the value. Jowi draws those doors only while Pazar is a firm's.
     val ordersReachable = partnerTab == MainTab.Market && seat is PartnerSeatState.Seat

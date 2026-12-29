@@ -1,6 +1,8 @@
 package ai.workis.jowi.ui.screens.partner
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -606,6 +608,20 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 40.dp)) {
+                // the sheet covers the bottom bar: its own door to Jowi (ledger 252) — uncoloured, gone once the
+                // result stands. Nothing was sent yet, so closing loses only the quantities typed here.
+                val jowiTab by ai.workis.jowi.data.JowiDoor.reachable.collectAsState()
+                if (jowiTab && doneList == null && orderedWords == null && offer != null) {
+                    val askJowi = stringResource(R.string.sheet_ask_jowi)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                            .border(1.dp, colors.border, androidx.compose.foundation.shape.CircleShape)
+                            .clickable(enabled = !busy, role = Role.Button) { onClose(); ai.workis.jowi.data.JowiDoor.ask() }
+                            .semantics { contentDescription = askJowi },
+                    ) { Icon(WorkisIcons.Sparkle, contentDescription = null, tint = colors.muted, modifier = Modifier.size(18.dp)) }
+                    Spacer(Modifier.width(10.dp))
+                }
                 Text(stringResource(R.string.buy_again), fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink, modifier = Modifier.weight(1f))
                 when {
                     busy -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)

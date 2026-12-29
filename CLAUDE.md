@@ -523,6 +523,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   number, "Tekrar al", "Teklif istekleri", "Teklif gönder", "Satın alma listeleri". With no list open and a titled snapshot the tab's
   scope picker reads "<title> | Genel"; a newly arrived scope starts on the screen; on "Genel" the ask goes WITHOUT `screen` / `state` /
   `visible` (`JowiViewModel.screenCtx`), `page` as before. An untitled snapshot (catalogue, Firma, a list's page) is sent as it always was.
+- A list's card on Listeler (ledger 251, `ListsScreen.kt` `ListRow`): the name at the card's whole width, never cut; under it the facts
+  and the status pill in one `FlowRow` (one line when both fit, else the pill on its own line); 8dp between cards.
+- A sheet's door to Jowi (ledger 252, `JowiDoor` in `ScreenContext.kt`): "Tekrar al" covers the bottom bar, so its top row starts with an
+  uncoloured ✦ circle (`sheet_ask_jowi` as its accessibility name) while the offer stands, no result yet and the bar has a Jowi tab
+  (`JowiDoor.reachable`); a press closes the sheet and `JowiDoor.ask()` → MainScreen picks the Jowi tab, whose scope reads "Tekrar al |
+  Genel" (also when the sheet was opened ON the Jowi tab). The quote form is a screen under the bar — no door.
 - Onaylar, Cari and the carrier's Kargo tell Jowi too (ledger 250, `TradeScreenLabels.approvals` / `ledger` / `cargo`): `page` `onaylar` ·
   `ledger` · `kargo`, screens `partner.approvals` · `partner.ledger` · `carrier.cargo`, titled with the page's name, the labels every
   page CAN draw and NO `primary`. Before it a question from these pages rode the previous page's `page`.

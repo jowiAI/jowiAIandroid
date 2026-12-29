@@ -116,3 +116,14 @@ object ScreenContext {
 
     fun clear() { current = null; page = null; openListId = null; openListTitle = null; openListDraft = false }
 }
+
+/**
+ * A sheet's own door to Jowi (ledger 252): a sheet that covers the bottom bar cannot be asked about, so it
+ * closes itself and bumps `open` — MainScreen switches to the Jowi tab, which reads its scope again (the
+ * sheet's snapshot is still the last one written). `reachable` = the bar has a Jowi tab; no tab, no door.
+ */
+object JowiDoor {
+    val open = kotlinx.coroutines.flow.MutableStateFlow(0)
+    val reachable = kotlinx.coroutines.flow.MutableStateFlow(false)
+    fun ask() { open.value += 1 }
+}
