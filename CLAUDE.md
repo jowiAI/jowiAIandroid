@@ -554,6 +554,11 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - A Teklif istekleri card's doors are ONE row (ledger 265, `DocRow`): the request / quote / order documents, Cari (credit-card icon)
   and Yazışma (its unread count before the chevron) — accent-text icon, Plex Sans 14 medium in ink, a chevron, 44dp. "Teklifi hazırla"
   keeps its accent word, "Teklifi revize et" no chevron.
+- The quote form refuses a line the server would drop (ledger 267, `QuoteLineGuard` in `QuoteLoad.kt`): the server drops in silence a
+  line whose quantity or unit price does not read above zero and then says "Ürünlerinizden birini seçin". Captions stand over the two
+  number boxes (`discount_caption`, `unit_price_field`, 10sp faint). A discount ≥ 100 % or below 0 stays as typed in danger ink, does
+  NOT move the unit price and is not sent as `discountPct`; Send prints `quote_line_guard` and sends nothing while a priced line's
+  price or quantity reads ≤ 0 or a discount is out of range.
 - The Jowi tab names the screen the asker came from (ledger 246): `ScreenContext.Snapshot.title` (never sent) — Siparişler, an order's
   number, "Tekrar al", "Teklif istekleri", "Teklif gönder", "Satın alma listeleri". With no list open and a titled snapshot the tab's
   scope picker reads "<title> | Genel"; a newly arrived scope starts on the screen; on "Genel" the ask goes WITHOUT `screen` / `state` /

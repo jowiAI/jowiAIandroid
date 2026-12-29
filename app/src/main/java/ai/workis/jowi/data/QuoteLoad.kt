@@ -46,3 +46,19 @@ data class QuoteLoad(
         }
     }
 }
+
+/**
+ * Ledger 267: what the quote form refuses BEFORE sending. The server drops in silence any line whose quantity or
+ * unit price does not read above zero and then answers "pick one of your products" — the wrong thing named.
+ */
+object QuoteLineGuard {
+    /** 100 % or more (or below 0) is not a discount: it would make a price of zero or below. Unreadable / empty = not judged here. */
+    fun badDiscount(text: String?): Boolean {
+        val pct = WorkisMoney.parse(text?.trim()) ?: return false
+        return pct >= java.math.BigDecimal(100) || pct.signum() < 0
+    }
+
+    /** A priced line as it would leave (wire texts): its unit price or quantity does not read above zero. */
+    fun badLine(unitPrice: String?, qty: String?): Boolean =
+        (unitPrice?.toBigDecimalOrNull()?.signum() ?: 0) <= 0 || (qty?.toBigDecimalOrNull()?.signum() ?: 0) <= 0
+}

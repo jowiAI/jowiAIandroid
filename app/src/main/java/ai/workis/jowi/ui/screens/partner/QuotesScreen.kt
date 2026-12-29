@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.onFocusChanged
 import ai.workis.jowi.data.WORKIS_BASE_URL
 import ai.workis.jowi.ui.components.FormRow
+import ai.workis.jowi.data.QuoteLineGuard
 import ai.workis.jowi.data.QuoteLoad
 import ai.workis.jowi.ui.components.FormSection
 import java.math.BigDecimal
@@ -980,6 +981,9 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     fun setDiscount(r: PriceRow, text: String) {
         discounts[r.sku] = text
         val list = r.list ?: return
+        // 100 % or more is not a discount (ledger 267): the text stays as typed, in the danger colour, the price
+        // is left alone and Send refuses it
+        if (QuoteLineGuard.badDiscount(text)) return
         // the discount wiped: the price is the list price again (ledger 258)
         val pct = WorkisMoney.parse(text) ?: run { if (text.isBlank()) prices[r.sku] = unitFromDiscount(list, BigDecimal.ZERO); return }
         prices[r.sku] = unitFromDiscount(list, pct)
@@ -1000,7 +1004,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
             // the reference the price came from rides beside it (2026-10-01)
             r.list?.let { lp ->
                 put("listPrice", JsonPrimitive(WorkisMoney.plain(lp)))
-                discounts[r.sku].orEmpty().trim().takeIf { it.isNotEmpty() }?.let { put("discountPct", JsonPrimitive(apiNumber(it))) }
+                discounts[r.sku].orEmpty().trim().takeIf { it.isNotEmpty() && !QuoteLineGuard.badDiscount(it) }?.let { put("discountPct", JsonPrimitive(apiNumber(it))) }
             }
             // a free request: the line says its currency (send and draft alike); on a request that
             // names one nothing is sent — the server writes the request's. No rate is ever sent.
@@ -1116,6 +1120,10 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     DisposableEffect(Unit) { onDispose { saveDraftNow() } }
 
     val guardText = stringResource(R.string.quote_terms_guard)
+    val lineGuardText = stringResource(R.string.quote_line_guard)
+    fun lineGuard(): Boolean =
+        pricedLines().any { l -> (l as? JsonObject)?.let { QuoteLineGuard.badLine(it.text("unitPrice"), it.text("qty")) } ?: true } ||
+            rows.any { QuoteLineGuard.badDiscount(discounts[it.sku]) }
     val canSend = pricedLines().isNotEmpty() && !busy
     val fc = OutlinedTextFieldDefaults.colors(focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border, focusedTextColor = colors.ink, unfocusedTextColor = colors.ink, cursorColor = colors.blue)
 
@@ -1126,6 +1134,8 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                 onClick = {
                     // the web refuses Send without packaging and warranty months — the same here
                     if (termsMissing) { error = guardText; tab = 0 }
+                    // a line the server would drop in silence never leaves the phone (ledger 267)
+                    else if (lineGuard()) { error = lineGuardText; tab = 0 }
                     else { busy = true; error = null; scope.launch { val (ok, msg) = vm.submit(invitationId, sendBody()); busy = false; if (ok) { sent = true; onClose() } else error = msg } }
                 },
                 enabled = canSend, colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill, disabledContainerColor = colors.surface, disabledContentColor = colors.faint), modifier = Modifier.height(36.dp),
@@ -1209,23 +1219,32 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                                         OutlinedTextField(value = qtys[r.sku].orEmpty(), onValueChange = { qtys[r.sku] = it }, placeholder = { Text(stringResource(R.string.qty_field), color = colors.faint, fontSize = 12.sp) }, singleLine = true, shape = RoundedCornerShape(10.dp), colors = fc, textStyle = TextStyle(fontFamily = WorkisMono, fontSize = 13.sp, color = colors.ink).readingStep(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.width(76.dp))
                                         r.unit?.takeIf { it.isNotEmpty() }?.let { Text(it, fontFamily = WorkisMono, fontSize = 10.sp, color = colors.faint) }
                                     }
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         val list = r.list
+                                        // beside a 56dp box whose caption stands above it: the small words sit on the box's middle
+                                        val beside = Modifier.padding(bottom = 19.dp)
                                         if (list != null) {
                                             // the list price, faint; the discount moves the unit price
-                                            Text(stringResource(R.string.quote_list_word) + " " + WorkisMoney.text(list.toDouble(), null), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted, maxLines = 1, modifier = Modifier.weight(1f))
-                                            OutlinedTextField(value = discounts[r.sku].orEmpty(), onValueChange = { setDiscount(r, it) }, placeholder = { Text("0", color = colors.faint, fontSize = 12.sp) }, singleLine = true, shape = RoundedCornerShape(10.dp), colors = fc, textStyle = TextStyle(fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = colors.ink, textAlign = TextAlign.End).readingStep(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.width(76.dp).semantics { contentDescription = discountLabel })
-                                            Text("%", fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted)
+                                            Text(stringResource(R.string.quote_list_word) + " " + WorkisMoney.text(list.toDouble(), null), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted, maxLines = 1, modifier = beside.weight(1f))
+                                            val badPct = QuoteLineGuard.badDiscount(discounts[r.sku])
+                                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            BoxCaption(stringResource(R.string.discount_caption))
+                                            OutlinedTextField(value = discounts[r.sku].orEmpty(), onValueChange = { setDiscount(r, it) }, placeholder = { Text("0", color = colors.faint, fontSize = 12.sp) }, singleLine = true, shape = RoundedCornerShape(10.dp), colors = fc, textStyle = TextStyle(fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = if (badPct) colors.danger else colors.ink, textAlign = TextAlign.End).readingStep(), isError = badPct, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.width(76.dp).semantics { contentDescription = discountLabel })
+                                            }
+                                            Text("%", fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted, modifier = beside)
                                         } else if (!r.otherPrice.isNullOrEmpty()) {
                                             // the catalogue price is in another currency: a reference, nothing pre-filled, no discount
-                                            Text(stringResource(R.string.quote_list_word) + " " + r.otherPrice, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint, maxLines = 1, modifier = Modifier.weight(1f))
+                                            Text(stringResource(R.string.quote_list_word) + " " + r.otherPrice, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint, maxLines = 1, modifier = beside.weight(1f))
                                         } else Spacer(Modifier.weight(1f))
+                                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        BoxCaption(stringResource(R.string.unit_price_field))
                                         OutlinedTextField(value = prices[r.sku].orEmpty(), onValueChange = { setPrice(r, it) }, placeholder = { Text(stringResource(R.string.unit_price_field), color = colors.faint, fontSize = 12.sp) }, singleLine = true, shape = RoundedCornerShape(10.dp), colors = fc, textStyle = TextStyle(fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink, textAlign = TextAlign.End).readingStep(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.width(124.dp))
+                                        }
                                         if (pickable.size > 1) {
                                             // a free request: each line says its own currency
                                             CurrencyMenu(currencyOf(r) ?: pickable[0], pickable) { currencies[r.sku] = it }
                                         } else currencyOf(r)?.let { c ->
-                                            Text(c, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted)
+                                            Text(c, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted, modifier = beside)
                                         }
                                     }
                                     // the price is without VAT; the row's rate, when it carries one
@@ -1335,6 +1354,11 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
         }
     }
 }
+
+/** Ledger 267: a number box of the quote row says what it is, above it. */
+@Composable
+private fun BoxCaption(text: String) =
+    Text(text, fontSize = 10.sp, fontWeight = FontWeight.Medium, color = WorkisTheme.colors.faint, maxLines = 1, softWrap = false)
 
 @Composable
 private fun ComposerSumRow(label: String, value: BigDecimal, currency: String?, strong: Boolean) {
