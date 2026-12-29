@@ -2393,11 +2393,30 @@ private fun LetterPaper(l: Letter, index: Int, of: Int, sheet: PLQuoteSheet?, lo
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(PaperInk.copy(alpha = 0.08f)))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.total_label), fontSize = 12.sp, color = muted, modifier = Modifier.weight(1f))
-            Text(moneyLine(l.lines.map { it.second }), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = PaperInk, softWrap = false)
+        // the same three lines as the decision page's total box (ledger 268): the net, the VAT per rate — each
+        // picked line's own `vat` / rate as the server sent them — and the order total; no rate = the one "Toplam"
+        val sums = optionSums(l.lines.map { it.second })
+        if (sums.none { it.vats.isNotEmpty() }) {
+            PaperSum(stringResource(R.string.total_label), moneyLine(l.lines.map { it.second }), strong = true, muted = muted)
+        } else sums.forEach { s ->
+            if (s.vats.isEmpty()) PaperSum(stringResource(R.string.total_label), WorkisMoney.text(s.net, s.currency), strong = true, muted = muted)
+            else {
+                PaperSum(stringResource(R.string.goods_total_ex_vat), WorkisMoney.text(s.net, s.currency), strong = false, muted = muted)
+                s.vats.forEach { (rate, amount) -> PaperSum(vatLine(rate), WorkisMoney.text(amount, s.currency), strong = false, muted = muted) }
+                PaperSum(stringResource(R.string.order_total_inc_vat), WorkisMoney.text(s.gross, s.currency), strong = true, muted = muted)
+            }
         }
         if (facts.isNotEmpty()) Text(facts.joinToString(" · "), fontSize = 11.sp, lineHeight = 15.sp, color = muted)
+    }
+}
+
+/** One sum line of the order letter's paper (always the paper's own inks, light in both themes). */
+@Composable
+private fun PaperSum(label: String, value: String, strong: Boolean, muted: androidx.compose.ui.graphics.Color) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, fontSize = 12.sp, fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Normal, color = if (strong) PaperInk else muted, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(6.dp))
+        Text(value, fontFamily = WorkisMono, fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium, fontSize = if (strong) 14.sp else 12.sp, color = if (strong) PaperInk else muted, softWrap = false, maxLines = 1)
     }
 }
 

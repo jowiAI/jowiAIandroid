@@ -157,11 +157,14 @@ internal fun cmpParts(rows: List<CmpRow>, picks: Map<String, String>): List<CmpP
 }
 
 /** Sums of the server's `amount` and `vat` per currency — nothing is summed across currencies, no rate is applied here. */
-internal fun cmpSums(rows: List<CmpRow>, picks: Map<String, String>): List<CmpSum> {
+internal fun cmpSums(rows: List<CmpRow>, picks: Map<String, String>): List<CmpSum> =
+    optionSums(rows.mapNotNull { cmpChosen(it, picks) })
+
+/** The same sums over options already chosen (the order letter's paper, ledger 268): the server's `amount` / `vat` / rate, per currency. */
+internal fun optionSums(options: List<PLProposalOption>): List<CmpSum> {
     val net = LinkedHashMap<String, Double>()
     val vats = HashMap<String, LinkedHashMap<Double, Double>>()
-    rows.forEach { r ->
-        val o = cmpChosen(r, picks) ?: return@forEach
+    options.forEach { o ->
         val cur = o.currency.orEmpty()
         net[cur] = (net[cur] ?: 0.0) + (o.amount ?: 0.0)
         o.rate?.let { rate -> vats.getOrPut(cur) { LinkedHashMap() }.let { it[rate] = (it[rate] ?: 0.0) + (o.vat ?: 0.0) } }
