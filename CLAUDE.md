@@ -160,9 +160,14 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   a `ZoomThumb`, its OWN clickable: the tap ONLY enlarges, never picks, adds or ticks. `ImageZoomDialog` shows `r=card` at once, the
   name under it, "Tamam" / back closes; pinch + double tap zoom, past 1.5× the original (`r=master`) is fetched ONCE and swapped in.
   No key → nothing to tap. Images go through `ImageCache` (the shared client) — no image library.
-- A finished move is not the home page's (ledger 222, `PanelDesk.kt`): `ask/history/` rows carry `settled`; the Panel's "Son hareket"
-  line and Jowi's row read NOTHING when the LAST row's `settled` is true (`lastTurnSettled`) — no earlier turn is looked for. The Jowi
-  tab's own history is unchanged; "finished" is never derived from `listId` / `handedOff`.
+- A finished move is not the home page's (ledger 222, `PanelDesk.kt`): `ask/history/` rows carry `settled`; Jowi's row on the Panel
+  reads NOTHING when the LAST row's `settled` is true (`lastTurnSettled`) — no earlier turn is looked for. The Jowi tab's own history is
+  unchanged; "finished" is never derived from `listId` / `handedOff`. Ledger 255: the empty day's "Son hareket" line is GONE (the app
+  built it from a Jowi answer); it returns only when the server sends a business movement (`lastMove {at, text}`, requested) —
+  `panel_last_move` stays unused until then.
+- "Tahsil ettim" on an order's page (ledger 255, `OrderStageScreen.kt`): job `collect` with an `invoiceId` and not `suspended` → the door
+  under the invoice's facts; Cari's own dialog (invoice number, optional receipt no) → `invoices/{id}/collected/ {ref?}`, the sentence is
+  the page note, the stage is read again.
 - Tab sets: role 3/4 and 5 → Panel · Hesap · Jowi; others → Pazar|Başvuru · Hesap · Jowi. Talepler (`cases/`) is retired.
   A DRIVER seat (`workis.scope == "driver"`, ledger 187, `WorkspacesStore.isDriver`) → Rotam · Hesap only (no Pazar, Başvuru, Jowi;
   `company/` not asked); the scope is kept in prefs `workis_seat_scope` (no Pazar flash on launch) and wiped on sign-out.

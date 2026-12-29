@@ -335,7 +335,7 @@ private fun MarketHome(
                 }
                 if (c.isCarrier) add(DeskCount(cargoVm.board?.panelCount ?: 0, stringResource(R.string.cargo_title).lowercase()))
             }
-            MineCard(rows, badgesVm.badges?.invUnread, footer, deskVm.lastMove) { row ->
+            MineCard(rows, badgesVm.badges?.invUnread, footer) { row ->
                 when (row) {
                     is MineRow.Order -> row.o.id?.let { onOpen(MarketDest.Stage(it, MarketDest.Home)) }
                     is MineRow.Quoting -> row.q.listId?.let { onOpen(MarketDest.ListDetail(it, back = MarketDest.Home)) }

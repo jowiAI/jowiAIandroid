@@ -1,5 +1,9 @@
 package ai.workis.jowi.ui.screens.partner
 
+import ai.workis.jowi.ui.theme.readingStep
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.rememberCoroutineScope
+import ai.workis.jowi.ui.components.OutlinedTextField
 import ai.workis.jowi.data.WorkisClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -163,6 +167,11 @@ fun OrderStageScreen(
     var readyOpen by remember { mutableStateOf(false) }
     // "Faturayı öde" waits for the confirmation (ledger 91)
     var payAsk by remember { mutableStateOf<OrderJob?>(null) }
+    // ledger 255: the job whose "Tahsil ettim" waits for its optional receipt no
+    var collectAsk by remember { mutableStateOf<OrderJob?>(null) }
+    var collectRef by remember { mutableStateOf("") }
+    var collecting by remember { mutableStateOf(false) }
+    val collectScope = rememberCoroutineScope()
     var lineConfirm by remember { mutableStateOf<OrderJobLine?>(null) }
     // the line whose "Teslim ettim" waits for the confirmation (2026-10-05)
     var lineMark by remember { mutableStateOf<OrderJobLine?>(null) }
@@ -216,6 +225,7 @@ fun OrderStageScreen(
                         onContract = { onContract(o) },
                         onFund = { confirmFund = true },
                         onPay = { payAsk = j },
+                        onCollect = { collectRef = ""; collectAsk = j },
                         onReady = { readyOpen = true },
                         onConfirmLine = { lineConfirm = it },
                         onMarkLine = { lineMark = it },
@@ -292,6 +302,43 @@ fun OrderStageScreen(
             listOf(stringResource(R.string.invoice_pay_confirm), which).filter { it.isNotEmpty() }.joinToString("\n"),
             destructive = false, onDismiss = { payAsk = null },
         ) { j.invoiceId?.let { doors.payInvoice(it, after) } }
+    }
+    collectAsk?.let { j ->
+        // Cari's own question: the invoice number, an optional receipt no, then `invoices/{id}/collected/ {ref?}`
+        AlertDialog(
+            onDismissRequest = { collectAsk = null },
+            title = { Text(stringResource(R.string.cari_collected), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = colors.ink) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    j.number?.takeIf { it.isNotEmpty() }?.let { Text(it, fontFamily = WorkisMono, fontSize = 12.sp, color = colors.muted) }
+                    OutlinedTextField(
+                        collectRef, { collectRef = it }, singleLine = true,
+                        placeholder = { Text(stringResource(R.string.cari_ref_hint), fontSize = 14.sp, color = colors.faint) },
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, color = colors.ink).readingStep(),
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedBorderColor = colors.accentText, unfocusedBorderColor = colors.border),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val id = j.invoiceId.orEmpty(); val ref = collectRef.trim()
+                    collectAsk = null
+                    if (id.isEmpty() || collecting) return@TextButton
+                    collecting = true
+                    collectScope.launch {
+                        val (r, err) = partnerCall(Graph.language.value) {
+                            Graph.api.invoiceAction(id, "collected", ai.workis.jowi.data.jsonBody("ref" to ref.takeIf { it.isNotEmpty() }))
+                        }
+                        collecting = false
+                        vm.note = (if (r?.success == true) r.message else r?.error ?: r?.message)?.takeIf { it.isNotEmpty() } ?: err
+                        vm.load(orderId)
+                    }
+                }) { Text(stringResource(R.string.done), color = colors.accentText, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = { TextButton(onClick = { collectAsk = null }) { Text(stringResource(R.string.cancel), color = colors.muted) } },
+            containerColor = colors.surface,
+        )
     }
     payPage?.let { u -> PaymentWebView(u) { payPage = null; doors.load(); vm.load(orderId) } }
     buyAgain?.let { t -> BuyAgainSheet(t, onOpenList = onOpenList, onOrdered = { vm.load(orderId) }) { buyAgain = null } }
@@ -452,6 +499,7 @@ private fun JobView(
     onContract: () -> Unit,
     onFund: () -> Unit,
     onPay: () -> Unit,
+    onCollect: () -> Unit,
     onReady: () -> Unit,
     onConfirmLine: (OrderJobLine) -> Unit,
     onMarkLine: (OrderJobLine) -> Unit,
@@ -487,7 +535,7 @@ private fun JobView(
         // the carriers' quotes for this buyer's transport (ledger 176)
         "transport" -> TransportOffers(job, busy, onAcceptTransport)
         "lines" -> job.lines.orEmpty().forEach { l -> LineJob(l, busy, onConfirmLine, onMarkLine, onObject, onWithdraw) }
-        // the invoice's facts. Read-only for `collect` (there is no collect door in the app);
+        // the invoice's facts. `collect` adds "Tahsil ettim" under them (ledger 255);
         // `pay` (ledger 91) adds its button under them — an open objection holds it, and the
         // sentence stands where the button would
         "collect", "pay" -> {
@@ -502,6 +550,10 @@ private fun JobView(
                 }
             } else if (job.kind == "pay" && job.invoiceId != null) {
                 OrderDoorRow(WorkisIcons.CreditCard, stringResource(R.string.invoice_pay), enabled = !busy, onClick = onPay)
+            } else if (job.kind == "collect" && !job.invoiceId.isNullOrEmpty()) {
+                // the seller records the collection where the sentence asks for it (ledger 255; the door stood on
+                // Cari only). The server sends this job to the seller alone — nothing derived
+                OrderDoorRow(WorkisIcons.CheckCircle, stringResource(R.string.cari_collected), enabled = !busy, onClick = onCollect)
             }
         }
         else -> Unit

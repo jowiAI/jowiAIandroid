@@ -107,7 +107,6 @@ class PanelDeskViewModel : ViewModel() {
     val jowiRow: AskLine? get() = shown.let { rows -> rows.lastOrNull { it.kind == "lines" } ?: rows.lastOrNull { it.who != "user" } }
 
     /** The newest movement that is not the user's own — the empty day's "Son hareket". */
-    val lastMove: AskLine? get() = shown.lastOrNull { it.who != "user" }
 
     // Jowi speaks first (ledger 54, slice 4): due-now nudges from the buyer's own record.
     var nudges by mutableStateOf<List<Nudge>>(emptyList())
@@ -280,7 +279,6 @@ fun MineCard(
     rows: List<MineRow>,
     invUnread: Map<String, Int>?,
     footer: List<DeskCount>,
-    lastMove: AskLine?,
     onRow: (MineRow) -> Unit,
 ) {
     val colors = WorkisTheme.colors
@@ -305,7 +303,7 @@ fun MineCard(
         }
         Spacer(Modifier.height(6.dp))
         if (rows.isEmpty()) {
-            NothingWaiting(lastMove)
+            NothingWaiting()
         } else {
             rows.forEachIndexed { i, row ->
                 if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
@@ -380,20 +378,16 @@ private fun MineRowBody(icon: ImageVector, what: String, ref: String, trailing: 
     }
 }
 
-/** The empty day: one quiet sentence and, under it, the last thing that moved. */
+/**
+ * The empty day: one quiet sentence. "Son hareket" stood under it, built by the app from the newest Jowi answer —
+ * a Jowi answer is not a business movement (ledger 255). The line returns when the server names one
+ * (REQUESTED: `lastMove {at, text}`); `panel_last_move` stays in the catalogue.
+ */
 @Composable
-private fun NothingWaiting(last: AskLine?) {
+private fun NothingWaiting() {
     val colors = WorkisTheme.colors
     Column(Modifier.padding(vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(stringResource(R.string.panel_nothing_waiting), fontSize = 15.sp, color = colors.muted)
-        val line = firstLine(last?.text)
-        if (last != null && line != null) {
-            val head = listOf(stringResource(R.string.panel_last_move), whenLabel(last.at)).filter { it.isNotEmpty() }.joinToString(" · ")
-            Text(
-                "$head — ${line.replace("**", "")}",
-                fontFamily = WorkisMono, fontSize = 11.sp, color = colors.faint, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 
