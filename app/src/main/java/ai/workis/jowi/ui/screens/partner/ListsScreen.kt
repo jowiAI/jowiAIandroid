@@ -188,7 +188,17 @@ fun ListsMenu(vm: ListsViewModel) {
 @Composable
 fun ListsScreen(vm: ListsViewModel, onOpen: (String) -> Unit) {
     val colors = WorkisTheme.colors
-    LaunchedEffect(Unit) { ai.workis.jowi.data.ScreenContext.setPage("lists"); vm.load() } // Jowi's page (2026-09-19)
+    val jowiCtx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        // Jowi's page (2026-09-19); `setPage` also closes the scope of a list that is no longer on screen
+        ai.workis.jowi.data.ScreenContext.setPage("lists")
+        // ledger 247: what THIS page draws, for Jowi
+        ai.workis.jowi.data.ScreenContext.set(
+            ai.workis.jowi.data.TradeScreenLabels.LISTS, visible = ai.workis.jowi.data.TradeScreenLabels.lists(jowiCtx::getString),
+            title = jowiCtx.getString(R.string.lists_title),
+        )
+        vm.load()
+    }
     // changes/ (2026-10-03): the `lists` stamp moved → re-read. Nothing is typed here, so the
     // pill never draws and the watcher may sit outside the column.
     ChangesWatch("lists", "quotes") { vm.load() } // + quotes (ledger 87)

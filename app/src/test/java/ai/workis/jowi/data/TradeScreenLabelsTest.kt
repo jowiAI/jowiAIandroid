@@ -70,4 +70,31 @@ class TradeScreenLabelsTest {
         assertNull(ScreenContext.current)
         ScreenContext.clear()
     }
+
+    @Test fun aListPageNamesItsStageAndOnePrimary() {
+        val draft = TradeScreenLabels.listDetail(s, draft = true, quoting = false)
+        assertEquals(listOf(s(R.string.request_quotes)), draft.filter { it.style == VisStyle.PRIMARY }.map { it.label })
+        assertFalse(draft.any { it.label == s(R.string.award_action) })
+        val quoting = TradeScreenLabels.listDetail(s, draft = false, quoting = true)
+        assertEquals(listOf(s(R.string.award_action)), quoting.filter { it.style == VisStyle.PRIMARY }.map { it.label })
+        assertFalse(quoting.any { it.label == s(R.string.request_quotes) })
+        val done = TradeScreenLabels.listDetail(s, draft = false, quoting = false)
+        assertTrue(done.none { it.style == VisStyle.PRIMARY })
+        listOf(draft, quoting, done, TradeScreenLabels.lists(s)).forEach { assertTrue(it.size <= 60) }
+    }
+
+    @Test fun aClosedListScopesNothingAndTheTitleIsKept() {
+        ScreenContext.openList("7", "Mutfak", draft = true)
+        ScreenContext.set(TradeScreenLabels.LIST_DETAIL, jsonBody("status" to "draft"), TradeScreenLabels.listDetail(s, true, false))
+        assertNull(ScreenContext.current?.title)
+        ScreenContext.openList("7", "Mutfak", draft = true) // the same list read again keeps its snapshot
+        assertEquals("buyer.list_detail", ScreenContext.current?.screen)
+        ScreenContext.setPage("lists")
+        assertNull(ScreenContext.openListId); assertNull(ScreenContext.current)
+        ScreenContext.set(TradeScreenLabels.LISTS, visible = TradeScreenLabels.lists(s), title = "Satın alma listeleri")
+        assertEquals("Satın alma listeleri", ScreenContext.current?.title)
+        ScreenContext.openList("8", null)
+        assertNull(ScreenContext.current)
+        ScreenContext.clear()
+    }
 }

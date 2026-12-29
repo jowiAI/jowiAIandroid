@@ -47,6 +47,11 @@ object ScreenContext {
         val visible: List<VisibleItem>,
         /** Concierge: the seller whose catalogue is open (console seats). */
         val seller: String? = null,
+        /**
+         * What the READER calls the screen (ledger 246) — the Jowi tab prints it as the ask's scope
+         * ("Teklif istekleri | Genel"). null = no scope shown. Never sent.
+         */
+        val title: String? = null,
     )
 
     @Volatile
@@ -82,23 +87,31 @@ object ScreenContext {
     fun setPage(page: String) {
         this.page = page; openListId = null; openListTitle = null; openListDraft = false
         // a trade screen's snapshot (ledgers 239 / 245) never rides along from another page; those screens write theirs after this
-        if (current?.screen == TradeScreenLabels.SCREEN || current?.screen == TradeScreenLabels.QUOTES) current = null
+        dropTrade()
     }
+
+    /** A trade screen's snapshot stands only while that screen is the one on screen. */
+    private fun dropTrade() { if (current?.screen in TradeScreenLabels.ALL) current = null }
 
     /** The list detail: its page is `lists` and the list rides as the scope. */
     fun openList(id: String, title: String?, draft: Boolean = false) {
+        // another list's (or Listeler's) snapshot never stands for this one; the list page writes its own once it is read
+        if (id != openListId) dropTrade()
         page = "lists"; openListId = id; openListTitle = title?.takeIf { it.isNotEmpty() }; openListDraft = draft
     }
 
     /** The list left the screen (closed inside the Jowi tab): the page stays, the scope goes. */
-    fun closeList() { openListId = null; openListTitle = null; openListDraft = false }
+    fun closeList() {
+        openListId = null; openListTitle = null; openListDraft = false
+        if (current?.screen == TradeScreenLabels.LIST_DETAIL) current = null
+    }
 
-    fun set(screen: String, state: JsonObject? = null, visible: List<VisibleItem>, seller: String? = null) {
+    fun set(screen: String, state: JsonObject? = null, visible: List<VisibleItem>, seller: String? = null, title: String? = null) {
         val labels = visible.map { it.copy(label = it.label.trim()) }
             .filter { it.label.isNotEmpty() }
             .distinctBy { it.label }
             .take(60)
-        current = Snapshot(screen, state?.takeIf { it.isNotEmpty() }, labels, seller?.takeIf { it.isNotEmpty() })
+        current = Snapshot(screen, state?.takeIf { it.isNotEmpty() }, labels, seller?.takeIf { it.isNotEmpty() }, title?.takeIf { it.isNotEmpty() })
     }
 
     fun clear() { current = null; page = null; openListId = null; openListTitle = null; openListDraft = false }

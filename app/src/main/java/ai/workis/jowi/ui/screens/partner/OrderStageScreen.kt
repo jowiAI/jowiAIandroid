@@ -175,6 +175,7 @@ fun OrderStageScreen(
         ai.workis.jowi.data.ScreenContext.set(
             ai.workis.jowi.data.TradeScreenLabels.SCREEN, ai.workis.jowi.data.jsonBody("view" to "order", "po" to jowiPo.ifEmpty { null }),
             ai.workis.jowi.data.TradeScreenLabels.orderStage(jowiCtx::getString),
+            title = jowiPo.ifEmpty { jowiCtx.getString(R.string.orders_screen_title) },
         )
     }
     /** A door's answer: the sentence is this screen's note; a yes re-reads the stage. */

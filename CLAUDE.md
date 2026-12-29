@@ -519,6 +519,15 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `standingCount > 0` (said again when they arrive), the form names `standing_toggle` only when the switch is drawn and `send_quote` is its
   one `primary`. The form is its own destination here, so the page writes its labels again when it comes back. `setPage` drops this
   snapshot as well. The form's note field is `quote_note_title` / `quote_note_placeholder` (never the buyer's `note_title`).
+- The Jowi tab names the screen the asker came from (ledger 246): `ScreenContext.Snapshot.title` (never sent) — Siparişler, an order's
+  number, "Tekrar al", "Teklif istekleri", "Teklif gönder", "Satın alma listeleri". With no list open and a titled snapshot the tab's
+  scope picker reads "<title> | Genel"; a newly arrived scope starts on the screen; on "Genel" the ask goes WITHOUT `screen` / `state` /
+  `visible` (`JowiViewModel.screenCtx`), `page` as before. An untitled snapshot (catalogue, Firma, a list's page) is sent as it always was.
+- The list pages tell Jowi too (ledger 247, `TradeScreenLabels.lists` / `listDetail`): Listeler = `buyer.lists`; a list's page =
+  `buyer.list_detail`, `state {status}` as the server says it, labels by stage — draft: `request_quotes` the one `primary`; quoting:
+  `award_action`; ordered / closed: none. No title on the list's page (the scope keeps the LIST's name, `ctxList` as before).
+  `ScreenContext` drops a trade snapshot (`TradeScreenLabels.ALL`) on `setPage`, on `openList` of ANOTHER list and (the list page's own)
+  on `closeList`. Ledger 248: the pick card's variant button wraps (no `maxLines`) — a long variant is read whole.
 - "Kimden": a name several member firms fit (ledger 243, `data/QuoteFromChoices.kt`, `ListDetailScreen.kt` `QuoteFromDialog`): the reading's
   `choices` (raw; a key as text or number, read as text) with no `ask` → under the reading the server's `choose` sentence and one switch
   per firm, ALL ON; a new reading resets them. "Evet, böyle" sends `QuoteFromChoices.merged` — the record as it came plus the firms still

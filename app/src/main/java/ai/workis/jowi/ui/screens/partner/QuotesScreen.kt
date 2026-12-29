@@ -234,6 +234,7 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
         ai.workis.jowi.data.ScreenContext.set(
             ai.workis.jowi.data.TradeScreenLabels.QUOTES, ai.workis.jowi.data.jsonBody("view" to "list"),
             ai.workis.jowi.data.TradeScreenLabels.quotes(jowiCtx::getString, phoneDoor, standingDoor),
+            title = jowiCtx.getString(R.string.quotes_title),
         )
     }
     var pdf by remember { mutableStateOf<Pair<String, String>?>(null) } // url to title
@@ -906,6 +907,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
         ai.workis.jowi.data.ScreenContext.set(
             ai.workis.jowi.data.TradeScreenLabels.QUOTES, ai.workis.jowi.data.jsonBody("view" to "quote_form"),
             ai.workis.jowi.data.TradeScreenLabels.quoteForm(jowiCtx::getString, standingForm != null),
+            title = jowiCtx.getString(R.string.send_quote),
         )
     }
     // ledger 196: the load the seller states beside the packaging — all optional, never in the Send guard

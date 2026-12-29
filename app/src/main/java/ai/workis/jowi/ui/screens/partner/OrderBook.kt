@@ -531,6 +531,7 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
         ai.workis.jowi.data.ScreenContext.set(
             ai.workis.jowi.data.TradeScreenLabels.SCREEN, ai.workis.jowi.data.jsonBody("view" to "buy_again", "po" to o.po.orEmpty()),
             ai.workis.jowi.data.TradeScreenLabels.buyAgain(jowiCtx::getString, o.canOrderNow, o.canAskSeller, o.direct?.askBinds),
+            title = jowiCtx.getString(R.string.buy_again),
         )
     }
     val anyTicked = ticked.values.any { it }

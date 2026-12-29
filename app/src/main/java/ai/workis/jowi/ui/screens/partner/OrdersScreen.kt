@@ -349,6 +349,7 @@ fun OrdersScreen(
         ai.workis.jowi.data.ScreenContext.set(
             ai.workis.jowi.data.TradeScreenLabels.SCREEN, ai.workis.jowi.data.jsonBody("view" to "list"),
             ai.workis.jowi.data.TradeScreenLabels.orders(jowiCtx::getString),
+            title = jowiCtx.getString(R.string.orders_screen_title),
         )
         vm.load()
     }

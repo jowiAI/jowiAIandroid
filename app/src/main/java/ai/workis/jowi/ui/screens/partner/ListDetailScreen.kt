@@ -786,6 +786,17 @@ fun ListDetailScreen(listId: String, onBack: () -> Unit, onThread: (String) -> U
     val d = vm.detail
     // Jowi's page + scope: "bu listede kaç kalem var?" is answered from THIS list (2026-09-19)
     LaunchedEffect(listId, d?.list?.title, d?.isDraft) { ai.workis.jowi.data.ScreenContext.openList(listId, d?.list?.title, d?.isDraft == true) }
+    // ledger 247: what THIS list's page draws at its stage; the scope's name stays the list's (no title here)
+    val jowiCtx = androidx.compose.ui.platform.LocalContext.current
+    val jowiStatus = d?.list?.status
+    LaunchedEffect(listId, jowiStatus) {
+        if (jowiStatus == null) return@LaunchedEffect
+        ai.workis.jowi.data.ScreenContext.openList(listId, d?.list?.title, d?.isDraft == true)
+        ai.workis.jowi.data.ScreenContext.set(
+            ai.workis.jowi.data.TradeScreenLabels.LIST_DETAIL, ai.workis.jowi.data.jsonBody("status" to jowiStatus),
+            ai.workis.jowi.data.TradeScreenLabels.listDetail(jowiCtx::getString, jowiStatus == "draft", jowiStatus == "quoting"),
+        )
+    }
     var pickItem by remember { mutableStateOf<PLItem?>(null) }
     // open the pick sheet straight on this candidate's variant list (`needs_variant`)
     var pickVariantCpid by remember { mutableStateOf<String?>(null) }

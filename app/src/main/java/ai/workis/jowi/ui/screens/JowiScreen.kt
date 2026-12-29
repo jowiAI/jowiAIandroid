@@ -432,6 +432,13 @@ class JowiViewModel : ViewModel() {
     private fun ctxList(): String? = if (scopeGeneral) null else ScreenContext.openListId
 
     /**
+     * The screen the asker came from (ledger 246): while its name is the scope (no list open) and the
+     * asker chose "Genel", the ask goes without `screen` / `state` / `visible`.
+     */
+    private fun screenCtx(): ScreenContext.Snapshot? =
+        ScreenContext.current?.takeUnless { scopeGeneral && ScreenContext.openListId == null && it.title != null }
+
+    /**
      * Which list (2026-10-02): asked from an open DRAFT list with the scope on it, the picks
      * join THAT list; anywhere else a new list named by the item (no `title`). A listId no
      * longer open silently becomes a new list server-side — `appended` says which.
@@ -792,7 +799,7 @@ class JowiViewModel : ViewModel() {
         val use = if (picks != null) line.match?.use?.takeIf { it.isNotEmpty() } else null
         lines[idx] = lines[idx].copy(collecting = true, collectError = null)
         viewModelScope.launch {
-            val ctx = ScreenContext.current
+            val ctx = screenCtx()
             var refusal: String? = null
             val r = runCatching {
                 Graph.api.ask(
@@ -961,7 +968,7 @@ class JowiViewModel : ViewModel() {
             try {
                 // where the user is (2026-09-17): the server resolves "bu ürün" /
                 // "sağ üstteki düğme" against the snapshot the screens wrote
-                val ctx = ScreenContext.current
+                val ctx = screenCtx()
                 val r = if (photo != null) {
                     // multipart: `image` + the same fields as form values. A photo is a product ask
                     // wherever it is sent from — no list / need context travels with it
@@ -1271,8 +1278,12 @@ fun JowiScreen(photo: Boolean = false, ordersPage: Boolean = false, vm: JowiView
     // [ <list> | Genel ] — "Genel" drops ctxList; no list, no picker
     val openListId = ScreenContext.openListId
     val openListTitle = ScreenContext.openListTitle
-    LaunchedEffect(openListId) {
-        if (openListId != vm.scopeFor) { vm.scopeFor = openListId; vm.scopeGeneral = false }
+    // no list open: the SCREEN the asker came from is the scope (ledger 246) — the tab hides that screen,
+    // so its name is the only sign of what Jowi knows. A newly arrived one starts scoped.
+    val screenTitle = if (openListId == null) ScreenContext.current?.title else null
+    val scopeKey = openListId ?: screenTitle
+    LaunchedEffect(scopeKey) {
+        if (scopeKey != vm.scopeFor) { vm.scopeFor = scopeKey; vm.scopeGeneral = false }
     }
 
     Column(
@@ -1284,7 +1295,7 @@ fun JowiScreen(photo: Boolean = false, ordersPage: Boolean = false, vm: JowiView
     ) {
         Spacer(Modifier.height(24.dp))
         Text("Jowi", style = MaterialTheme.typography.headlineMedium, color = colors.ink)
-        if (openListId != null) {
+        if (scopeKey != null) {
             Spacer(Modifier.height(10.dp))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf(false, true).forEachIndexed { i, general ->
@@ -1299,7 +1310,7 @@ fun JowiScreen(photo: Boolean = false, ordersPage: Boolean = false, vm: JowiView
                         ),
                     ) {
                         Text(
-                            if (general) stringResource(R.string.jowi_scope_general) else openListTitle ?: stringResource(R.string.jowi_scope_this_list),
+                            if (general) stringResource(R.string.jowi_scope_general) else if (openListId == null) screenTitle.orEmpty() else openListTitle ?: stringResource(R.string.jowi_scope_this_list),
                             fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -2393,8 +2404,9 @@ private fun VariantPicker(variants: List<AskVariant>, sku: String, enabled: Bool
         ) {
             Text(
                 chosen?.let { variantText(it) } ?: stringResource(R.string.match_variant_unset),
-                fontSize = 13.sp, color = if (chosen != null) colors.ink else colors.muted,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                // wraps with its real height (ledger 248): a long variant is read whole, the card measures what it draws
+                fontSize = 13.sp, lineHeight = 18.sp, color = if (chosen != null) colors.ink else colors.muted,
+                modifier = Modifier.weight(1f, fill = false),
             )
             Spacer(Modifier.width(6.dp))
             Text("▾", fontSize = 12.sp, color = colors.faint)
