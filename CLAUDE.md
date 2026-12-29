@@ -508,6 +508,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   with a green tick, the buyer's name, `poNumbers` (mono, selectable), `phone_order_not_signed` (beige) on `signed == false`; then
   `phone_order_send`: `message.text` selectable, `phone_order_whatsapp` = ACTION_VIEW `message.whatsapp` as sent, `phone_order_share` =
   ACTION_SEND, footer `phone_order_send_hint` (ledger 203); the bar keeps "Tamam", Teklifler reads again.
+- The phone order lives on the Panel (ledger 262, replacing where 202 / 205 drew it): for a seller while `phoneForm.can`, a door chip
+  `phone_order_title` (`WorkisIcons.Phone`) after Siparişler that opens the SAME sheet (`DeskDoor.action` — a sheet, not a page); not
+  `can` = no chip. Every `pendingFixes` row waits in "Sizde" (`MineRow.PhoneFix`: `phone_fix_says` + the note in quotes, "order no ·
+  buyer" under it) and a tap opens `PhoneFixSheet`; both re-read the Panel. The sheet's form opens with `phone_order_hint`. Teklif
+  istekleri draws no door and no corrections — only `PhoneOrderWhy` (the server's `why` while not `can`); its Jowi labels never name
+  the phone order.
 - The seller's correction of a phone order (ledger 205, `PhoneOrderSheet.kt` `PhoneFixSection` / `PhoneFixSheet`, `PhoneOrderFix` in
   `PhoneOrderModels.kt`): `seller/phone-order/` › `fixes` is kept RAW (`pendingFixes`; an odd shape = none, never hides the door). Teklifler
   draws one section per fix ABOVE the phone order door whatever `can` says: `phone_fix_says` (`WorkisIcons.Bubble`), buyer + order number

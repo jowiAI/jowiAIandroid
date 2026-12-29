@@ -63,6 +63,7 @@ import ai.workis.jowi.data.statusMessage
 import ai.workis.jowi.data.OrderQuoting
 import ai.workis.jowi.data.PartnerBadges
 import ai.workis.jowi.data.PartnerOrder
+import ai.workis.jowi.data.PhoneOrderFix
 import ai.workis.jowi.data.TransportRequest
 import ai.workis.jowi.data.transportOwed
 import ai.workis.jowi.data.SellerInvitation
@@ -245,6 +246,8 @@ sealed interface MineRow {
     data class Invite(val inv: SellerInvitation) : MineRow
     /** Ledger 256: a carrier's transport request still open and not priced — a quote is owed. */
     data class Transport(val r: TransportRequest) : MineRow
+    /** Ledger 262: a customer said a figure of a phone order is wrong — it waits for the seller. */
+    data class PhoneFix(val fix: PhoneOrderFix) : MineRow
 }
 
 /**
@@ -254,6 +257,7 @@ sealed interface MineRow {
 fun mineRows(
     orders: List<PartnerOrder>?, quoting: List<OrderQuoting>, invitations: List<SellerInvitation>?, isBuyer: Boolean, isSeller: Boolean,
     transport: List<TransportRequest>? = null,
+    phoneFixes: List<PhoneOrderFix> = emptyList(),
 ): List<MineRow> {
     val mine = orders.orEmpty()
         .filter { it.next?.who == "me" && !it.next?.text.isNullOrBlank() && it.id != null }
@@ -261,7 +265,8 @@ fun mineRows(
         .map { MineRow.Order(it) }
     val q = if (isBuyer) quoting.filter { it.listId != null }.map { MineRow.Quoting(it) } else emptyList()
     val inv = if (isSeller) invitations.orEmpty().filter { it.isOpen }.map { MineRow.Invite(it) } else emptyList()
-    return mine + q + inv + transportOwed(transport).map { MineRow.Transport(it) }
+    val fixes = if (isSeller) phoneFixes.map { MineRow.PhoneFix(it) } else emptyList()
+    return mine + q + inv + transportOwed(transport).map { MineRow.Transport(it) } + fixes
 }
 
 /** `next.job` → the row's icon (the sentence beside it carries the meaning). */
@@ -371,6 +376,12 @@ private fun MineRowView(row: MineRow, invUnread: Map<String, Int>?, onClick: () 
             what = listOfNotNull(stringResource(R.string.transport_quote_action), row.r.route).filter { it.isNotEmpty() }.joinToString(" · "),
             ref = row.r.number.orEmpty(), trailing = null, onClick = onClick,
         )
+        is MineRow.PhoneFix -> MineRowBody(
+            icon = WorkisIcons.Bubble,
+            what = listOfNotNull(stringResource(R.string.phone_fix_says), row.fix.note?.takeIf { it.isNotEmpty() }?.let { "“$it”" }).joinToString(" "),
+            ref = listOfNotNull(row.fix.poNumber, row.fix.buyer).filter { it.isNotEmpty() }.joinToString(" · "),
+            trailing = null, onClick = onClick,
+        )
     }
 }
 
@@ -414,7 +425,11 @@ private fun NothingWaiting(last: PartnerBadges.LastMove?) {
 // ---------- doors
 
 /** One door of the capsule row; `badge` = the page's unread circle in words. */
-data class DeskDoor(val label: String, val icon: ImageVector, val count: Int?, val badge: String?, val dest: MarketDest)
+data class DeskDoor(
+    val label: String, val icon: ImageVector, val count: Int?, val badge: String?, val dest: MarketDest,
+    /** A door that opens a sheet instead of a page (the phone order, ledger 262); `dest` is then not used. */
+    val action: (() -> Unit)? = null,
+)
 
 /** The doors as a wrapping row of capsules — content surfaces, no tinted primary (the desk has no main action). */
 @OptIn(ExperimentalLayoutApi::class)
@@ -428,7 +443,7 @@ fun DoorRow(doors: List<DeskDoor>, onOpen: (MarketDest) -> Unit) {
                     .clip(CircleShape)
                     .background(colors.surface, CircleShape)
                     .border(1.dp, colors.border, CircleShape)
-                    .clickable { onOpen(d.dest) }
+                    .clickable { d.action?.invoke() ?: onOpen(d.dest) }
                     .padding(horizontal = 14.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp),

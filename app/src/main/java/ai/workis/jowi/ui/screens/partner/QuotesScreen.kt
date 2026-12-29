@@ -240,20 +240,17 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
     LaunchedEffect(Unit) { ai.workis.jowi.data.ScreenContext.setPage("quotes"); vm.load() } // Jowi's page (2026-09-19)
     // ledger 245: what THIS page draws, for Jowi — said again when the doors arrive with the data
     val jowiCtx = androidx.compose.ui.platform.LocalContext.current
-    val phoneDoor = vm.phoneForm?.can == true
     val standingDoor = vm.standingCount > 0
-    LaunchedEffect(phoneDoor, standingDoor) {
+    LaunchedEffect(standingDoor) {
         ai.workis.jowi.data.ScreenContext.setPage("quotes")
         ai.workis.jowi.data.ScreenContext.set(
             ai.workis.jowi.data.TradeScreenLabels.QUOTES, ai.workis.jowi.data.jsonBody("view" to "list"),
-            ai.workis.jowi.data.TradeScreenLabels.quotes(jowiCtx::getString, phoneDoor, standingDoor),
+            ai.workis.jowi.data.TradeScreenLabels.quotes(jowiCtx::getString, phone = false, standing = standingDoor),
             title = jowiCtx.getString(R.string.quotes_title),
         )
     }
     var pdf by remember { mutableStateOf<Pair<String, String>?>(null) } // url to title
     var reviseFor by remember { mutableStateOf<SellerInvitation?>(null) }
-    var phoneOrder by remember { mutableStateOf(false) }
-    var phoneFix by remember { mutableStateOf<ai.workis.jowi.data.PhoneOrderFix?>(null) }
     var standing by remember { mutableStateOf(false) }
     val all = vm.invitations
     // ledger 258: two piles — the requests still owed a quote, and everything already answered (sent, won, lost,
@@ -266,11 +263,9 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(stringResource(R.string.quotes_sub), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted) }
         item { NoteBand(vm.note) }
-        vm.phoneForm?.let { f ->
-            // ledger 205: a customer said a figure of a phone order is wrong — above the door, whatever `can` says
-            items(f.pendingFixes, key = { "fix-" + it.orderId }) { fix -> PhoneFixSection(fix) { phoneFix = fix } }
-            item { PhoneOrderDoor(f) { phoneOrder = true } }
-        }
+        // ledger 262: the phone order's door and its waiting corrections stand on the Panel; only the server's
+        // reason for NOT offering the door stays here
+        vm.phoneForm?.takeIf { it.can != true && !it.why.isNullOrEmpty() }?.let { f -> item { PhoneOrderWhy(f) } }
         // ledger 238: the permissions the seller gave — only while one stands
         if (vm.standingCount > 0) item { StandingDoorRow(vm.standingCount) { standing = true } }
         when {
@@ -323,10 +318,6 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
         onDismissRequest = { standing = false },
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) { StandingPricesScreen(onCount = { vm.standingCount = it }) { standing = false } }
-    if (phoneOrder) vm.phoneForm?.let { f -> PhoneOrderSheet(f, onOpened = { vm.load() }) { phoneOrder = false } }
-    phoneFix?.let { fix ->
-        PhoneFixSheet(fix, onDone = { said -> phoneFix = null; vm.note = said; vm.load() }) { phoneFix = null }
-    }
     reviseFor?.let { inv ->
         AlertDialog(
             onDismissRequest = { reviseFor = null },

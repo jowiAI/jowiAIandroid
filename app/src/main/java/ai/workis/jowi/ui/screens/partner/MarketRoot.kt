@@ -268,6 +268,9 @@ private fun MarketHome(
     val c = (seat as? PartnerSeatState.Seat)?.company
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
+    // ledger 262: the phone order's sheet and a waiting correction's sheet open from the Panel
+    var phoneOrder by remember { mutableStateOf(false) }
+    var phoneFix by remember { mutableStateOf<ai.workis.jowi.data.PhoneOrderFix?>(null) }
     // the whole desk, read on appear, on pull and when a watched scope moved — no timer
     fun load(company: PartnerCompany, onHistory: () -> Unit = {}) {
         // the menu circles, one reading per visit (`feed.badges`)
@@ -283,6 +286,8 @@ private fun MarketHome(
         scope.launch { deskVm.loadNudges(company.isBuyer) }
     }
     LaunchedEffect(c?.isBuyer, c?.isSeller, c?.isCarrier) { if (c != null) load(c) }
+    if (phoneOrder) quotesVm.phoneForm?.let { f -> PhoneOrderSheet(f, onOpened = { c?.let { load(it) } }) { phoneOrder = false } }
+    phoneFix?.let { fix -> PhoneFixSheet(fix, onDone = { phoneFix = null; c?.let { load(it) } }) { phoneFix = null } }
     PullToRefreshBox(
         isRefreshing = refreshing,
         onRefresh = {
@@ -328,7 +333,8 @@ private fun MarketHome(
             // ledger 188: a preparing seat's own sends are not in `counts` — the board's rows keep the door
             val nApprovals = approvalsVm.doorCount
             val rows = mineRows(orders, ordersVm.quoting, quotesVm.invitations, c.isBuyer, c.isSeller,
-                transport = if (c.isCarrier) cargoVm.transport?.requests else null)
+                transport = if (c.isCarrier) cargoVm.transport?.requests else null,
+                phoneFixes = quotesVm.phoneForm?.pendingFixes.orEmpty())
             val footer = buildList {
                 add(DeskCount(nApprovals, stringResource(R.string.panel_approvals_word)))
                 // the orders still RUNNING (ledger 226) — a finished order is not a waiting job
@@ -346,6 +352,7 @@ private fun MarketHome(
                     is MineRow.Quoting -> row.q.listId?.let { onOpen(MarketDest.ListDetail(it, back = MarketDest.Home)) }
                     is MineRow.Invite -> onOpen(MarketDest.Quotes)
                     is MineRow.Transport -> onOpen(MarketDest.Cargo)
+                    is MineRow.PhoneFix -> phoneFix = row.fix
                 }
             }
 
@@ -369,6 +376,9 @@ private fun MarketHome(
                 if (c.isSeller) add(DeskDoor(stringResource(R.string.quotes_title), WorkisIcons.Sparkle, openInv, quotesBadge, MarketDest.Quotes))
                 if (c.isCarrier) add(DeskDoor(stringResource(R.string.cargo_title), WorkisIcons.Truck, cargoVm.board?.panelCount, newLine(badgesVm.page("kargo")), MarketDest.Cargo))
                 add(DeskDoor(stringResource(R.string.orders_screen_title), WorkisIcons.DocText, ordersVm.orderCount, unread.takeIf { it > 0 }?.let { "$it $unreadWord" }, MarketDest.Orders))
+                // ledger 262: the seller's own start (a customer on the line) — a door of the Panel, only while the
+                // server says `can`; it opens the sheet, not a page
+                if (c.isSeller && quotesVm.phoneForm?.can == true) add(DeskDoor(stringResource(R.string.phone_order_title), WorkisIcons.Phone, null, null, MarketDest.Home) { phoneOrder = true })
                 if (c.isBuyer) add(DeskDoor(stringResource(R.string.panel_lists_door), WorkisIcons.Tray, lists?.size, newLine(badgesVm.page("lists")), MarketDest.Lists))
                 // Ürünler for every firm that buys or sells (ledger 207): the catalogue for a seller, where selling
                 // starts for a firm that only buys. The number is the PUBLISHED products, what waits in review is

@@ -72,26 +72,14 @@ import ai.workis.jowi.ui.theme.readingStep
 import kotlinx.coroutines.launch
 
 /**
- * The phone order's door on Teklifler (ledger 202): `can` → a row that opens the form, its hint
- * under it; not `can` with a `why` → the title and the sentence, nothing to press; else nothing.
+ * The phone order's door is a chip on the Panel (ledger 262). Teklifler keeps only the server's reason for NOT
+ * offering it: not `can` with a `why` → the title and the sentence, nothing to press; else nothing.
  */
 @Composable
-internal fun PhoneOrderDoor(form: PhoneOrderForm, onOpen: () -> Unit) {
+internal fun PhoneOrderWhy(form: PhoneOrderForm) {
     val colors = WorkisTheme.colors
     val why = form.why.orEmpty()
-    if (form.can == true) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SurfaceCard {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen)) {
-                    Icon(WorkisIcons.Phone, contentDescription = null, tint = Kiremit500, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.phone_order_title), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
-                    Text("›", fontSize = 16.sp, color = colors.faint)
-                }
-            }
-            Text(stringResource(R.string.phone_order_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
-        }
-    } else if (why.isNotEmpty()) {
+    if (form.can != true && why.isNotEmpty()) {
         FormSection(stringResource(R.string.phone_order_title)) {
             Text(why, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
         }
@@ -167,7 +155,11 @@ internal fun PhoneOrderSheet(form: PhoneOrderForm, onOpened: () -> Unit, onClose
                     draft = draft.copy(lines = draft.lines + PhoneOrderLine(of.sku.orEmpty(), of.name?.takeIf { it.isNotEmpty() } ?: of.sku.orEmpty(), of.currency, price = WorkisMoney.field(of.price)))
                     picking = false
                 }
-                else -> PhoneOrderFields(form, draft, offers, error, onDraft = { draft = it }) { picking = true }
+                else -> {
+                    // the door's sentence, since the door is a chip on the Panel (ledger 262)
+                    Text(stringResource(R.string.phone_order_hint), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted)
+                    PhoneOrderFields(form, draft, offers, error, onDraft = { draft = it }) { picking = true }
+                }
             }
         }
     }
@@ -411,28 +403,6 @@ private fun PhoneFixWho(fix: PhoneOrderFix) {
         Text(fix.poNumber.orEmpty(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
     }
     fix.note?.takeIf { it.isNotEmpty() }?.let { Text("“$it”", fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink) }
-}
-
-/**
- * Teklifler, above the phone order's door and whatever `can` says: a customer said a figure of a
- * phone order is wrong — it waits for the seller. The row opens the correction sheet.
- */
-@Composable
-internal fun PhoneFixSection(fix: PhoneOrderFix, onCorrect: () -> Unit) {
-    val colors = WorkisTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PhoneFixSays()
-        SurfaceCard {
-            PhoneFixWho(fix)
-            Hairline()
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onCorrect)) {
-                Icon(WorkisIcons.Pencil, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.phone_fix_correct), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
-                Text("›", fontSize = 16.sp, color = colors.faint)
-            }
-        }
-    }
 }
 
 /**
