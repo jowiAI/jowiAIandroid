@@ -430,32 +430,37 @@ private fun InvitationCard(inv: SellerInvitation, unread: Int, loadGen: Int, onC
 private fun InvitationHeader(inv: SellerInvitation) {
     val colors = WorkisTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        // ledger 263: the firm is the heading (the product name's size), the stage's number or word beside it;
+        // `buyer.city` is not drawn — the delivery place beneath says where
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // the buyer's own words — never recased; shrinks to 80 % before it truncates
-            BasicText(
-                inv.caseTitle?.takeIf { it.isNotEmpty() } ?: inv.request?.takeIf { it.isNotEmpty() } ?: "—",
-                style = LocalTextStyle.current.merge(TextStyle(fontFamily = WorkisSans, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = colors.ink)),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(minFontSize = 12.8.sp, maxFontSize = 16.sp, stepSize = 0.4.sp),
-                modifier = Modifier.weight(1f),
+            Text(
+                inv.buyer?.short.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.accentText,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
-            // ledger 107: a request born from a list is titled "Teklif talebi · 10.11.2026" by the
-            // server (the list's name never reaches the seller) — the day would stand twice
-            inv.createdAt?.takeIf { inv.isListRfq != true && it.isNotEmpty() }?.let {
-                Spacer(Modifier.width(10.dp))
-                Text(WorkisClock.day(it), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint, softWrap = false, maxLines = 1)
-            }
+            HeaderMeta(inv)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val buyer = buildAnnotatedString {
-                withStyle(SpanStyle(fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = readingSize(12.sp), color = colors.accentText)) { append(inv.buyer?.short.orEmpty()) }
-                inv.buyer?.city?.takeIf { it.isNotEmpty() }?.let { c ->
-                    withStyle(SpanStyle(fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = readingSize(12.sp), color = colors.faint)) { append(" ($c)") }
+            val no = inv.rfqNumber?.takeIf { it.isNotEmpty() }
+            if (no != null) {
+                // ledger 264: the request's own number, as on its PDF — as sent, never composed here
+                val line = buildAnnotatedString {
+                    withStyle(SpanStyle(fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = readingSize(12.sp))) { append(no) }
+                    inv.createdAt?.takeIf { it.isNotEmpty() }?.let { append(" · " + WorkisClock.day(it)) }
+                }
+                Text(line, fontSize = 13.sp, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            } else {
+                // the server's title — the buyer's own words, never recased
+                Text(
+                    inv.caseTitle?.takeIf { it.isNotEmpty() } ?: inv.request?.takeIf { it.isNotEmpty() } ?: "—",
+                    fontSize = 13.sp, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                )
+                // ledger 107: a request born from a list is titled "Teklif talebi · 10.11.2026" by the
+                // server (the list's name never reaches the seller) — the day would stand twice
+                inv.createdAt?.takeIf { inv.isListRfq != true && it.isNotEmpty() }?.let {
+                    Spacer(Modifier.width(10.dp))
+                    Text(WorkisClock.day(it), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint, softWrap = false, maxLines = 1)
                 }
             }
-            Text(buyer, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            HeaderMeta(inv)
         }
         // no blue "teklifinizi bekliyor" here (ledger 259): the waiting pile's own name says whose move it is
         DeliveryPlaceLine(inv.deliveryPlace, Modifier.padding(top = 3.dp))

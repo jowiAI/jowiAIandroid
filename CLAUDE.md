@@ -547,6 +547,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   invitations as "N mesaj", the rest of `pages.quotes` as "N yeni" — and on Teklif istekleri itself (`QuotesViewModel.unread`, `badges/`
   read on every load): each card's Yazışma row ends with its own count, the answered segment reads "Gönderilen · N mesaj". "Teklifi
   revize et" is a row of the card's actions (pencil, accent, 48dp, NO chevron — it asks first), never a link in the quote's box.
+- A Teklif istekleri card's head (ledgers 263 / 264, `InvitationHeader`): first line = the buyer's short name (15 semibold, accent
+  text) with the stage's number or word beside it; `buyer.city` is not drawn. Second line, 13 muted: `rfqNumber` (mono 12, as sent —
+  requested of Django, never composed) + " · " + the day of `createdAt`; while it is absent or empty the server's title as before.
 - The Jowi tab names the screen the asker came from (ledger 246): `ScreenContext.Snapshot.title` (never sent) — Siparişler, an order's
   number, "Tekrar al", "Teklif istekleri", "Teklif gönder", "Satın alma listeleri". With no list open and a titled snapshot the tab's
   scope picker reads "<title> | Genel"; a newly arrived scope starts on the screen; on "Genel" the ask goes WITHOUT `screen` / `state` /

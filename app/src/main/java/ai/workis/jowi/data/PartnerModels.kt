@@ -1341,6 +1341,8 @@ data class SellerInvitation(
     val rfqStatus: String? = null, // open | comparing | awarded
     @Serializable(with = FlexString::class) val caseId: String? = null,
     val caseTitle: String? = null,
+    /** Ledger 264: the request's own number as its document prints it ("WTL-202612-265359") — requested of Django, null until sent. */
+    val rfqNumber: String? = null,
     /** Ledger 235: the order's word as the server says it ("" without an order · "Sipariş kazanıldı" · "Telefon siparişi"). */
     val wonLabel: String? = null,
     /** An order the seller opened itself (ledger 202) — read, no separate section is drawn for it. */
