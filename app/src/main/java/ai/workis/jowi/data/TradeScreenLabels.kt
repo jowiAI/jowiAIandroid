@@ -159,7 +159,6 @@ object TradeScreenLabels {
         if (phone) add(vis(s(R.string.phone_order_title), VisStyle.SECONDARY))
         if (standing) add(vis(s(R.string.standing_door)))
         add(vis(s(R.string.quotes_tab_waiting))); add(vis(s(R.string.quotes_tab_sent)))
-        add(vis(s(R.string.awaiting_your_quote)))
         add(vis(s(R.string.prepare_quote), VisStyle.SECONDARY)); add(vis(s(R.string.quote_revise), VisStyle.SECONDARY))
         listOf(
             R.string.thread_open, R.string.rfq_doc, R.string.quote_pdf, R.string.order_doc, R.string.stage_request,

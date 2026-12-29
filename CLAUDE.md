@@ -534,7 +534,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   when it holds anything; an empty pile says `quotes_waiting_empty` / `quotes_sent_empty`; the count is the app's count of its rows. The
   card's door is a ROW `prepare_quote` (pencil, accent text, chevron, 48dp) — never a fill; `send_quote` is the form's title and its one
   fill, with the paper plane. The form's discount and unit price are 16 / 17 mono, right-aligned; wiping the discount puts the list
-  price back.
+  price back. Ledger 259: the waiting segment reads "Teklifinizi bekleyen (n)" and the card draws NO blue "teklifinizi bekliyor"
+  line — `awaiting_your_quote` is not used on this page (nor in its Jowi labels).
 - The Jowi tab names the screen the asker came from (ledger 246): `ScreenContext.Snapshot.title` (never sent) — Siparişler, an order's
   number, "Tekrar al", "Teklif istekleri", "Teklif gönder", "Satın alma listeleri". With no list open and a titled snapshot the tab's
   scope picker reads "<title> | Genel"; a newly arrived scope starts on the screen; on "Genel" the ask goes WITHOUT `screen` / `state` /

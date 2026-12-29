@@ -453,12 +453,7 @@ private fun InvitationHeader(inv: SellerInvitation) {
             Text(buyer, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             HeaderMeta(inv)
         }
-        if (inv.isOpen && inv.quote == null && inv.order == null && inv.lost != true && !inv.isWithdrawn) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                // blue = "sıra sizde" — the one place on this screen, beside its words
-                Text(stringResource(R.string.awaiting_your_quote), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.blue, maxLines = 1, softWrap = false)
-            }
-        }
+        // no blue "teklifinizi bekliyor" here (ledger 259): the waiting pile's own name says whose move it is
         DeliveryPlaceLine(inv.deliveryPlace, Modifier.padding(top = 3.dp))
     }
 }
