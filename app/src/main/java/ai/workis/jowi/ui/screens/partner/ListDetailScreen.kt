@@ -2382,12 +2382,14 @@ private fun LetterPaper(l: Letter, index: Int, of: Int, sheet: PLQuoteSheet?, lo
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(title, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 1.sp, color = Kiremit800, maxLines = 2)
+        // a letter in two currencies (ledger 269): each line's amount says its own
+        val mixed = l.lines.map { it.second.currency.orEmpty() }.distinct().size > 1
         l.lines.forEach { (item, o) ->
             Row(verticalAlignment = Alignment.Top) {
                 Text(o.name?.takeIf { it.isNotEmpty() } ?: item.name.orEmpty(), fontSize = 13.sp, lineHeight = 18.sp, color = PaperInk, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(6.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(WorkisMoney.text(o.amount, null), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = PaperInk, softWrap = false)
+                    Text(WorkisMoney.text(o.amount, o.currency.takeIf { mixed }), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = PaperInk, softWrap = false)
                     Text(WorkisMoney.qty(item.qty) + " × " + WorkisMoney.text(o.unit, null), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = muted, softWrap = false)
                 }
             }
