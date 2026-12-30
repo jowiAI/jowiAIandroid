@@ -2006,13 +2006,13 @@ private fun VariantPrice(c: PLCandidate, prices: Boolean) {
         prices && c.price != null -> Text(WorkisMoney.text(c.price, c.currency), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = colors.ink)
         c.variant == "none" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(WorkisIcons.QuestionCircle, contentDescription = null, tint = Beige, modifier = Modifier.size(12.dp))
-            Text(stringResource(R.string.variant_none), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Beige)
+            Text(stringResource(R.string.variant_none), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Beige, maxLines = 1, softWrap = false)
         }
         c.variant == "ambiguous" -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(WorkisIcons.Warning, contentDescription = null, tint = Beige, modifier = Modifier.size(12.dp))
             Text(
                 stringResource(R.string.variant_ambiguous) + " · ${c.nVariants ?: c.variants?.size ?: 0} " + stringResource(R.string.variants_word),
-                fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Beige,
+                fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Beige, maxLines = 1, softWrap = false,
             )
         }
         // prices come with the quotes — say nothing rather than a dash that reads as zero
@@ -2648,10 +2648,15 @@ private fun CandidateRow(c: PLCandidate, bound: Boolean, prices: Boolean, onClic
             Text(c.displayName, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink, modifier = Modifier.weight(1f))
             if (bound) Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(18.dp))
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // seller · code, then the chip and the price / "Ölçü belirtin · n varyant" tag: on one line when they
+        // fit, else the tag moves under them WHOLE — it is never squeezed into a column of syllables
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             SellerLabel(c)
             c.sku?.takeIf { it.isNotEmpty() }?.let { Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint) }
-            Spacer(Modifier.weight(1f))
             ComplianceChip(c.compliance)
             VariantPrice(c, prices)
         }
