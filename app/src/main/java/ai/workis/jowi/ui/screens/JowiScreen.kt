@@ -2217,12 +2217,16 @@ private fun MatchCard(m: AskMatch, line: JowiLine, vm: JowiViewModel) {
                     modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = listOfNotNull(s.name, s.city).joinToString(" · ") },
                 ) {
                     // the row draws the SHORT name; the long trading title cut off
-                    Text(s.rowName.ifEmpty { "?" }, fontSize = 14.sp, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    s.city?.takeIf { it.isNotEmpty() }?.let {
-                        Spacer(Modifier.width(8.dp))
-                        Text(it, fontSize = 12.sp, color = colors.faint)
+                    // the name takes all the room the city and the count leave (it used to share it with an
+                    // empty spacer and was cut to "Mavi Z…"); two lines before it is ever cut
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        Text(s.rowName.ifEmpty { "?" }, fontSize = 14.sp, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        s.city?.takeIf { it.isNotEmpty() }?.let {
+                            Spacer(Modifier.width(8.dp))
+                            Text(it, fontSize = 12.sp, color = colors.faint, maxLines = 1)
+                        }
                     }
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
                     // a catalogue row is a PRODUCT; a quote is what the seller sends back
                     Text("${s.offers?.size ?: 0} " + stringResource(R.string.match_offers), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.muted)
                 }
@@ -2331,12 +2335,15 @@ private fun PickList(m: AskMatch, line: JowiLine, vm: JowiViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = listOfNotNull(row?.name ?: s.seller, row?.city).joinToString(" · ") },
             ) {
-                Text((row?.rowName ?: s.seller.orEmpty()).ifEmpty { "?" }, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                row?.city?.takeIf { it.isNotEmpty() }?.let {
-                    Spacer(Modifier.width(8.dp))
-                    Text(it, fontSize = 12.sp, color = colors.faint)
+                // the name takes all the room the city and the count leave; two lines before it is ever cut
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text((row?.rowName ?: s.seller.orEmpty()).ifEmpty { "?" }, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    row?.city?.takeIf { it.isNotEmpty() }?.let {
+                        Spacer(Modifier.width(8.dp))
+                        Text(it, fontSize = 12.sp, color = colors.faint, maxLines = 1)
+                    }
                 }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
                 Text("${items.size} " + stringResource(R.string.match_offers), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.muted)
             }
             items.forEach { p -> PickRow(p, s, m, line, vm) }
