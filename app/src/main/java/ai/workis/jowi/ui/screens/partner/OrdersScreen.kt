@@ -680,11 +680,45 @@ private fun OrderCard(
         // where the order stands (the server's walk) and THE one sentence under it
         o.steps?.takeIf { it.isNotEmpty() }?.let { OrderWalk(it) }
         o.next?.let { OrderNextLine(it) }
-        // Each state stands over the door it belongs to — the unread count on
+        // why a step is not on offer — the server's sentences stay INSIDE the card, above the rows
+        if (o.canReady != true) o.readyHint?.takeIf { it.isNotEmpty() }?.let {
+            Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
+        }
+        // Ledger 276: the seat's links and the doors are ONE group of identical rows — the links first, then
+        // Yazışma / Sözleşme / Cari — parted by a hairline that starts at the text's leading edge.
+        val rows = mutableListOf<@Composable () -> Unit>()
+        // Seller: "Kargoya teslim" opens the job to the carrier pool — ONLY on the server's `canReady`
+        if (o.canReady == true) rows += {
+            // ledger 234: the seller delivers itself — no carrier is called, the step only tells the buyer
+            CardDoorRow(WorkisIcons.ShippingBox, stringResource(if (o.deliveryMode == "satici_teslim") R.string.order_ready_seller else R.string.order_ready_action), enabled = !vm.busy, onClick = onReady)
+        }
+        // Buyer: the cargo level (and the manual carrier pick) until dispatch starts
+        if (o.canPickCargo == true) rows += {
+            CardDoorRow(WorkisIcons.Clock, stringResource(R.string.cargo_level_action), enabled = !vm.busy, onClick = onCargo)
+        }
+        val poTitle = stringResource(R.string.order_po_form_pdf)
+        if (o.poPdf == true && !o.id.isNullOrEmpty()) rows += {
+            CardDoorRow(WorkisIcons.DocText, poTitle) {
+                onPdf(Triple(poTitle, WORKIS_BASE_URL + "workis/orders/${o.id}/po-pdf/", (o.po?.takeIf { it.isNotEmpty() } ?: "siparis") + ".pdf"))
+            }
+        }
+        // The label: the seller prints it, the buyer may read it. The carrier's
+        // own labels live on its Kargo screen, so its card skips the door.
+        val labelTitle = stringResource(R.string.shipment_label_pdf)
+        val shipmentId = o.shipment?.id?.takeIf { it.isNotEmpty() }
+        if (!o.isCarrier && shipmentId != null) rows += {
+            CardDoorRow(WorkisIcons.Printer, labelTitle) {
+                onPdf(Triple(labelTitle, WORKIS_BASE_URL + "workis/shipments/$shipmentId/label/", (o.shipment.number?.takeIf { it.isNotEmpty() } ?: "etiket") + ".pdf"))
+            }
+        }
+        if (o.canReview == true && o.myRating == null && o.shipment?.id != null) rows += {
+            CardDoorRow(Icons.Outlined.Star, stringResource(R.string.order_rate_carrier), onClick = onReview)
+        }
+        // Each state stands under the door it belongs to — the unread count on
         // the correspondence row, the terms under it, the contract's standing
         // under its own row. In the card's corner they said nothing about
         // where to go (user finding, 2026-09-19).
-        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        rows += {
             // unread is a NOTICE, not an error: a bare Badge takes the scheme's
             // error red (and an `onError` the chart never maps). The mark colour
             // carries it, with the AA pairing the ramp prescribes.
@@ -695,74 +729,38 @@ private fun OrderCard(
                 // the ONE term asked of this seat now ("Teslim tarihi · 2/7 · belirtin"),
                 // else "5/7 koşul kesinleşti" — settled / total, in words
                 val asked = currentTermLine(t.current)
-                Text(
+                DoorStateLine(
                     asked ?: ("$ok/$total " + stringResource(R.string.order_terms_settled)),
-                    fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp,
-                    color = if (asked == null && total > 0 && ok >= total) SuccessGreen else Beige,
-                    modifier = Modifier.padding(start = 24.dp),
+                    if (asked == null && total > 0 && ok >= total) SuccessGreen else Beige,
                 )
             }
         }
         // the contract door carries its own standing; a carrier signs nothing
-        if (!o.isCarrier) {
-            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                CardDoorRow(WorkisIcons.DocText, stringResource(R.string.contract_open), onClick = onContract)
-                val c = o.contract
-                Text(
-                    when {
-                        c == null -> stringResource(R.string.order_contract_after_terms)
-                        c.status == "accepted" -> stringResource(R.string.order_contract_accepted)
-                        else -> stringResource(R.string.order_contract_draft) + " · v${c.version ?: 1}"
-                    },
-                    fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp,
-                    color = if (c?.status == "accepted") SuccessGreen else colors.faint,
-                    modifier = Modifier.padding(start = 24.dp),
-                )
-            }
+        if (!o.isCarrier) rows += {
+            CardDoorRow(WorkisIcons.DocText, stringResource(R.string.contract_open), onClick = onContract)
+            val c = o.contract
+            DoorStateLine(
+                when {
+                    c == null -> stringResource(R.string.order_contract_after_terms)
+                    c.status == "accepted" -> stringResource(R.string.order_contract_accepted)
+                    else -> stringResource(R.string.order_contract_draft) + " · v${c.version ?: 1}"
+                },
+                if (c?.status == "accepted") SuccessGreen else colors.faint,
+            )
         }
         // this firm's current account with the other firm of the order (`cariFirm`,
         // ledger 112) — drawn only when the server names one; the key goes back as it came
         o.cariFirm?.takeIf { it.isNotEmpty() }?.let { firm ->
-            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            rows += {
                 CardDoorRow(WorkisIcons.CreditCard, stringResource(R.string.cari_title)) { onCari(firm) }
-                (if (o.role == "buyer") o.seller?.short else o.buyer?.short)?.takeIf { it.isNotEmpty() }?.let {
-                    Text(
-                        it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 24.dp),
-                    )
-                }
+                (if (o.role == "buyer") o.seller?.short else o.buyer?.short)?.takeIf { it.isNotEmpty() }?.let { DoorStateLine(it, colors.faint) }
             }
         }
-        // Seller: "Kargoya teslim" opens the job to the carrier pool — ONLY on the
-        // server's `canReady`; while the door is closed its `readyHint` stands in
-        // its place, the server's sentence (like `fundHint`)
-        if (o.canReady == true) {
-            // ledger 234: the seller delivers itself — no carrier is called, the step only tells the buyer
-            CardDoorRow(WorkisIcons.ShippingBox, stringResource(if (o.deliveryMode == "satici_teslim") R.string.order_ready_seller else R.string.order_ready_action), enabled = !vm.busy, onClick = onReady)
-        } else o.readyHint?.takeIf { it.isNotEmpty() }?.let {
-            Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
-        }
-        // Buyer: the cargo level (and the manual carrier pick) until dispatch starts
-        if (o.canPickCargo == true) {
-            CardDoorRow(WorkisIcons.Clock, stringResource(R.string.cargo_level_action), enabled = !vm.busy, onClick = onCargo)
-        }
-        val poTitle = stringResource(R.string.order_po_form_pdf)
-        if (o.poPdf == true && !o.id.isNullOrEmpty()) {
-            CardDoorRow(WorkisIcons.DocText, poTitle) {
-                onPdf(Triple(poTitle, WORKIS_BASE_URL + "workis/orders/${o.id}/po-pdf/", (o.po?.takeIf { it.isNotEmpty() } ?: "siparis") + ".pdf"))
+        Column {
+            rows.forEachIndexed { i, row ->
+                if (i > 0) Box(Modifier.padding(start = 24.dp).fillMaxWidth().height(1.dp).background(colors.border))
+                row()
             }
-        }
-        // The label: the seller prints it, the buyer may read it. The carrier's
-        // own labels live on its Kargo screen, so its card skips the door.
-        val labelTitle = stringResource(R.string.shipment_label_pdf)
-        val shipmentId = o.shipment?.id?.takeIf { it.isNotEmpty() }
-        if (!o.isCarrier && shipmentId != null) {
-            CardDoorRow(WorkisIcons.Printer, labelTitle) {
-                onPdf(Triple(labelTitle, WORKIS_BASE_URL + "workis/shipments/$shipmentId/label/", (o.shipment.number?.takeIf { it.isNotEmpty() } ?: "etiket") + ".pdf"))
-            }
-        }
-        if (o.canReview == true && o.myRating == null && o.shipment?.id != null) {
-            CardDoorRow(Icons.Outlined.Star, stringResource(R.string.order_rate_carrier), onClick = onReview)
         }
         // why the block is not on offer — the server's sentence, never ours
         o.fundHint?.takeIf { it.isNotEmpty() }?.let {
@@ -813,6 +811,15 @@ private fun ReviewSheet(order: PartnerOrder, vm: OrdersViewModel, onClose: () ->
             }
         }
     }
+}
+
+/** The state a door carries, under its row at the text's leading edge (one line). */
+@Composable
+private fun DoorStateLine(text: String, color: androidx.compose.ui.graphics.Color) {
+    Text(
+        text, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = color,
+        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 24.dp, bottom = 6.dp),
+    )
 }
 
 /**
