@@ -336,6 +336,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `cargo_trial_carrier` (gate `canSwitch`, `{carrier, trial}`) as labelled switches; a tick the seat cannot turn is "✓ word", only
   when set. Both POSTs answer the object, which replaces the shown one; a refusal puts the row back and its sentence is the page note.
   `canWrite` NEVER stands in for `canSwitch`. Ledger 273: the chosen position's sentence is semibold in ink, the others regular in `muted`; the tick stays, no ground, no accent. Ledger 244: each switch is a row of its own height (`TickRow`, 48dp at least, full width).
+  Ledger 289: "Rota planla" answers under the pressed vehicle (`planNote`, a beige row), never in the page-top note; a new press clears it.
 - The delivery code (ledger 225, `OrdersScreen.kt` `DeliveryCodeRow`): `shipment.deliveryCode` is drawn wherever it arrives — the
   orders card (mono 15, letter-spacing 2) and the order page under the `cargo` step (mono 20, letter-spacing 4) — key icon, `order_delivery_code`,
   Plex Mono MEDIUM (ledger 230), selectable; never derived.

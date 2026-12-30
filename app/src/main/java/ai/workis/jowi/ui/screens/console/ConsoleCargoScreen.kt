@@ -138,6 +138,9 @@ class ConsoleCargoViewModel : ViewModel() {
         private set
     var planning by mutableStateOf<String?>(null)
         private set
+    /** The last "plan route" answer and the vehicle it belongs to (ledger 289). */
+    var planNote by mutableStateOf<Pair<String, String>?>(null)
+        private set
 
     private val lang get() = Graph.language.value
 
@@ -264,10 +267,12 @@ class ConsoleCargoViewModel : ViewModel() {
     fun plan(vehicleId: String) {
         if (planning != null) return
         planning = vehicleId
+        planNote = null   // a new press clears the old answer
         viewModelScope.launch {
             val (r, err) = partnerCall(lang) { Graph.api.consoleCargoPlan(vehicleId, jsonBody()) }
             planning = null
-            actionNote = r?.error ?: r?.message ?: r?.note ?: err
+            // ledger 289: the answer stands under the pressed vehicle, never in the page-top note
+            (r?.error ?: r?.message ?: r?.note ?: err)?.takeIf { it.isNotEmpty() }?.let { planNote = vehicleId to it }
             load()
         }
     }
@@ -359,7 +364,7 @@ fun ConsoleCargoScreen(onBack: () -> Unit, vm: ConsoleCargoViewModel = viewModel
                             if (runs.isEmpty()) Empty(stringResource(R.string.cargo_net_routes_empty))
                             Rows(runs) { RunRow(it) }
                             if (vehicles.isNotEmpty()) HorizontalDivider(color = colors.border)
-                            Rows(vehicles) { (v, carrier) -> VehicleRow(v, carrier, vm.planning) { v.id?.let(vm::plan) } }
+                            Rows(vehicles) { (v, carrier) -> VehicleRow(v, carrier, vm.planning, vm.planNote?.takeIf { it.first == v.id }?.second) { v.id?.let(vm::plan) } }
                         }
                     }
                 } else {
@@ -701,8 +706,9 @@ private fun RunRow(r: CargoNetRun) {
 }
 
 @Composable
-private fun VehicleRow(v: CargoNetVehicle, carrier: String, planning: String?, onPlan: () -> Unit) {
+private fun VehicleRow(v: CargoNetVehicle, carrier: String, planning: String?, note: String?, onPlan: () -> Unit) {
     val colors = WorkisTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -718,6 +724,13 @@ private fun VehicleRow(v: CargoNetVehicle, carrier: String, planning: String?, o
                 Text(stringResource(R.string.cargo_net_plan), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink)
             }
         }
+    }    // the server's answer, where the button was pressed — a short note on the beige band
+    note?.let {
+        Text(
+            it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.beige,
+            modifier = Modifier.fillMaxWidth().background(colors.beigeBg, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
     }
 }
 
