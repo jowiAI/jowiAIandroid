@@ -94,7 +94,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   Ledger 133: the two activity figures are ONE plain card split by a hairline (read, not doors), and the doors are one content card
   per group (`DoorGroup`: Ağ = Partnerler · Uzmanlar · Yazışmalar with counts · Tedarik · Katalog · Finans, then Sistem alone, no
   heading) — three abreast, icon over name, count top-right, hairlines between; only held pages, an empty group not drawn, a lone
-  door a full-width row. The headings are stored in capitals — never upper-cased in code. A console without the Panel keeps its door list.
+  door a full-width row. Ledger 285: with both `panel` and `system` held, `console/system/` › `faultCount` is read whenever the Panel loads and the
+  Sistem row prints it (mono, before the chevron) only above zero. The headings are stored in capitals — never upper-cased in code. A console without the Panel keeps its door list.
 - Yazışma seat hues (ledgers 150 / 152, `ThreadScreen.kt` `seatHue`), keyed on the message's `seat` as sent: another seat's card = the
   common card + a 3dp LEADING edge and the "NAME · ROLE" line in the seat's ink (buyer `accentText` · seller `beige`, edge at 50% in light ·
   carrier `success`); the reader's own bubble = no outline, a 3dp TRAILING edge — buyer on `border` grey (never `accentSoft`), seller on
@@ -386,9 +387,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   heading's menu `cargo_area_all` / `cargo_area_remove_city`, `cargo_area_add_city` over the other provinces (Turkish order). NOTHING is
   written until the bar's "Kaydet" (that page's one fill, enabled once something changed): `serviceArea`, `cities`, `districts` whole,
   the districts in the server's order. The app keeps no list of districts.
-  Takvim (`GET cargo/calendar/`): `cargo_cal_capacity` ("—" + `cargo_cal_no_capacity` when `capacity` is null), then a section per day
-  that has load or events (`CargoCalDays`) — today first and onward, then `cargo_cal_past` newest first; heading = date and
-  "load/capacity" (no capacity: "n gönderi"); a row = number, status pill, "pickup → dropoff" (name, district), the fee and — ledger 284 — `deliveredAt` as date and hour (mono, muted) once delivered; the hour of `at` (the promised day) is never printed.
+  Takvim (`GET cargo/calendar/`, ledgers 284 / 286–288, rules in `CargoCalDays`): two piles in a segmented row, counts in the labels,
+  split by `deliveredAt` ONLY (never the status word). `cargo_cal_planned` = the events without it on their promised day (`at`; its hour
+  is never printed), today first and onward, then `cargo_cal_past`; `cargo_cal_capacity` ("—" + `cargo_cal_no_capacity` when null) stands
+  here; a day's figure is the jobs SHOWN ("n/capacity" | "n gönderi"), not the server's `load`; within a day by pickup district, delivery
+  district, number (Turkish order). `cargo_cal_delivered` = the events with it by the DAY OF DELIVERY on the device's clock, newest day
+  and job first, "n gönderi", the row's bottom-left the delivery HOUR alone; empty `cargo_cal_delivered_empty`. A row = number + status
+  pill, "district → district" (15 medium ink), "firm → firm" (13 muted; a missing word drops its line), the fee.
   Puanlar (`GET cargo/reviews/`): average "4.5 / 5", count, the drops (ledger 282: label "Bırakılan iş · 30 gün", the value the count alone), the objection window; a row = "4/5" in digits beside
   the stars, date, who · shipment, comment, the state in words (`objected` / `removed`), bordered `cargo_review_object` ONLY on
   `canObject` → a dialog with a field → `POST cargo/reviews/{id}/object/ {text}`; the answer's `reviews` replace the page, a refusal's

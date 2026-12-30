@@ -28,14 +28,24 @@ class CarrierAreaTest {
 
     @Test fun theCalendarsDaysCarryTheServersLoadAndANullCapacity() {
         val c = json.decodeFromString<CargoCalendarAnswer>(
-            """{"success":true,"calendar":{"today":"2026-12-30","capacity":null,"load":{"2026-12-31":2,"2026-12-29":0},
-               "events":[{"shipmentId":"a","number":"WSH-1","at":"2027-01-01T15:00:00+00:00","fee":350.0,"currency":"TRY"},
-                         {"shipmentId":"b","number":"WSH-2","at":"2027-01-01T09:00:00+00:00"}]}}""",
+            """{"success":true,"calendar":{"today":"2026-12-30","capacity":null,"load":{"2027-01-01":4},
+               "events":[{"number":"WSH-3","at":"2027-01-01T18:00:00+03:00","pickup":{"district":"Şişli"},"dropoff":{"district":"Adalar"}},
+                         {"number":"WSH-2","at":"2027-01-01T18:00:00+03:00","pickup":{"district":"Çatalca"},"dropoff":{"district":"Fatih"}},
+                         {"number":"WSH-1","at":"2027-01-01T18:00:00+03:00","pickup":{"district":"Çatalca"},"dropoff":{"district":"Beşiktaş"}},
+                         {"number":"WSH-8","at":"2027-01-01T18:00:00+03:00","deliveredAt":"2026-12-29T10:00:00+03:00"},
+                         {"number":"WSH-9","at":"2027-01-02T18:00:00+03:00","deliveredAt":"2026-12-30T09:00:00+03:00"},
+                         {"number":"WSH-7","at":"2027-01-02T18:00:00+03:00","deliveredAt":"2026-12-30T16:00:00+03:00"}]}}""",
         ).calendar!!
         assertNull(c.capacity)
-        val days = CargoCalDays.of(c) { it.at?.take(10) }
-        assertEquals(listOf("2026-12-31", "2027-01-01"), days.map { it.day })
-        assertEquals(listOf(2, 2), days.map { it.load })
-        assertEquals(listOf("WSH-2", "WSH-1"), days[1].events.map { it.number })
+        val day = { at: String? -> at?.take(10) }
+        // planned: only the undelivered, on the promised day, by route; the figure is the jobs shown, not the server's load
+        val planned = CargoCalDays.planned(c, day)
+        assertEquals(listOf("2027-01-01"), planned.map { it.day })
+        assertEquals(3, planned[0].load)
+        assertEquals(listOf("WSH-1", "WSH-2", "WSH-3"), planned[0].events.map { it.number })
+        // delivered: by the day of delivery, newest day and newest job first
+        val done = CargoCalDays.delivered(c, day) { it.orEmpty().substring(11, 13).toLong() }
+        assertEquals(listOf("2026-12-30", "2026-12-29"), done.map { it.day })
+        assertEquals(listOf("WSH-7", "WSH-9"), done[0].events.map { it.number })
     }
 }

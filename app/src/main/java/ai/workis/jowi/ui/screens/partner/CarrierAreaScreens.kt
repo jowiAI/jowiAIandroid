@@ -27,6 +27,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -150,6 +153,9 @@ class CarrierAreaViewModel : ViewModel() {
         private set
     var calRefreshing by mutableStateOf(false)
         private set
+
+    /** Ledger 288: the calendar pile on screen — 0 Planlanan, 1 Teslim edilen. */
+    var calPile by mutableStateOf(0)
 
     fun loadCalendar(pulled: Boolean = false) {
         calendarError = null
@@ -348,13 +354,16 @@ private fun CitySection(city: String, all: List<String>, vm: CarrierAreaViewMode
 
 // ── Takvim ───────────────────────────────────────────────────────────────────
 
-/** The day an event stands on — the promised moment on the reader's clock; a bare date as written. */
-private fun calDayOf(e: CargoCalEvent): String? =
-    WorkisClock.zoned(e.at)?.toLocalDate()?.toString() ?: e.at?.take(10)?.takeIf { it.length == 10 }
+/** The calendar day of a moment on the reader's clock; a bare date as written. */
+private fun calDay(at: String?): String? =
+    WorkisClock.zoned(at)?.toLocalDate()?.toString() ?: at?.take(10)?.takeIf { it.length == 10 }
+
+private fun calMoment(at: String?): Long = WorkisClock.zoned(at)?.toInstant()?.toEpochMilli() ?: 0L
 
 /**
- * Day by day: how many shipments are promised for the day against what the fleet can run, and the shipments
- * themselves. A list, not a month grid; a day with nothing is not drawn. Today first and onward, then "Geçmiş".
+ * Two piles (ledger 288): "Planlanan" — the jobs not yet delivered on their promised day, today first and onward,
+ * then "Geçmiş" (a promise that passed undelivered), the capacity row on top; "Teslim edilen" — by the day of
+ * delivery, newest first. A list, not a month grid; a day with nothing is not drawn.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -364,23 +373,48 @@ fun CarrierCalendarScreen(vm: CarrierAreaViewModel, onBack: () -> Unit) {
     ConsoleSub(stringResource(R.string.cargo_calendar_title), onBack) {
         val cal = vm.calendar
         if (cal == null) { PageWait(vm.calendarError) { vm.loadCalendar() }; return@ConsoleSub }
-        val all = remember(cal) { CargoCalDays.of(cal, ::calDayOf) }
+        val planned = remember(cal) { CargoCalDays.planned(cal, ::calDay) }
+        val delivered = remember(cal) { CargoCalDays.delivered(cal, ::calDay, ::calMoment) }
         val today = cal.today.orEmpty()
-        val coming = all.filter { it.day >= today }
-        val past = all.filter { it.day < today }.reversed()
+        val coming = planned.filter { it.day >= today }
+        val past = planned.filter { it.day < today }.reversed()
         PullToRefreshBox(isRefreshing = vm.calRefreshing, onRefresh = { vm.loadCalendar(pulled = true) }, modifier = Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SurfaceCard { FactLine(stringResource(R.string.cargo_cal_capacity), cal.capacity?.toString() ?: "—") }
-                        if (cal.capacity == null) Hint(stringResource(R.string.cargo_cal_no_capacity))
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        listOf(
+                            stringResource(R.string.cargo_cal_planned) + " (${planned.sumOf { it.load }})",
+                            stringResource(R.string.cargo_cal_delivered) + " (${delivered.sumOf { it.load }})",
+                        ).forEachIndexed { i, label ->
+                            SegmentedButton(
+                                selected = vm.calPile == i, onClick = { vm.calPile = i },
+                                shape = SegmentedButtonDefaults.itemShape(index = i, count = 2),
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = colors.surface, activeContentColor = colors.ink,
+                                    inactiveContainerColor = colors.canvas, inactiveContentColor = colors.muted,
+                                ),
+                                icon = {},
+                            ) { Text(label, fontSize = 13.sp, maxLines = 1, softWrap = false) }
+                        }
                     }
                 }
-                if (all.isEmpty()) item { Text(stringResource(R.string.cargo_cal_empty), fontSize = 14.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp)) }
-                items(coming, key = { it.day }) { d -> DaySection(d, cal.capacity, today) }
-                if (past.isNotEmpty()) {
-                    item { Text(stringResource(R.string.cargo_cal_past), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, modifier = Modifier.padding(horizontal = 4.dp)) }
-                    items(past, key = { it.day }) { d -> DaySection(d, cal.capacity, today) }
+                if (vm.calPile == 0) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SurfaceCard { FactLine(stringResource(R.string.cargo_cal_capacity), cal.capacity?.toString() ?: "—") }
+                            if (cal.capacity == null) Hint(stringResource(R.string.cargo_cal_no_capacity))
+                        }
+                    }
+                    if (planned.isEmpty()) item { Text(stringResource(R.string.cargo_cal_empty), fontSize = 14.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp)) }
+                    items(coming, key = { it.day }) { d -> DaySection(d, cal.capacity, today, delivered = false) }
+                    if (past.isNotEmpty()) {
+                        item { Text(stringResource(R.string.cargo_cal_past), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, modifier = Modifier.padding(horizontal = 4.dp)) }
+                        items(past, key = { it.day }) { d -> DaySection(d, cal.capacity, today, delivered = false) }
+                    }
+                } else {
+                    if (delivered.isEmpty()) item { Text(stringResource(R.string.cargo_cal_delivered_empty), fontSize = 14.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp)) }
+                    // a delivered day is never measured against the fleet: "n gönderi"
+                    items(delivered, key = { "d" + it.day }) { d -> DaySection(d, null, today, delivered = true) }
                 }
                 item { Spacer(Modifier.height(30.dp)) }
             }
@@ -389,7 +423,7 @@ fun CarrierCalendarScreen(vm: CarrierAreaViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun DaySection(d: CargoCalDay, capacity: Int?, today: String) {
+private fun DaySection(d: CargoCalDay, capacity: Int?, today: String, delivered: Boolean) {
     val colors = WorkisTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -397,7 +431,7 @@ private fun DaySection(d: CargoCalDay, capacity: Int?, today: String) {
                 (if (d.day == today) stringResource(R.string.cargo_cal_today) + " · " else "") + WorkisClock.day(d.day),
                 fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, modifier = Modifier.weight(1f),
             )
-            // the day's load against the fleet's capacity; without a fleet, the load alone
+            // the jobs shown on the day against the fleet's capacity; without a fleet, the count alone
             Text(
                 capacity?.let { "${d.load}/$it" } ?: ("${d.load} " + stringResource(R.string.cargo_cal_load_word)),
                 fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted,
@@ -406,31 +440,36 @@ private fun DaySection(d: CargoCalDay, capacity: Int?, today: String) {
         if (d.events.isNotEmpty()) SurfaceCard {
             d.events.forEachIndexed { i, e ->
                 if (i > 0) HorizontalDivider(color = colors.border)
-                EventRow(e)
+                EventRow(e, delivered)
             }
         }
     }
 }
 
-private fun placeWords(p: CargoCalPlace?): String? =
-    listOfNotNull(p?.name, p?.district).filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { null }
+/** "A → B" from the two words that stand; a missing one drops the arrow, both missing drop the line. */
+private fun routeWords(a: String?, b: String?): String? =
+    listOfNotNull(a, b).filter { it.isNotEmpty() }.joinToString(" → ").ifEmpty { null }
 
 @Composable
-private fun EventRow(e: CargoCalEvent) {
+private fun EventRow(e: CargoCalEvent, delivered: Boolean) {
     val colors = WorkisTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(e.number.orEmpty(), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink, modifier = Modifier.weight(1f))
             e.statusLabel?.takeIf { it.isNotEmpty() }?.let { StatusPill(it) }
         }
-        listOfNotNull(placeWords(e.pickup), placeWords(e.dropoff)).joinToString(" → ").takeIf { it.isNotEmpty() }?.let {
+        // ledger 286: the route (districts and direction) on its own line, the firms under it
+        routeWords(e.pickup?.district, e.dropoff?.district)?.let {
+            Text(it, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = colors.ink)
+        }
+        routeWords(e.pickup?.name, e.dropoff?.name)?.let {
             Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted)
         }
-        // ledger 284: the promise's hour is never printed (the day is the section's heading); the
-        // real delivery time stands here once the job is delivered
-        val delivered = e.deliveredAt?.takeIf { it.isNotEmpty() }
-        if (delivered != null || e.fee != null) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(delivered?.let { WorkisClock.stamp(it) }.orEmpty(), fontFamily = WorkisMono, fontSize = 12.sp, color = colors.muted, modifier = Modifier.weight(1f))
+        // the promise's hour is never printed (ledger 284); a delivered job prints the HOUR of its
+        // delivery alone — the day is the section's heading (ledger 288)
+        val hour = if (delivered) WorkisClock.clock(e.deliveredAt) else ""
+        if (hour.isNotEmpty() || e.fee != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(hour, fontFamily = WorkisMono, fontSize = 12.sp, color = colors.muted, modifier = Modifier.weight(1f))
             e.fee?.let { Text(WorkisMoney.text(it, e.currency), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink) }
         }
     }

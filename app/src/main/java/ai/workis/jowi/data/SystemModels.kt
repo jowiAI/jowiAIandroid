@@ -13,6 +13,8 @@ data class ConsoleSystemPage(
     val pages: List<SystemPageRef>? = null,
     /** `{android, ios}` — the remembered invite links; `{}` when none is set. */
     val testerLinks: Map<String, String?>? = null,
+    /** Ledger 285: the open broken-door rows — the Panel's Sistem door prints it above zero. */
+    val faultCount: Int? = null,
     val seals: SystemSeals? = null,
     val tokens: SystemTokens? = null,
     val webOnly: List<String>? = null,

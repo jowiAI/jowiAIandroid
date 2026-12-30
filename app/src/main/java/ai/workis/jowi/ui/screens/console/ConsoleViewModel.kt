@@ -58,6 +58,15 @@ class ConsoleViewModel : ViewModel() {
     }
 
     fun loadSummary() = fetch({ summary = it }) { Graph.api.consoleSummary() }
+
+    /** Ledger 285: `console/system/` › `faultCount` for the Panel's Sistem door; a failed read changes nothing. */
+    var faultCount by mutableStateOf<Int?>(null)
+        private set
+    fun loadFaultCount() {
+        viewModelScope.launch {
+            runCatching { Graph.api.consoleSystem() }.getOrNull()?.let { faultCount = it.faultCount }
+        }
+    }
     fun loadApps() = fetch({ apps = it }) { Graph.api.consoleApplications() }
     fun loadQuestions() = fetch({ questions = it }) { Graph.api.consoleQuestions() }
     fun loadPartners() = fetch({ partners = it }) { Graph.api.consolePartners() }

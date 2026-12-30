@@ -257,10 +257,13 @@
     <string name="cargo_area_title">Hizmet bölgesi</string>
     <string name="cargo_bundle_take_all">Bu yöndekilerin hepsini al</string>
     <string name="cargo_cal_capacity">Günlük kapasite</string>
+    <string name="cargo_cal_delivered">Teslim edilen</string>
+    <string name="cargo_cal_delivered_empty">Teslim edilen gönderi yok.</string>
     <string name="cargo_cal_empty">Takvimde gönderi yok.</string>
     <string name="cargo_cal_load_word">gönderi</string>
     <string name="cargo_cal_no_capacity">Araç kaydı yok — kapasite hesaplanmıyor.</string>
     <string name="cargo_cal_past">Geçmiş</string>
+    <string name="cargo_cal_planned">Planlanan</string>
     <string name="cargo_cal_today">Bugün</string>
     <string name="cargo_cal_upcoming">Bugün ve sonrası</string>
     <string name="cargo_calendar_title">Takvim</string>

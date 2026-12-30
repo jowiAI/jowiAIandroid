@@ -78,22 +78,41 @@ data class CargoCalPlace(val name: String? = null, val district: String? = null,
 @Serializable
 data class CargoCalendarAnswer(val success: Boolean? = null, val calendar: CargoCalendar? = null)
 
-/** One day of the calendar: "2026-12-31", the shipments promised for it, the events standing on it. */
+/** One day of a calendar pile: "2026-12-31", the jobs SHOWN on it, the events standing on it. */
 data class CargoCalDay(val day: String, val load: Int, val events: List<CargoCalEvent>)
 
+/**
+ * The calendar's two piles (ledger 288). The split is `deliveredAt`, never the status word. A day's figure is
+ * the jobs shown on it — not the server's `load`, which also counts delivered jobs.
+ */
 object CargoCalDays {
-    /**
-     * The days that have load or events, oldest first. An event stands on the day `dayOf` gives it (the promised
-     * moment on the reader's clock); a day's load is the server's count, else the events on it.
-     */
-    fun of(c: CargoCalendar, dayOf: (CargoCalEvent) -> String?): List<CargoCalDay> {
-        val byDay = LinkedHashMap<String, MutableList<CargoCalEvent>>()
-        c.events.orEmpty().forEach { e -> dayOf(e)?.let { byDay.getOrPut(it) { mutableListOf() } += e } }
-        val keys = byDay.keys + c.load.orEmpty().filterValues { it > 0 }.keys
-        return keys.sorted().map { k ->
-            CargoCalDay(k, c.load?.get(k) ?: byDay[k]?.size ?: 0, byDay[k].orEmpty().sortedBy { it.at.orEmpty() })
-        }
+    private val tr = java.text.Collator.getInstance(java.util.Locale.forLanguageTag("tr"))
+
+    /** Ledger 287: within a day by pickup district, delivery district, then shipment number (Turkish order). */
+    private val byRoute = Comparator<CargoCalEvent> { a, b ->
+        tr.compare(a.pickup?.district.orEmpty(), b.pickup?.district.orEmpty()).takeIf { it != 0 }
+            ?: tr.compare(a.dropoff?.district.orEmpty(), b.dropoff?.district.orEmpty()).takeIf { it != 0 }
+            ?: tr.compare(a.number.orEmpty(), b.number.orEmpty())
     }
+
+    fun isDelivered(e: CargoCalEvent) = !e.deliveredAt.isNullOrEmpty()
+
+    /** "Planlanan": the events without `deliveredAt` on their PROMISED day (`dayOf(at)`), oldest day first. */
+    fun planned(c: CargoCalendar, dayOf: (String?) -> String?): List<CargoCalDay> =
+        c.events.orEmpty().filter { !isDelivered(it) }
+            .mapNotNull { e -> dayOf(e.at)?.let { it to e } }
+            .groupBy({ it.first }, { it.second }).toSortedMap()
+            .map { (day, es) -> CargoCalDay(day, es.size, es.sortedWith(byRoute)) }
+
+    /**
+     * "Teslim edilen": the events with `deliveredAt` on the DAY OF DELIVERY (`dayOf(deliveredAt)`, the reader's
+     * clock), newest day first, newest job first (`momentOf`, the delivery's instant).
+     */
+    fun delivered(c: CargoCalendar, dayOf: (String?) -> String?, momentOf: (String?) -> Long): List<CargoCalDay> =
+        c.events.orEmpty().filter(::isDelivered)
+            .mapNotNull { e -> dayOf(e.deliveredAt)?.let { it to e } }
+            .groupBy({ it.first }, { it.second }).toSortedMap(reverseOrder())
+            .map { (day, es) -> CargoCalDay(day, es.size, es.sortedByDescending { momentOf(it.deliveredAt) }) }
 }
 
 @Serializable

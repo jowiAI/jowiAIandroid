@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -263,6 +265,9 @@ private fun ConsoleHome(vm: ConsoleViewModel, console: ai.workis.jowi.data.Works
     LaunchedEffect(Unit) { Graph.workspaces.refresh() }
     // only what this console may read: `console/summary/` answers 403 without the Panel page
     LaunchedEffect(hasPanel) { if (hasPanel && vm.summary == null) vm.loadSummary() }
+    // ledger 285: the Sistem door's number — read whenever the Panel loads, only with both pages
+    val readsFaults = hasPanel && has("system")
+    LaunchedEffect(readsFaults) { if (readsFaults) vm.loadFaultCount() }
     val s = if (hasPanel) vm.summary else null
     // Yazışmalar counts OPEN threads: the summary's field, else the open rows of the list
     // (fetched only when the summary lacks the field) — never the raw list size
@@ -278,6 +283,7 @@ private fun ConsoleHome(vm: ConsoleViewModel, console: ai.workis.jowi.data.Works
             scope.launch {
                 Graph.workspaces.refresh()
                 if (hasPanel) vm.loadSummary()
+                if (readsFaults) vm.loadFaultCount()
                 refreshing = false
             }
         },
@@ -401,7 +407,7 @@ private fun ConsoleHome(vm: ConsoleViewModel, console: ai.workis.jowi.data.Works
         DoorGroup(stringResource(R.string.console_group_supply), listOfNotNull(held("sourcing"), held("coverage"), held("cargo")), onOpen)
         DoorGroup(stringResource(R.string.console_group_catalog), listOfNotNull(held("products"), held("groups"), held("knowledge")), onOpen)
         DoorGroup(stringResource(R.string.console_group_finance), listOfNotNull(held("market"), held("pnl"), held("subs")), onOpen)
-        DoorGroup(null, listOfNotNull(held("system")), onOpen)
+        DoorGroup(null, listOfNotNull(held("system")?.copy(count = vm.faultCount?.takeIf { it > 0 })), onOpen)
 
         // web order: Jowi answered above the question topics (both open Sorular)
         s?.jowiAnswered?.takeIf { has("queries") && (it.total ?: 0) > 0 }?.let { ja ->
@@ -784,6 +790,7 @@ private fun DoorCell(door: PanelDoor, wide: Boolean, modifier: Modifier, onClick
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier
+                .semantics(mergeDescendants = true) { door.count?.let { contentDescription = "$label, $it" } }
                 .clickable(onClick = onClick)
                 .heightIn(min = 52.dp)
                 .padding(horizontal = 16.dp),
@@ -791,6 +798,8 @@ private fun DoorCell(door: PanelDoor, wide: Boolean, modifier: Modifier, onClick
             Icon(icon, contentDescription = null, tint = Kiremit500, modifier = Modifier.size(19.dp))
             Spacer(Modifier.width(12.dp))
             Text(label, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            // the same figure as the other doors' counts, before the chevron (ledger 285)
+            door.count?.let { Text(it.toString(), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = colors.ink) }
             Spacer(Modifier.width(6.dp))
             Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint)
         }

@@ -257,10 +257,13 @@
     <string name="cargo_area_title">Service area</string>
     <string name="cargo_bundle_take_all">Take all in this direction</string>
     <string name="cargo_cal_capacity">Daily capacity</string>
+    <string name="cargo_cal_delivered">Delivered</string>
+    <string name="cargo_cal_delivered_empty">No delivered shipment.</string>
     <string name="cargo_cal_empty">No shipments on the calendar.</string>
     <string name="cargo_cal_load_word">shipments</string>
     <string name="cargo_cal_no_capacity">No vehicle on record — no capacity is worked out.</string>
     <string name="cargo_cal_past">Past</string>
+    <string name="cargo_cal_planned">Planned</string>
     <string name="cargo_cal_today">Today</string>
     <string name="cargo_cal_upcoming">Today and after</string>
     <string name="cargo_calendar_title">Calendar</string>
