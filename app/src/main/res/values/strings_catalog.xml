@@ -372,7 +372,7 @@
     <string name="cargo_reviews_average">Average</string>
     <string name="cargo_reviews_count_word">ratings</string>
     <string name="cargo_reviews_drops">Jobs dropped</string>
-    <string name="cargo_reviews_last_days">days counted</string>
+    <string name="cargo_reviews_last_days">days</string>
     <string name="cargo_reviews_none">No ratings yet.</string>
     <string name="cargo_reviews_title">Ratings</string>
     <string name="cargo_reviews_word">reviews</string>

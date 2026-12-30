@@ -372,7 +372,7 @@
     <string name="cargo_reviews_average">Ortalama</string>
     <string name="cargo_reviews_count_word">puan</string>
     <string name="cargo_reviews_drops">Bırakılan iş</string>
-    <string name="cargo_reviews_last_days">son gün sayısı</string>
+    <string name="cargo_reviews_last_days">gün</string>
     <string name="cargo_reviews_none">Henüz puan yok.</string>
     <string name="cargo_reviews_title">Puanlar</string>
     <string name="cargo_reviews_word">değerlendirme</string>

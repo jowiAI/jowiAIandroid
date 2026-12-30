@@ -455,8 +455,9 @@ fun CarrierReviewsScreen(vm: CarrierAreaViewModel, onBack: () -> Unit) {
                         FactLine(stringResource(R.string.cargo_reviews_average), if (count > 0) String.format(java.util.Locale.US, "%.1f / 5", page.average ?: 0.0) else "—", labelMuted = true)
                         FactLine(stringResource(R.string.cargo_reviews_title), "$count", labelMuted = true)
                         FactLine(
-                            stringResource(R.string.cargo_reviews_drops),
-                            "${page.dropsRecent ?: 0}" + (page.dropWindowDays?.let { " · $it " + stringResource(R.string.cargo_reviews_last_days) } ?: ""),
+                            // the window stands in the label ("Bırakılan iş · 30 gün"), the value is the count alone (ledger 282)
+                            stringResource(R.string.cargo_reviews_drops) + (page.dropWindowDays?.let { " · $it " + stringResource(R.string.cargo_reviews_last_days) } ?: ""),
+                            "${page.dropsRecent ?: 0}",
                             labelMuted = true,
                         )
                         page.objectionDays?.let { FactLine(stringResource(R.string.cargo_review_window), "$it", labelMuted = true) }
