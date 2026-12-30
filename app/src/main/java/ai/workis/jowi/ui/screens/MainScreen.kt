@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.NavigationBar
@@ -118,7 +117,7 @@ fun MainScreen() {
     }
     fun icon(tab: MainTab): ImageVector = when (tab) {
         MainTab.Panel -> if (isExpert && !isCoordinator) WorkisIcons.GraduationCap else WorkisIcons.Grid
-        MainTab.Market -> Icons.Filled.ShoppingCart
+        MainTab.Market -> WorkisIcons.Storefront
         MainTab.Seatless -> Icons.Filled.Person
         MainTab.Decisions -> WorkisIcons.Checklist
         MainTab.Driver -> WorkisIcons.SteeringWheel

@@ -209,6 +209,23 @@ object WorkisIcons {
         }
     }
 
+    /** The Pazar tab: a shop front with its awning — iOS draws SF "storefront" there, never a shopping cart. */
+    val Storefront: ImageVector = ImageVector.Builder(
+        name = "Storefront", defaultWidth = 24.dp, defaultHeight = 24.dp,
+        viewportWidth = 24f, viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black), pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd) {
+            // the sign over the awning
+            moveTo(4f, 4f); lineTo(20f, 4f); lineTo(20f, 6f); lineTo(4f, 6f); close()
+            // the awning and the shop under it, the door's opening on the right
+            moveTo(4f, 7f); lineTo(20f, 7f); lineTo(21f, 12f); lineTo(21f, 14f); lineTo(20f, 14f); lineTo(20f, 20f)
+            lineTo(18f, 20f); lineTo(18f, 14f); lineTo(14f, 14f); lineTo(14f, 20f); lineTo(4f, 20f); lineTo(4f, 14f)
+            lineTo(3f, 14f); lineTo(3f, 12f); close()
+            // the window
+            moveTo(6f, 14f); lineTo(12f, 14f); lineTo(12f, 18f); lineTo(6f, 18f); close()
+        }
+    }.build()
+
     val Sparkle: ImageVector = ImageVector.Builder(
         name = "Sparkle", defaultWidth = 24.dp, defaultHeight = 24.dp,
         viewportWidth = 24f, viewportHeight = 24f,
