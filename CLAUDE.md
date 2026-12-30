@@ -418,6 +418,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   accent icon 16dp, Plex Sans 14 medium in ink, a chevron, 6dp above and below, a `border` hairline between two rows from the text's
   leading edge (24dp); a door's state line (`DoorStateLine`) stands under its row. "Ödemeyi bloke et" stays the card's one fill under
   the group; the per-line "Teslim aldım" stays a small link. `OrderDoorRow` (the small accent link) is for sheets and the order's page.
+- The orders card's "Sizde / Alıcıda …" band is a door (2026-12-30, `OrderNextLine(onOpen)`): on the CARD it is clickable and ends with
+  a chevron in its own tint → the order's page, where the step's doors live ("Bu teklifi kabul et", "Teslimatı onayla", "İtiraz et").
+  On the order's page itself the band is plain. The card draws no job of its own — the web's list does, the apps' list does not.
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
   JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`
   noted on that OkHttp thread), `POST workis/client-fault/ {kind: "decode", path (no query), method, hint}` — the hint is the JSON path +

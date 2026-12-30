@@ -679,7 +679,8 @@ private fun OrderCard(
         }
         // where the order stands (the server's walk) and THE one sentence under it
         o.steps?.takeIf { it.isNotEmpty() }?.let { OrderWalk(it) }
-        o.next?.let { OrderNextLine(it) }
+        // the band is the door to the order's page, where the step's own doors live
+        o.next?.let { OrderNextLine(it, onOpen = onStage.takeIf { !o.id.isNullOrEmpty() }) }
         // why a step is not on offer — the server's sentences stay INSIDE the card, above the rows
         if (o.canReady != true) o.readyHint?.takeIf { it.isNotEmpty() }?.let {
             Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)

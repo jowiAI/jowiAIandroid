@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -756,9 +757,13 @@ internal fun StepGlyph(state: String?, size: Dp = 12.dp, cut: Color = WorkisThem
  * whose move it is, on a band so it is not lost among the card's rows (ledger 111): the reader's
  * own move on blue at 14 % with "Sizde" in blue (blue's one meaning), anyone else's on the beige
  * band with the word in beige. Never green — green says "done".
+ *
+ * `onOpen` (the orders CARD, 2026-12-30): the band is the door to the order's page — where the step's own
+ * doors live ("Bu teklifi kabul et", "Teslimatı onayla", "İtiraz et") — and ends with a chevron. A tester
+ * read "Sizde: taşıma teklifleri geldi — birini kabul edin" on the card and found nothing to press.
  */
 @Composable
-internal fun OrderNextLine(next: OrderNext) {
+internal fun OrderNextLine(next: OrderNext, onOpen: (() -> Unit)? = null) {
     val text = next.text?.takeIf { it.isNotEmpty() } ?: return
     val colors = WorkisTheme.colors
     val mine = next.who == "me"
@@ -774,13 +779,16 @@ internal fun OrderNextLine(next: OrderNext) {
     Row(
         verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.fillMaxWidth()
-            .background(if (mine) colors.blue.copy(alpha = 0.14f) else BeigeBg.copy(alpha = BeigeBg.alpha * 0.5f), RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (mine) colors.blue.copy(alpha = 0.14f) else BeigeBg.copy(alpha = BeigeBg.alpha * 0.5f))
+            .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
         who?.let {
             Text(stringResource(it), fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
         }
         Text(text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = if (mine) FontWeight.Medium else FontWeight.Normal, color = colors.ink, modifier = Modifier.weight(1f))
+        if (onOpen != null) Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
     }
 }
 
