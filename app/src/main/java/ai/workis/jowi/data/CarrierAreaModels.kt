@@ -60,7 +60,10 @@ data class CargoCalEvent(
     val shipmentId: String? = null,
     val orderId: String? = null,
     val number: String? = null,
+    /** The PROMISED delivery day (kept at 18:00 — its hour carries nothing). */
     val at: String? = null,
+    /** Ledger 284: the real delivery time, null until delivered. */
+    val deliveredAt: String? = null,
     val status: String? = null,
     val statusLabel: String? = null,
     val pickup: CargoCalPlace? = null,

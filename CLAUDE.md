@@ -388,7 +388,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   the districts in the server's order. The app keeps no list of districts.
   Takvim (`GET cargo/calendar/`): `cargo_cal_capacity` ("—" + `cargo_cal_no_capacity` when `capacity` is null), then a section per day
   that has load or events (`CargoCalDays`) — today first and onward, then `cargo_cal_past` newest first; heading = date and
-  "load/capacity" (no capacity: "n gönderi"); a row = number, status pill, "pickup → dropoff" (name, district), the promised hour, fee.
+  "load/capacity" (no capacity: "n gönderi"); a row = number, status pill, "pickup → dropoff" (name, district), the fee and — ledger 284 — `deliveredAt` as date and hour (mono, muted) once delivered; the hour of `at` (the promised day) is never printed.
   Puanlar (`GET cargo/reviews/`): average "4.5 / 5", count, the drops (ledger 282: label "Bırakılan iş · 30 gün", the value the count alone), the objection window; a row = "4/5" in digits beside
   the stars, date, who · shipment, comment, the state in words (`objected` / `removed`), bordered `cargo_review_object` ONLY on
   `canObject` → a dialog with a field → `POST cargo/reviews/{id}/object/ {text}`; the answer's `reviews` replace the page, a refusal's

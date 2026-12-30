@@ -426,9 +426,11 @@ private fun EventRow(e: CargoCalEvent) {
         listOfNotNull(placeWords(e.pickup), placeWords(e.dropoff)).joinToString(" → ").takeIf { it.isNotEmpty() }?.let {
             Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // the promised hour — the day is the section's heading
-            Text(WorkisClock.clock(e.at), fontFamily = WorkisMono, fontSize = 12.sp, color = colors.muted, modifier = Modifier.weight(1f))
+        // ledger 284: the promise's hour is never printed (the day is the section's heading); the
+        // real delivery time stands here once the job is delivered
+        val delivered = e.deliveredAt?.takeIf { it.isNotEmpty() }
+        if (delivered != null || e.fee != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(delivered?.let { WorkisClock.stamp(it) }.orEmpty(), fontFamily = WorkisMono, fontSize = 12.sp, color = colors.muted, modifier = Modifier.weight(1f))
             e.fee?.let { Text(WorkisMoney.text(it, e.currency), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink) }
         }
     }
