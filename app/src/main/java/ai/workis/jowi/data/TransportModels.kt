@@ -132,6 +132,9 @@ data class TransportRequest(
     val mate: TransportMate? = null,
     /** Ledger 196: the vehicle hint for the whole request; pre-fills an EMPTY form only ([TransportAnswer.suggest]). */
     @Serializable(with = TransportLoadHintTolerant::class) val loadHint: TransportLoadHint? = null,
+    /** Ledger 297: the buyer's request for a lower price waits for this carrier's answer; the quote's record. */
+    val asked: Boolean? = null,
+    @Serializable(with = TransportTalkTolerant::class) val talk: List<TransportTalk>? = null,
 ) {
     val isOpen get() = status == "open"
 }
@@ -225,7 +228,25 @@ data class TransportOffer(
     val aloneWords: String? = null,
     val note: String? = null,
     val canAccept: Boolean? = null,
+    // ledger 297: the quote can be bargained — the doors the server opens, where it stands, and its record
+    val canAsk: Boolean? = null,
+    val canDecline: Boolean? = null,
+    val asked: Boolean? = null,
+    val declined: Boolean? = null,
+    @Serializable(with = TransportTalkTolerant::class) val talk: List<TransportTalk>? = null,
 )
+
+/** One line of a transport quote's record (ledger 297): `words` is the server's whole sentence, printed with its time. */
+@Serializable
+data class TransportTalk(val at: String? = null, val words: String? = null)
+
+object TransportTalkTolerant : KSerializer<List<TransportTalk>?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("TransportTalk", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): List<TransportTalk>? = tolerantRows(decoder) { j, el ->
+        j.json.decodeFromJsonElement(TransportTalk.serializer(), el).takeIf { !it.words.isNullOrEmpty() }
+    }
+    override fun serialize(encoder: Encoder, value: List<TransportTalk>?) = encoder.encodeNull()
+}
 
 // ---------- tolerant readers: one bad row drops alone, the screen stands
 

@@ -527,6 +527,16 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   the stage re-read whatever the answer. Cargo term `value.quoted == true` → no level, no payer, `transport_term_quoted`; only
   "Satıcı teslim eder" can still be saved. Ledger 214: `termChoices.cargo.quoted` says the same BEFORE a quote is accepted (`levels` empty
   on purpose) → the same one sentence, then `transport_term_awaits_quote`.
+- A transport quote can be bargained (ledger 297, `TransportViews.kt`; Django `2026-12-30_tasima_teklifinde_indirim_ve_ret.md`): on the
+  order stage each `job.quotes[]` row reads `canAsk` · `canDecline` · `asked` · `declined` · `talk[]` (`TransportTalkTolerant`). Under the
+  quote `TransportTalkLines` — `words` as sent, its time under it, oldest first, no sentence built; `declined` → carrier and price muted
+  + `transport_declined`, else `asked` → `transport_asked` (beige, hourglass). Under "Bu teklifi kabul et" one row of plain INK text doors
+  `transport_ask_lower` / `transport_decline` → `TransportSayDialog` (title = the door's word, "carrier · price" + `transport_ask_lower_hint`
+  | `transport_decline_confirm`, one optional field `transport_say_field` ≤ 400, confirm `send_action` | danger `transport_decline`) →
+  `POST transport/{requestId}/quotes/{quoteId}/ask|decline/ {note?}`; the sentence or refusal is the stage's note, the stage re-reads.
+  Carrier (Kargo › Taşıma talepleri): the same record under "my quote"; open + `quote.status == "declined"` → `transport_declined_carrier`,
+  else open + `asked` → `transport_asked_carrier`; beside "Teklifi düzelt" the plain `transport_stand` only while `asked` → `POST
+  cargo/transport/{id}/stand/` at one press (no question, as iOS and the web), the page re-reads.
 - Unit label (ledger 167): `unitLabel` beside `unit` on the `ask/` answer, a need's `components[]` and history rows — the need card's
   row and the match title print `unitLabel ?: unit`; only `unit` ever goes back (createList, picks, list rows).
 - Earlier orders (ledger 172, `ui/screens/partner/OrderBook.kt` + `data/OrderBookModels.kt`): Siparişler's segment counts and the

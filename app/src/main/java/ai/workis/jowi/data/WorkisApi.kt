@@ -1155,6 +1155,14 @@ interface WorkisApi {
     @POST("workis/transport/{requestId}/quotes/{quoteId}/accept/")
     suspend fun transportQuoteAccept(@Path("requestId") requestId: String, @Path("quoteId") quoteId: String): SimpleResult
 
+    /** Ledger 297: the buyer asks this carrier for a lower price · declines the quote; body `{note?}` (≤ 400). 409 `waiting` while one ask waits. */
+    @POST("workis/transport/{requestId}/quotes/{quoteId}/{act}/")
+    suspend fun transportQuoteSay(@Path("requestId") requestId: String, @Path("quoteId") quoteId: String, @Path("act") act: String, @Body body: kotlinx.serialization.json.JsonObject): SimpleResult
+
+    /** Ledger 297: the carrier's "my price stands" → the board again (+ `message`); 409 `nothing` when no ask waits. */
+    @POST("workis/cargo/transport/{id}/stand/")
+    suspend fun cargoTransportStand(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): SimpleResult
+
     /** First accept wins — 409 carries the server's "somebody was faster". */
     @POST("workis/cargo/jobs/{orderId}/accept/")
     suspend fun cargoAccept(@Path("orderId") orderId: String): CargoActionResult

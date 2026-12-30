@@ -76,7 +76,7 @@ private fun priceLine(words: String?, price: Double?, currency: String?): String
 
 /** One request on the carrier's Kargo screen: route, number, answer-by, the places, its own quote, the door. */
 @Composable
-fun TransportRequestCard(r: TransportRequest, enabled: Boolean, onQuote: () -> Unit) {
+fun TransportRequestCard(r: TransportRequest, enabled: Boolean, onStand: () -> Unit = {}, onQuote: () -> Unit) {
     val colors = WorkisTheme.colors
     SurfaceCard {
         Text(r.route.orEmpty(), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp, color = colors.ink)
@@ -104,11 +104,22 @@ fun TransportRequestCard(r: TransportRequest, enabled: Boolean, onQuote: () -> U
                 q.note?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted) }
             }
         }
+        // ledger 297: the quote's record, then where it stands — the buyer declined, or asks for a lower price
+        TransportTalkLines(r.talk)
+        val waits = r.isOpen && r.asked == true
+        when {
+            r.isOpen && r.quote?.status == "declined" -> TransportStateLine(stringResource(R.string.transport_declined_carrier))
+            waits -> TransportStateLine(stringResource(R.string.transport_asked_carrier))
+        }
         if (r.isOpen) {
-            TransportDoor(
-                stringResource(if (r.quote == null) R.string.transport_quote_action else R.string.transport_correct),
-                WorkisIcons.Pencil, enabled, onQuote,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                TransportDoor(
+                    stringResource(if (r.quote == null) R.string.transport_quote_action else R.string.transport_correct),
+                    WorkisIcons.Pencil, enabled, onQuote,
+                )
+                // "Fiyatım aynı": one press, as on the web and iOS — only while the buyer's ask waits
+                if (waits) TransportPlainDoor(stringResource(R.string.transport_stand), enabled, onStand)
+            }
         }
     }
 }
@@ -341,7 +352,7 @@ fun TransportQuoteSheet(
  * first by the stage.
  */
 @Composable
-internal fun TransportOffers(job: OrderJob, busy: Boolean, onAccept: (TransportOffer) -> Unit) {
+internal fun TransportOffers(job: OrderJob, busy: Boolean, onAccept: (TransportOffer) -> Unit, onSay: (TransportOffer, String) -> Unit = { _, _ -> }) {
     val colors = WorkisTheme.colors
     job.route?.takeIf { it.isNotEmpty() }?.let { route ->
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -355,8 +366,10 @@ internal fun TransportOffers(job: OrderJob, busy: Boolean, onAccept: (TransportO
     if (quotes.isEmpty()) Text(stringResource(R.string.transport_none), fontSize = 13.sp, color = colors.muted)
     quotes.forEach { q ->
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 2.dp)) {
-            Text(q.carrier.orEmpty(), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.ink)
-            Text(priceLine(q.priceWords, q.price, q.currency), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.ink)
+            // ledger 297: a declined quote stays in the list, muted, and says so
+            val head = if (q.declined == true) colors.muted else colors.ink
+            Text(q.carrier.orEmpty(), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = head)
+            Text(priceLine(q.priceWords, q.price, q.currency), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = head)
             q.vehicles?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 13.sp, color = colors.ink) }
             q.aloneWords?.takeIf { q.combined == true && it.isNotEmpty() }?.let { alone ->
                 Row(verticalAlignment = Alignment.Top) {
@@ -366,7 +379,18 @@ internal fun TransportOffers(job: OrderJob, busy: Boolean, onAccept: (TransportO
                 }
             }
             q.note?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted) }
+            TransportTalkLines(q.talk)
+            when {
+                q.declined == true -> Text(stringResource(R.string.transport_declined), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
+                q.asked == true -> TransportStateLine(stringResource(R.string.transport_asked))
+            }
             if (q.canAccept == true) TransportDoor(stringResource(R.string.transport_accept), WorkisIcons.Check, !busy) { onAccept(q) }
+            if (q.canAsk == true || q.canDecline == true) {
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    if (q.canAsk == true) TransportPlainDoor(stringResource(R.string.transport_ask_lower), !busy) { onSay(q, "ask") }
+                    if (q.canDecline == true) TransportPlainDoor(stringResource(R.string.transport_decline), !busy) { onSay(q, "decline") }
+                }
+            }
         }
     }
     Text(stringResource(R.string.transport_price_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
@@ -377,4 +401,78 @@ internal fun TransportOffers(job: OrderJob, busy: Boolean, onAccept: (TransportO
 internal fun transportAcceptQuestion(q: TransportOffer): String {
     val which = listOfNotNull(q.carrier?.takeIf { it.isNotEmpty() }, priceLine(q.priceWords, q.price, q.currency)).joinToString(" · ")
     return listOf(which, stringResource(R.string.transport_accept_confirm)).filter { it.isNotEmpty() }.joinToString("\n")
+}
+
+/** Ledger 297: a transport quote's record, oldest first — the server's sentence as sent, its time under it. No sentence is built here. */
+@Composable
+internal fun TransportTalkLines(talk: List<ai.workis.jowi.data.TransportTalk>?) {
+    val colors = WorkisTheme.colors
+    talk.orEmpty().forEach { line ->
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(line.words.orEmpty(), fontSize = 12.sp, lineHeight = 16.sp, color = colors.ink)
+            line.at?.takeIf { it.isNotEmpty() }?.let {
+                Text(WorkisClock.stamp(it), fontFamily = WorkisMono, fontSize = 10.sp, color = colors.faint)
+            }
+        }
+    }
+}
+
+/** Where a bargained quote stands: beige words with the hourglass — a state, never an action. */
+@Composable
+internal fun TransportStateLine(text: String) {
+    Row(verticalAlignment = Alignment.Top) {
+        Icon(WorkisIcons.Hourglass, contentDescription = null, tint = ai.workis.jowi.ui.theme.Beige, modifier = Modifier.padding(top = 2.dp).size(13.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, fontSize = 12.sp, lineHeight = 16.sp, color = ai.workis.jowi.ui.theme.Beige)
+    }
+}
+
+/** A plain text door in ink, not tinted: "İndirim iste", "Reddet", "Fiyatım aynı". */
+@Composable
+internal fun TransportPlainDoor(text: String, enabled: Boolean, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    Text(
+        text, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = if (enabled) colors.ink else colors.faint,
+        modifier = Modifier.clickable(enabled = enabled, onClick = onClick).padding(vertical = 8.dp),
+    )
+}
+
+/** "carrier · price + KDV", then what the door does. */
+@Composable
+internal fun transportSayMessage(q: TransportOffer, decline: Boolean): String {
+    val which = listOfNotNull(q.carrier?.takeIf { it.isNotEmpty() }, priceLine(q.priceWords, q.price, q.currency)).joinToString(" · ")
+    return listOf(which, stringResource(if (decline) R.string.transport_decline_confirm else R.string.transport_ask_lower_hint)).filter { it.isNotEmpty() }.joinToString("\n")
+}
+
+/** The buyer's word to the carrier: the title is the door's own word, one optional note (400 at most). */
+@Composable
+internal fun TransportSayDialog(title: String, message: String, confirm: String, destructive: Boolean, onDismiss: () -> Unit, onSend: (String) -> Unit) {
+    val colors = WorkisTheme.colors
+    var said by remember { mutableStateOf("") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = { Text(title, color = colors.ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(message, color = colors.muted)
+                ai.workis.jowi.ui.components.OutlinedTextField(
+                    value = said, onValueChange = { said = it.take(400) },
+                    placeholder = { Text(stringResource(R.string.transport_say_field), color = colors.faint) },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = ai.workis.jowi.ui.theme.Kiremit500, unfocusedBorderColor = colors.border,
+                        focusedTextColor = colors.ink, unfocusedTextColor = colors.ink, cursorColor = colors.blue,
+                    ),
+                    maxLines = 3, modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onDismiss(); onSend(said) }) {
+                Text(confirm, color = if (destructive) colors.danger else colors.accentText, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = colors.muted) } },
+    )
 }

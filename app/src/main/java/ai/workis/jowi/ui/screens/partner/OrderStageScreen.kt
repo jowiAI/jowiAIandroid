@@ -134,6 +134,19 @@ class OrderStageViewModel : ViewModel() {
         }
     }
 
+    /** Ledger 297: "İndirim iste" (`ask`) / "Reddet" (`decline`) on one transport quote; the sentence is the note, the stage is read again. */
+    fun sayTransport(orderId: String, requestId: String, quoteId: String, act: String, said: String) {
+        if (busy || requestId.isEmpty() || quoteId.isEmpty()) return
+        busy = true; note = null
+        viewModelScope.launch {
+            val body = ai.workis.jowi.data.jsonBody("note" to said.trim().take(400).ifEmpty { null })
+            val (r, err) = partnerCall(Graph.language.value) { Graph.api.transportQuoteSay(requestId, quoteId, act, body) }
+            busy = false
+            note = if (r?.success == false) r.error ?: err else r?.message ?: err
+            load(orderId)
+        }
+    }
+
     fun load(id: String) {
         viewModelScope.launch {
             val (r, err) = partnerCall(Graph.language.value) { Graph.api.orderStage(id) }
@@ -178,6 +191,8 @@ fun OrderStageScreen(
     var objectionFor by remember { mutableStateOf<OrderJobLine?>(null) }
     // the transport quote whose acceptance waits for the confirmation (ledger 176)
     var transportAsk by remember { mutableStateOf<TransportOffer?>(null) }
+    // ledger 297: the quote being bargained and the door pressed ("ask" | "decline")
+    var transportSay by remember { mutableStateOf<Pair<TransportOffer, String>?>(null) }
     LaunchedEffect(orderId) { ai.workis.jowi.data.ScreenContext.setPage("orders"); vm.load(orderId) }
     // ledger 239: one order is open — its number rides as state, its controls as labels
     val jowiCtx = androidx.compose.ui.platform.LocalContext.current
@@ -232,6 +247,7 @@ fun OrderStageScreen(
                         onObject = { objectionFor = it },
                         onWithdraw = { l -> l.id?.let { doors.lineObjectionWithdraw(it, after) } },
                         onAcceptTransport = { transportAsk = it },
+                        onSayTransport = { q, act -> transportSay = q to act },
                     )
                 }
                 // the job sits under the live step; with none marked live, it leads. Ledger 231: the carriers'
@@ -368,6 +384,15 @@ fun OrderStageScreen(
         ConfirmDialog(stringResource(R.string.transport_accept), transportAcceptQuestion(q), destructive = false, onDismiss = { transportAsk = null }) {
             vm.order?.job?.requestId?.let { vm.acceptTransport(orderId, it, q.id) }
         }
+    }
+    transportSay?.let { (q, act) ->
+        val decline = act == "decline"
+        TransportSayDialog(
+            title = stringResource(if (decline) R.string.transport_decline else R.string.transport_ask_lower),
+            message = transportSayMessage(q, decline),
+            confirm = stringResource(if (decline) R.string.transport_decline else R.string.send_action),
+            destructive = decline, onDismiss = { transportSay = null },
+        ) { said -> vm.order?.job?.requestId?.let { vm.sayTransport(orderId, it, q.id, act, said) } }
     }
     objectionFor?.let { l ->
         ObjectionSheet(onSend = { reason -> l.id?.let { doors.lineObjection(it, reason, after) } }) { objectionFor = null }
@@ -506,6 +531,7 @@ private fun JobView(
     onObject: (OrderJobLine) -> Unit,
     onWithdraw: (OrderJobLine) -> Unit,
     onAcceptTransport: (TransportOffer) -> Unit,
+    onSayTransport: (TransportOffer, String) -> Unit,
 ) {
     val colors = WorkisTheme.colors
     when (job.kind) {
@@ -533,7 +559,7 @@ private fun JobView(
             OrderDoorRow(WorkisIcons.ShippingBox, stringResource(if (job.sellerDelivers == true) R.string.order_ready_seller else R.string.order_ready_action), enabled = !busy, onClick = onReady)
         }
         // the carriers' quotes for this buyer's transport (ledger 176)
-        "transport" -> TransportOffers(job, busy, onAcceptTransport)
+        "transport" -> TransportOffers(job, busy, onAcceptTransport, onSayTransport)
         "lines" -> job.lines.orEmpty().forEach { l -> LineJob(l, busy, onConfirmLine, onMarkLine, onObject, onWithdraw) }
         // the invoice's facts. `collect` adds "Tahsil ettim" under them (ledger 255);
         // `pay` (ledger 91) adds its button under them — an open objection holds it, and the

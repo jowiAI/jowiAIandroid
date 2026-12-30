@@ -219,6 +219,12 @@ class CargoViewModel : ViewModel() {
         return null
     }
 
+    /** Ledger 297: "Fiyatım aynı" — the server's sentence (or its refusal) is the page's note, the page is read again. */
+    fun standTransport(r: TransportRequest) = act {
+        val (res, err) = partnerCall(lang) { Graph.api.cargoTransportStand(r.id, ai.workis.jowi.data.jsonBody()) }
+        if (res?.success == false) res.error ?: err else res?.message ?: err
+    }
+
     fun refresh() { refreshing = true; load() }
 
     private suspend fun fetch() {
@@ -622,7 +628,7 @@ fun CarrierScreen(
                                         ) { Text(label, fontSize = 13.sp, maxLines = 1, softWrap = false) }
                                     }
                                 }
-                                is CargoRow.Transport -> TransportRequestCard(row.request, enabled = !vm.busy) { quoteFor = row.request }
+                                is CargoRow.Transport -> TransportRequestCard(row.request, enabled = !vm.busy, onStand = { vm.standTransport(row.request) }) { quoteFor = row.request }
                                 is CargoRow.Offer -> CrewOfferCard(
                                     row.shipment, enabled = !vm.busy,
                                     post = { body -> vm.postCrewOffer(row.shipment.id, body) },
