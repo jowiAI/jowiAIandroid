@@ -48,13 +48,15 @@ fun buildApi(
             tokenProvider()?.let { builder.header("Authorization", "Token $it") }
             chain.proceed(builder.build())
         }
+        // ledger 283: names the door for the converter below, should its answer not decode
+        .addInterceptor(ClientFaults.marker)
         .addInterceptor(logging)
         .build()
 
     return Retrofit.Builder()
         .baseUrl(WORKIS_BASE_URL)
         .client(client)
-        .addConverterFactory(WorkisJson.asConverterFactory("application/json".toMediaType()))
+        .addConverterFactory(ClientFaults.Factory(WorkisJson.asConverterFactory("application/json".toMediaType())))
         .build()
         .create(WorkisApi::class.java)
 }

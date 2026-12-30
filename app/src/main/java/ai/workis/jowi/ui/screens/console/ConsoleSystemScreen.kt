@@ -58,9 +58,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ai.workis.jowi.Graph
 import ai.workis.jowi.R
+import ai.workis.jowi.data.ConsoleFaults
 import ai.workis.jowi.data.ConsoleSystemPage
 import ai.workis.jowi.data.ScreenContext
 import ai.workis.jowi.data.SystemPilot
+import ai.workis.jowi.data.WorkisClock
 import ai.workis.jowi.data.jsonBody
 import ai.workis.jowi.data.partnerCall
 import ai.workis.jowi.ui.theme.Kiremit400
@@ -119,7 +121,32 @@ class ConsoleSystemViewModel : ViewModel() {
 
     private val lang get() = Graph.language.value
 
+    /** Ledger 283: null until the faults door answers — the section is not drawn without it. */
+    var faults by mutableStateOf<ConsoleFaults?>(null)
+        private set
+    var faultNote by mutableStateOf<String?>(null)
+        private set
+
+    private fun loadFaults() {
+        viewModelScope.launch {
+            val (f, _) = partnerCall(lang) { Graph.api.consoleSystemFaults() }
+            if (f != null) faults = f
+        }
+    }
+
+    /** One row's id, or "all"; the list is redrawn from the answer. */
+    fun closeFault(id: String) {
+        if (busy) return
+        busy = true; faultNote = null
+        viewModelScope.launch {
+            val (left, err) = partnerCall(lang) { Graph.api.consoleSystemFaultSeen(id) }
+            busy = false
+            if (left != null) faults = left else faultNote = err
+        }
+    }
+
     fun load() {
+        loadFaults()
         viewModelScope.launch {
             val (p, err) = partnerCall(lang) { Graph.api.consoleSystem() }
             refreshing = false
@@ -236,6 +263,7 @@ fun ConsoleSystemScreen(onBack: () -> Unit) {
             }
             else -> PullToRefreshBox(isRefreshing = vm.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    vm.faults?.let { f -> item { SysFaults(f, vm) } }
                     item { SysIntegrity(page) }
                     item { SysPilots(page, vm) }
                     item { SysTester(page, vm) }
@@ -334,6 +362,41 @@ private fun SysSegments(options: List<Pair<String, String>>, selected: String, e
 // ── sections ─────────────────────────────────────────────────────────────────────────────
 
 /** First on the phone: a broken seal is a warning the coordinator must see. */
+/** The app's broken doors (ledger 283): the server's sentence a row; "Bakıldı" closes one, "Hepsini kapat" all. */
+@Composable
+private fun SysFaults(f: ConsoleFaults, vm: ConsoleSystemViewModel) {
+    val colors = WorkisTheme.colors
+    val rows = f.faults.orEmpty()
+    SysSection(WorkisIcons.Warning, stringResource(R.string.sys_faults_title), stringResource(R.string.sys_faults_hint)) {
+        if (rows.isEmpty()) SysHint(stringResource(R.string.sys_faults_none))
+        rows.forEachIndexed { i, r ->
+            if (i > 0) HorizontalDivider(color = colors.border)
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(r.sentence.orEmpty(), fontSize = 14.sp, lineHeight = 19.sp, color = colors.ink)
+                    r.hint?.takeIf { it.isNotEmpty() }?.let {
+                        Text(it, fontFamily = WorkisMono, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
+                    }
+                    r.lastAt?.takeIf { it.isNotEmpty() }?.let {
+                        Text("${stringResource(R.string.sys_fault_last)} ${WorkisClock.stamp(it)}", fontSize = 12.sp, color = colors.faint)
+                    }
+                }
+                OutlinedButton(onClick = { r.id?.let(vm::closeFault) }, enabled = !vm.busy && !r.id.isNullOrEmpty()) {
+                    Text(stringResource(R.string.sys_fault_seen), fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink)
+                }
+            }
+        }
+        if (rows.size > 1) {
+            HorizontalDivider(color = colors.border)
+            Text(
+                stringResource(R.string.sys_faults_close_all), fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.accentText,
+                modifier = Modifier.fillMaxWidth().clickable(enabled = !vm.busy) { vm.closeFault("all") }.padding(vertical = 6.dp),
+            )
+        }
+        vm.faultNote?.takeIf { it.isNotEmpty() }?.let { SysNote(it, error = true) }
+    }
+}
+
 @Composable
 private fun SysIntegrity(page: ConsoleSystemPage) {
     val colors = WorkisTheme.colors

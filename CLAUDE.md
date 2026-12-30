@@ -412,6 +412,15 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   accent icon 16dp, Plex Sans 14 medium in ink, a chevron, 6dp above and below, a `border` hairline between two rows from the text's
   leading edge (24dp); a door's state line (`DoorStateLine`) stands under its row. "Ödemeyi bloke et" stays the card's one fill under
   the group; the per-line "Teslim aldım" stays a small link. `OrderDoorRow` (the small accent link) is for sheets and the order's page.
+- The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
+  JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`
+  noted on that OkHttp thread), `POST workis/client-fault/ {kind: "decode", path (no query), method, hint}` — the hint is the JSON path +
+  the expectation, never the body ("JSON input…" and quoted literals cut), ≤ 200 chars; once per door per launch, never retried, its
+  failure shown to nobody, the screen's own sentence unchanged. 404 / 405 / 5xx are NOT reported — the server records those. Tolerant
+  hand decodes (raw `JsonElement` readers) and Kapsama's slow client do not report. `X-Workis-Client` rides on every call (ledger 281).
+  Konsol › Sistem's FIRST section (`SysFaults`, `GET console/system/faults/`, not drawn until the door answers): per row the server's
+  `sentence`, `hint` in mono, "`sys_fault_last` stamp", bordered `sys_fault_seen` → `POST …/faults/{id}/seen/`; more than one row →
+  `sys_faults_close_all` (`all`); the answer's rows replace the list, empty = `sys_faults_none`. `faultCount` is not read (no badge).
 - Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of

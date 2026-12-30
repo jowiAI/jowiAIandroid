@@ -1971,6 +1971,12 @@
     <string name="sys_clear_all">Clear all</string>
     <string name="sys_dismiss">Take the pilot seat back</string>
     <string name="sys_dismiss_confirm">Take this account\'s pilot seat back? It will no longer open any console page.</string>
+    <string name="sys_fault_last">last</string>
+    <string name="sys_fault_seen">Seen</string>
+    <string name="sys_faults_close_all">Close all</string>
+    <string name="sys_faults_hint">Doors the app asked for and the server could not answer, and answers the app could not read. One row per door and version.</string>
+    <string name="sys_faults_none">Nothing open.</string>
+    <string name="sys_faults_title">The app\'s broken doors</string>
     <string name="sys_iphone">iPhone</string>
     <string name="sys_integrity">Account integrity</string>
     <string name="sys_integrity_hint">Every login\'s e-mail address is sealed with a key the database does not hold. An address changed outside the application breaks the seal and freezes the account until the address is restored or it is resealed.</string>

@@ -1971,6 +1971,12 @@
     <string name="sys_clear_all">Tümünü kaldır</string>
     <string name="sys_dismiss">Pilotluğu geri al</string>
     <string name="sys_dismiss_confirm">Bu hesabın pilotluğu geri alınsın mı? Artık hiçbir konsol sayfasını açamaz.</string>
+    <string name="sys_fault_last">son</string>
+    <string name="sys_fault_seen">Bakıldı</string>
+    <string name="sys_faults_close_all">Hepsini kapat</string>
+    <string name="sys_faults_hint">Uygulamanın sorup sunucunun cevaplayamadığı kapılar ve uygulamanın okuyamadığı cevaplar. Aynı kapı ve sürüm tek satırdır.</string>
+    <string name="sys_faults_none">Açık kayıt yok.</string>
+    <string name="sys_faults_title">Uygulamanın kırık kapıları</string>
     <string name="sys_iphone">iPhone</string>
     <string name="sys_integrity">Hesap bütünlüğü</string>
     <string name="sys_integrity_hint">Her girişin e-posta adresi, veritabanında bulunmayan bir anahtarla mühürlenir. Uygulama dışında değiştirilen bir adres mührü bozar ve hesap, adres geri alınana veya yeniden mühürlenene kadar dondurulur.</string>

@@ -673,6 +673,18 @@ interface WorkisApi {
     suspend fun consoleInvoicePaid(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): MoneyDeskResult
 
     // --- Console SYSTEM (Sistem) (ledger 128) ---
+    /** Ledger 283: an answer the app could not read — `{kind: "decode", path, method, hint}`; the reply is not read. */
+    @POST("workis/client-fault/")
+    suspend fun clientFault(@Body body: kotlinx.serialization.json.JsonObject): okhttp3.ResponseBody
+
+    /** The app's broken doors, the coordinator alone → `{faults[{id, kind, sentence, hint, lastAt}], count}`. */
+    @GET("workis/console/system/faults/")
+    suspend fun consoleSystemFaults(): ConsoleFaults
+
+    /** "Bakıldı" on one row; `all` closes every row. The answer is the rows left. */
+    @POST("workis/console/system/faults/{id}/seen/")
+    suspend fun consoleSystemFaultSeen(@Path("id") id: String): ConsoleFaults
+
     /** The coordinator alone: pilots, tester links, seals, tokens, webOnly. */
     @GET("workis/console/system/")
     suspend fun consoleSystem(): ConsoleSystemPage
