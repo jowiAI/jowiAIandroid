@@ -375,8 +375,12 @@ fun ConsoleCargoScreen(onBack: () -> Unit, vm: ConsoleCargoViewModel = viewModel
                                             .fillMaxWidth()
                                             .selectable(selected = chosen, enabled = !vm.busy, role = Role.RadioButton) { vm.turn(p) },
                                     ) {
-                                        // the whole sentence, never clipped; the tick marks the chosen row
-                                        Text(positionWord(p), fontSize = 14.sp, lineHeight = 19.sp, color = colors.ink, modifier = Modifier.weight(1f))
+                                        // the whole sentence, never clipped; the chosen row reads heavier (ledger 273) and keeps its tick
+                                        Text(
+                                            positionWord(p), fontSize = 14.sp, lineHeight = 19.sp,
+                                            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (chosen) colors.ink else colors.muted, modifier = Modifier.weight(1f),
+                                        )
                                         if (chosen) Icon(WorkisIcons.Check, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
                                         else Spacer(Modifier.size(16.dp))
                                     }
