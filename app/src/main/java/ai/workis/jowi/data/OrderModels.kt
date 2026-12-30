@@ -415,7 +415,15 @@ data class SellerOrderLine(
     val deliveredAt: String? = null,
     val confirmedAt: String? = null,
     val canMarkDelivered: Boolean? = null,
+    /** Ledger 294: `amount` is WITH VAT; `net` without, `vat` its VAT, `unitNet` the unit price it was ordered at. */
+    @Serializable(with = FlexDouble::class) val net: Double? = null,
+    @Serializable(with = FlexDouble::class) val vat: Double? = null,
+    @Serializable(with = FlexDouble::class) val unitNet: Double? = null,
 )
+
+/** One closing line of a won order in the server's words (ledger 294): "KDV %10" · "70,29 TRY". */
+@Serializable
+data class OrderTotalRow(val label: String? = null, val value: String? = null, val strong: Boolean? = null)
 
 @Serializable
 data class OrderFundResult(

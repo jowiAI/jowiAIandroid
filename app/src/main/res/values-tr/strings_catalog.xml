@@ -1582,6 +1582,9 @@
     <string name="quote_request_tag">Teklif talebi</string>
     <string name="quote_revise">Teklifi revize et</string>
     <string name="quote_revise_confirm">Gönderilen teklif geri çekilir ve talep yeni fiyat için yeniden açılır. Devam edilsin mi?</string>
+    <string name="quote_row_not_quoted">teklif verilmiyor</string>
+    <string name="quote_row_restore">Bu satıra yeniden teklif ver</string>
+    <string name="quote_row_skip">Bu satıra teklif verme</string>
     <string name="quote_sent">Teklif gönderildi</string>
     <string name="quote_terms_guard">Ambalaj / teslim şeklini ve garantiyi belirtin — siparişin koşulları olurlar.</string>
     <string name="quote_terms_hint">Ambalaj ve garanti, sipariş verildiğinde siparişin koşulları olur — boş bırakılan sonra sorulur.</string>

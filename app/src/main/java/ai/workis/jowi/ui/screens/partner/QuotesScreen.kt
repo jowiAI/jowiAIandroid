@@ -799,6 +799,7 @@ private fun OrderBlock(o: SellerOrder, won: String) {
             Text(WorkisMoney.text(o.total, o.currency), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = colors.ink, maxLines = 1, softWrap = false)
         }
         o.poNumber?.let { Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint) }
+        OrderStory(o)
         // The payment line says what the order RUNS ON. On a deferred term nothing will
         // ever be blocked — never tell the seller to wait for it (finding 28). Branch on
         // the CODE, never on the label.
@@ -811,6 +812,41 @@ private fun OrderBlock(o: SellerOrder, won: String) {
         // the buyer's note to me, as the order letter prints it (ledger 79)
         o.buyerNote?.trim()?.takeIf { it.isNotEmpty() }?.let { OrderLine(WorkisIcons.Bubble, stringResource(R.string.buyer_note_label) + ": " + it) }
     }
+}
+
+/**
+ * How the order's figure came about (ledger 294): each line's sum ("5 × 127,80 = 639,00 · KDV 63,90") with its
+ * `amount` at the end, the lines an invoice ends with in the server's words (only when more than one), and the
+ * server's ONE sentence when the order is another sum than the quote was. Nothing is drawn until the fields come.
+ */
+@Composable
+private fun OrderStory(o: SellerOrder) {
+    val colors = WorkisTheme.colors
+    val vatWord = stringResource(R.string.vat_word)
+    o.lines.orEmpty().filter { it.net != null && it.unitNet != null }.forEach { l ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                WorkisMoney.shownWire(l.quantity.orEmpty()) + " × " + WorkisMoney.text(l.unitNet, null) + " = " + WorkisMoney.text(l.net, null) +
+                    (if ((l.vat ?: 0.0) > 0) " · $vatWord " + WorkisMoney.text(l.vat, null) else ""),
+                fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.muted, modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(WorkisMoney.text(l.amount, null), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.ink, maxLines = 1, softWrap = false)
+        }
+    }
+    val rows = o.totalRows.orEmpty().filter { !it.label.isNullOrEmpty() }
+    if (rows.size > 1) {
+        androidx.compose.material3.HorizontalDivider(color = colors.border)
+        rows.forEach { r ->
+            val strong = r.strong == true
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(r.label.orEmpty(), fontSize = 12.sp, fontWeight = if (strong) FontWeight.Medium else FontWeight.Normal, color = colors.muted, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Text(r.value.orEmpty(), fontFamily = WorkisMono, fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium, fontSize = if (strong) 14.sp else 12.sp, color = colors.ink, maxLines = 1, softWrap = false)
+            }
+        }
+    }
+    o.quoteGap?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted) }
 }
 
 /** One fact of the won order: the system icon in the accent tint, the server's words beside it. */
@@ -919,6 +955,9 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     // sku → discount % text (rows with a list price)
     val discounts = remember { mutableStateMapOf<String, String>().apply { rows.forEach { r -> prefillOf(r)?.second?.let { put(r.sku, it) } } } }
     val qtys = remember { mutableStateMapOf<String, String>().apply { rows.forEach { put(it.sku, WorkisMoney.field(it.qty)) } } }
+    // ledger 294: rows the seller took off this quote — not summed, not sent; the draft keeps them (`skip: true`,
+    // the key the web form writes) and what was typed comes back with the row
+    val skipped = remember { androidx.compose.runtime.mutableStateListOf<String>() }
     // ledger 92: the request names ONE currency for every seller, or ("" / absent) the seller is free
     // and each line says its own — a picker over the server's list, sku → currency
     val fixedCurrency = inv.quoteCurrency?.takeIf { it.isNotEmpty() }
@@ -995,8 +1034,13 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
         discounts[r.sku] = if (unit == null) "" else discountFromUnit(list, unit)
     }
 
-    fun pricedLines(): JsonArray = JsonArray(rows.mapNotNull { r ->
-        val p = prices[r.sku].orEmpty().trim(); if (p.isEmpty()) return@mapNotNull null
+    /** `draft` = what the draft keeps: the rows taken off too, marked `skip`. Send's lines never carry one. */
+    fun pricedLines(draft: Boolean = false): JsonArray = JsonArray(rows.mapNotNull { r ->
+        val off = r.sku in skipped
+        if (off && !draft) return@mapNotNull null
+        val p = prices[r.sku].orEmpty().trim()
+        if (off && p.isEmpty()) return@mapNotNull buildJsonObject { put("sku", JsonPrimitive(r.sku)); put("skip", JsonPrimitive(true)) }
+        if (p.isEmpty()) return@mapNotNull null
         // the three typed numbers go as wire numbers ("865.25"), whatever mark was typed (ledger 101)
         val q = apiNumber(qtys[r.sku].orEmpty().trim()).ifEmpty { WorkisMoney.qty(r.qty).ifEmpty { "1" } }
         buildJsonObject {
@@ -1011,6 +1055,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
             if (fixedCurrency == null) currencyOf(r)?.let { put("currency", JsonPrimitive(it)) }
             // only a line that asks says its rate (send and draft alike) — elsewhere the server ignores it
             if (asksVat(r)) rateOf(r)?.let { v -> put("vatRate", if (v == Math.floor(v)) JsonPrimitive(v.toInt()) else JsonPrimitive(v)) }
+            if (off) put("skip", JsonPrimitive(true))
         }
     })
     // only what was stated
@@ -1020,8 +1065,8 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
             "warrantyText" to warrantyText.trim().ifEmpty { null }, "returnsText" to returnsText.trim().ifEmpty { null },
         ) + QuoteLoad(pieceW, pieceL, pieceH, weightKg, packages).terms().mapValues { JsonPrimitive(it.value) },
     )
-    fun body(): JsonObject = jsonBody(
-        "lines" to pricedLines(), "vadeDays" to vade, "deliveryMode" to delivery,
+    fun body(draft: Boolean = false): JsonObject = jsonBody(
+        "lines" to pricedLines(draft), "vadeDays" to vade, "deliveryMode" to delivery,
         "leadTimeDays" to leadTime.toIntOrNull(), "validDays" to validDays.toIntOrNull(),
         "note" to note.ifBlank { null }, "letter" to letter.ifBlank { null },
         "terms" to terms().takeIf { it.isNotEmpty() },
@@ -1038,6 +1083,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     // A preview, never the amount of record: after Send the quote prints the server's `totals`.
     val runningSums: List<QuoteSum> = buildList {
         rows.forEach { r ->
+            if (r.sku in skipped) return@forEach
             val p = WorkisMoney.parse(prices[r.sku]) ?: return@forEach
             val amount = p * (WorkisMoney.parse(qtys[r.sku]) ?: r.qty?.let { BigDecimal.valueOf(it) } ?: BigDecimal.ONE)
             val cur = currencyOf(r).orEmpty()
@@ -1053,12 +1099,13 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
         forEach { it.vat?.sortByDescending { g -> g.first } }
     }
 
-    fun signature(): String = body().toString()
+    fun signature(): String = body(draft = true).toString()
     /** A draft is what the seller typed: it wins over the prefill, never over an edit made meanwhile. */
     fun applyDraft(d: JsonObject) {
         (d["lines"] as? JsonArray)?.forEach { el ->
             val l = el as? JsonObject ?: return@forEach
             val sku = l.text("sku")?.takeIf { s -> rows.any { it.sku == s } } ?: return@forEach
+            if ((l["skip"] as? JsonPrimitive)?.content == "true" && sku !in skipped) skipped += sku
             val p = l.text("unit_price", "unitPrice")
             // the draft holds wire numbers; the fields show the app language's decimal mark
             if (p != null) { prices[sku] = WorkisMoney.shownWire(p); discounts[sku] = l.text("discount_pct", "discountPct")?.let(WorkisMoney::shownWire).orEmpty() }
@@ -1103,7 +1150,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     fun saveDraftNow() {
         val sig = signature()
         if (!draftReady || sent || sig == lastSaved) return
-        vm.saveDraft(invitationId, body()) {
+        vm.saveDraft(invitationId, body(draft = true)) {
             lastSaved = sig; draftTick = true
             scope.launch { delay(2_000); draftTick = false }
         }
@@ -1123,7 +1170,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
     val lineGuardText = stringResource(R.string.quote_line_guard)
     fun lineGuard(): Boolean =
         pricedLines().any { l -> (l as? JsonObject)?.let { QuoteLineGuard.badLine(it.text("unitPrice"), it.text("qty")) } ?: true } ||
-            rows.any { QuoteLineGuard.badDiscount(discounts[it.sku]) }
+            rows.any { it.sku !in skipped && QuoteLineGuard.badDiscount(discounts[it.sku]) }
     val canSend = pricedLines().isNotEmpty() && !busy
     val fc = OutlinedTextFieldDefaults.colors(focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border, focusedTextColor = colors.ink, unfocusedTextColor = colors.ink, cursorColor = colors.blue)
 
@@ -1213,7 +1260,24 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                         SurfaceCard {
                             rs.forEach { r ->
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(r.name, fontSize = 13.sp, color = colors.ink)
+                                    val off = r.sku in skipped
+                                    Row(verticalAlignment = Alignment.Top) {
+                                        Text(
+                                            r.name, fontSize = 13.sp, color = if (off) colors.faint else colors.ink,
+                                            textDecoration = if (off) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                                            modifier = Modifier.weight(1f).padding(top = 6.dp),
+                                        )
+                                        // ledger 294: this row is not quoted; the same door brings it back with what was typed
+                                        androidx.compose.material3.IconButton(onClick = { if (off) skipped -= r.sku else skipped += r.sku }, modifier = Modifier.size(36.dp)) {
+                                            Icon(
+                                                if (off) WorkisIcons.Undo else WorkisIcons.MinusCircle,
+                                                contentDescription = stringResource(if (off) R.string.quote_row_restore else R.string.quote_row_skip),
+                                                tint = colors.muted, modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                    }
+                                    if (off) Text(stringResource(R.string.quote_row_not_quoted), fontSize = 12.sp, color = colors.muted)
+                                    else {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(r.sku, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint, maxLines = 1, modifier = Modifier.weight(1f))
                                         OutlinedTextField(value = qtys[r.sku].orEmpty(), onValueChange = { qtys[r.sku] = it }, placeholder = { Text(stringResource(R.string.qty_field), color = colors.faint, fontSize = 12.sp) }, singleLine = true, shape = RoundedCornerShape(10.dp), colors = fc, textStyle = TextStyle(fontFamily = WorkisMono, fontSize = 13.sp, color = colors.ink).readingStep(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.width(76.dp))
@@ -1255,6 +1319,7 @@ fun QuoteComposerScreen(vm: QuotesViewModel, invitationId: String, onClose: () -
                                         }
                                     } else r.vatRate?.let { rate ->
                                         Text(vatLine(rate), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                                    }
                                     }
                                 }
                             }

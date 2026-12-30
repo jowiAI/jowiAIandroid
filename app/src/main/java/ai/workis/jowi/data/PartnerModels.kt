@@ -1329,6 +1329,9 @@ data class SellerOrder(
     val lines: List<SellerOrderLine>? = null, // canMarkDelivered (2026-10-01) — data/OrderModels.kt
     /** The buyer's note to THIS seller, as the order letter prints it (2026-10-29): "Alıcı notu: …". */
     val buyerNote: String? = null,
+    /** Ledger 294: the lines an invoice ends with and the server's one sentence when the order is another sum than the quote ("" = none). */
+    val totalRows: List<OrderTotalRow>? = null,
+    val quoteGap: String? = null,
 )
 
 @Serializable

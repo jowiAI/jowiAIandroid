@@ -1582,6 +1582,9 @@
     <string name="quote_request_tag">Quote request</string>
     <string name="quote_revise">Revise quote</string>
     <string name="quote_revise_confirm">The sent quote is withdrawn and the request reopens for a new price. Continue?</string>
+    <string name="quote_row_not_quoted">not quoted</string>
+    <string name="quote_row_restore">Quote this row again</string>
+    <string name="quote_row_skip">Do not quote this row</string>
     <string name="quote_sent">Quote sent</string>
     <string name="quote_terms_guard">State the packaging / delivery form and the warranty — they become the order\'s terms.</string>
     <string name="quote_terms_hint">Packaging and warranty become the order\'s terms at award — a blank one is asked later.</string>
