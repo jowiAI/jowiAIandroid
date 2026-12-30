@@ -70,6 +70,7 @@ sealed interface MarketDest {
     data object Cargo : MarketDest
     /** Rotalar — the carrier's runs per vehicle and day, off the Kargo toolbar (2026-10-03). */
     data object CargoRuns : MarketDest
+    data object CargoFleet : MarketDest
     /** Ledger 187: the carrier's inner correspondence about one shipment, off a Kargo row. */
     data class Crew(val shipmentId: String, val number: String?) : MarketDest
 }
@@ -155,6 +156,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             is MarketDest.Stage -> d.back
             is MarketDest.Ledger -> d.back
             MarketDest.CargoRuns -> MarketDest.Cargo
+            MarketDest.CargoFleet -> MarketDest.Cargo
             is MarketDest.Crew -> MarketDest.Cargo
             else -> MarketDest.Home
         }
@@ -180,13 +182,14 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         is MarketDest.Ledger -> LedgerScreen(ledgerVm, d.firm, onBack = { dest = d.back })
         MarketDest.Calendar -> CalendarScreen(calendarVm, onBack = { dest = MarketDest.Home })
         MarketDest.Cargo -> CarrierScreen(
-            cargoVm, onBack = { dest = MarketDest.Home }, onRuns = { dest = MarketDest.CargoRuns },
+            cargoVm, onBack = { dest = MarketDest.Home }, onRuns = { dest = MarketDest.CargoRuns }, onFleet = { dest = MarketDest.CargoFleet },
             onCrew = { sh -> sh.id?.let { dest = MarketDest.Crew(it, sh.number) } },
             // ledger 270: the order's yazışma from a shipment's card — back lands on Kargo as it was left
             onThread = { orderId -> dest = MarketDest.Thread(ThreadDoor.Order(orderId), MarketDest.Cargo) },
         )
         is MarketDest.Crew -> CrewTalkScreen(d.shipmentId, d.number, onBack = { dest = MarketDest.Cargo })
         MarketDest.CargoRuns -> CarrierRunsScreen(onBack = { dest = MarketDest.Cargo })
+        MarketDest.CargoFleet -> CarrierFleetScreen(onBack = { dest = MarketDest.Cargo })
         MarketDest.Orders -> OrdersScreen(
             ordersVm,
             onBack = { dest = MarketDest.Home },

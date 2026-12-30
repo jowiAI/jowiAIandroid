@@ -579,7 +579,10 @@ interface WorkisApi {
     @POST("workis/console/sourcing/outreach/")
     suspend fun consoleSourcingOutreach(@Body body: kotlinx.serialization.json.JsonObject): SimpleResult
 
-    /** `{buyers, emails}` — both as typed, comma separated. */
+    /**
+     * `{buyers, emails}` — the whole set, comma separated; or ONE act that leaves the rest as it stands (ledger 279):
+     * `{add: mail}` · `{remove: partnerId}` · `{emails: "a, b"}`.
+     */
     @POST("workis/console/sourcing/trial-buyers/")
     suspend fun consoleSourcingTrialBuyers(@Body body: kotlinx.serialization.json.JsonObject): SimpleResult
 

@@ -32,6 +32,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import ai.workis.jowi.data.SourcingTrialBuyer
 import ai.workis.jowi.ui.components.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -376,7 +379,7 @@ class ConsoleSourcingSettingsViewModel : ViewModel() {
         private set
     var noteIsError by mutableStateOf(false)
         private set
-    var buyers by mutableStateOf("")
+    var newBuyer by mutableStateOf("")
     var emails by mutableStateOf("")
 
     private val lang get() = Graph.language.value
@@ -387,7 +390,6 @@ class ConsoleSourcingSettingsViewModel : ViewModel() {
             refreshing = false
             if (p != null) {
                 page = p; loadError = null
-                buyers = p.trialAccounts.orEmpty().joinToString(", ")
                 emails = p.trialAddresses.orEmpty().joinToString(", ")
             } else if (page == null) loadError = err
         }
@@ -410,19 +412,36 @@ class ConsoleSourcingSettingsViewModel : ViewModel() {
         }
     }
 
-    fun saveTrial(saved: String) {
+    /** One act of the page (ledger 279): the answer's sentence is the note, a 2xx re-reads the page. */
+    private fun act(body: kotlinx.serialization.json.JsonObject, saved: String, then: () -> Unit = {}) {
         if (busy) return
         busy = true
         viewModelScope.launch {
-            val (r, err) = partnerCall(lang) {
-                Graph.api.consoleSourcingTrialBuyers(jsonBody("buyers" to buyers.trim(), "emails" to emails.trim()))
-            }
+            val (r, err) = partnerCall(lang) { Graph.api.consoleSourcingTrialBuyers(body) }
             busy = false
             val ok = r?.success == true
             note = if (ok) r?.message ?: saved else r?.error ?: r?.message ?: err
             noteIsError = !ok
-            if (ok) load()
+            if (ok) { then(); load() }
         }
+    }
+
+    fun addBuyer(saved: String) = act(jsonBody("add" to newBuyer.trim()), saved) { newBuyer = "" }
+
+    fun saveEmails(saved: String) = act(jsonBody("emails" to emails.trim()), saved)
+
+    /** By its id where the server names the rows; else the set is saved without this row's account. */
+    fun remove(row: SourcingTrialBuyer, saved: String) {
+        val p = page ?: return
+        if (p.trialRows != null) { row.id?.let { act(jsonBody("remove" to it), saved) }; return }
+        val gone = row.account ?: return
+        act(
+            jsonBody(
+                "buyers" to p.trialAccounts.orEmpty().filter { it != gone }.joinToString(", "),
+                "emails" to p.trialAddresses.orEmpty().joinToString(", "),
+            ),
+            saved,
+        )
     }
 }
 
@@ -440,14 +459,18 @@ private fun SourcingSettingsPage() {
             val canSet = p.canSet == true
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 vm.note?.takeIf { it.isNotEmpty() }?.let { n -> item { SrcNote(n, vm.noteIsError) } }
-                // the two switches — turned only by the coordinator itself (`canSet`), read by everyone else
+                // one card per setting, as the web's page (ledger 279). The two switches — turned only by the
+                // coordinator itself (`canSet`); the heading says the state in words for everyone
                 item {
-                    SrcCard {
-                        SwitchLine(stringResource(R.string.src_set_outreach_title), p.outreachOn == true, canSet, !vm.busy) { vm.flip(join = false, on = it) }
-                        if (p.outreachOn != true) SrcHint(stringResource(R.string.src_set_outreach_off))
-                        HorizontalDivider(color = colors.border)
-                        SwitchLine(stringResource(R.string.src_join), p.joinOn == true, canSet, !vm.busy) { vm.flip(join = true, on = it) }
-                        SrcHint(stringResource(if (p.joinOn == true) R.string.src_join_on_hint else R.string.src_join_off_hint))
+                    SettingCard(stringResource(R.string.src_set_outreach_title), on = p.outreachOn == true,
+                        hint = if (p.outreachOn != true) stringResource(R.string.src_set_outreach_off) else null) {
+                        if (canSet) SwitchLine(stringResource(R.string.src_set_outreach_title), p.outreachOn == true, !vm.busy) { vm.flip(join = false, on = it) }
+                    }
+                }
+                item {
+                    SettingCard(stringResource(R.string.src_join), on = p.joinOn == true,
+                        hint = stringResource(if (p.joinOn == true) R.string.src_join_on_hint else R.string.src_join_off_hint)) {
+                        if (canSet) SwitchLine(stringResource(R.string.src_join), p.joinOn == true, !vm.busy) { vm.flip(join = true, on = it) }
                     }
                 }
                 // the reply box: read here; its connection form is the web's
@@ -490,23 +513,58 @@ private fun SourcingSettingsPage() {
                         }
                     }
                 }
-                // trial buyers: read-out for everyone, the two fields + Save for the coordinator
+                // the trial buyers: a row each with its own "Kaldır"; adding one is a separate act
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SrcSectionTitle(stringResource(R.string.src_trial_buyers))
-                        SrcCard {
-                            Readout(stringResource(R.string.src_trial_accounts_label), p.trialAccounts.orEmpty())
-                            Readout(stringResource(R.string.src_trial_addresses_label), p.trialAddresses.orEmpty())
-                            if (canSet) {
-                                SrcField(vm.buyers, { vm.buyers = it }, stringResource(R.string.src_trial_accounts), KeyboardType.Email)
-                                SrcField(vm.emails, { vm.emails = it }, stringResource(R.string.src_trial_addresses), KeyboardType.Email, singleLine = false)
-                                val saved = stringResource(R.string.src_saved)
-                                SrcPrimaryButton(stringResource(R.string.src_save), enabled = !vm.busy, busy = vm.busy) { vm.saveTrial(saved) }
+                    val rows = p.buyerRows
+                    val saved = stringResource(R.string.src_saved)
+                    SettingCard(stringResource(R.string.src_trial_buyers), count = rows.size, hint = stringResource(R.string.src_trial_buyers_hint)) {
+                        if (rows.isEmpty()) Text(stringResource(R.string.src_trial_no_buyer), fontSize = 14.sp, color = colors.faint)
+                        rows.forEachIndexed { i, r ->
+                            if (i > 0) HorizontalDivider(color = colors.border)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(r.name?.takeIf { it.isNotEmpty() } ?: r.account.orEmpty(), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink)
+                                    r.account?.takeIf { it.isNotEmpty() && it != r.name }?.let { Text(it, fontSize = 12.sp, color = colors.muted) }
+                                }
+                                if (canSet) OutlinedButton(onClick = { vm.remove(r, saved) }, enabled = !vm.busy) {
+                                    Text(stringResource(R.string.src_trial_remove), fontSize = 13.sp, color = colors.ink)
+                                }
                             }
                         }
-                        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            SrcHint(stringResource(R.string.src_trial_buyers_hint))
-                            if (canSet) SrcHint(stringResource(R.string.src_trial_save_hint))
+                        if (canSet) {
+                            if (rows.isNotEmpty()) HorizontalDivider(color = colors.border)
+                            SrcField(vm.newBuyer, { vm.newBuyer = it }, stringResource(R.string.src_trial_accounts), KeyboardType.Email)
+                            val addWord = stringResource(R.string.src_trial_add)
+                            OutlinedButton(
+                                onClick = { vm.addBuyer(saved) }, enabled = !vm.busy && vm.newBuyer.contains("@"),
+                                modifier = Modifier.align(Alignment.End).semantics { contentDescription = addWord },
+                            ) { Text(stringResource(R.string.src_add), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.ink) }
+                        }
+                    }
+                }
+                // the trial addresses: their own card and their own Save
+                item {
+                    SettingCard(stringResource(R.string.src_trial_addresses_label), hint = stringResource(R.string.src_trial_addresses_hint)) {
+                        if (canSet) {
+                            SrcField(vm.emails, { vm.emails = it }, stringResource(R.string.src_addresses_field), KeyboardType.Email, singleLine = false)
+                            val saved = stringResource(R.string.src_saved)
+                            SrcPrimaryButton(stringResource(R.string.src_save), enabled = !vm.busy, busy = vm.busy) { vm.saveEmails(saved) }
+                        } else {
+                            val v = p.trialAddresses.orEmpty()
+                            androidx.compose.foundation.text.selection.SelectionContainer {
+                                Text(
+                                    if (v.isEmpty()) stringResource(R.string.src_none) else v.joinToString(", "),
+                                    fontSize = 14.sp, lineHeight = 19.sp, color = if (v.isEmpty()) colors.faint else colors.ink,
+                                )
+                            }
+                        }
+                    }
+                }
+                // the trial ring's invented firms — read, never turned here; drawn only when the server sends them
+                p.trialRing?.takeIf { it.isNotEmpty() }?.let { ring ->
+                    item {
+                        SettingCard(stringResource(R.string.src_trial_ring), hint = stringResource(R.string.src_trial_ring_hint)) {
+                            ring.forEach { Text(it, fontSize = 14.sp, color = colors.ink) }
                         }
                     }
                 }
@@ -516,26 +574,35 @@ private fun SourcingSettingsPage() {
     }
 }
 
+/**
+ * One setting = one card (ledger 279): the heading over it — the name and, for a switch, its state in words beside
+ * it (never colour alone), or a count — and the hint under it. A card with nothing to draw is the heading alone.
+ */
 @Composable
-private fun SwitchLine(title: String, on: Boolean, canSet: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+private fun SettingCard(title: String, on: Boolean? = null, count: Int? = null, hint: String? = null, content: @Composable ColumnScope.() -> Unit) {
     val colors = WorkisTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, fontSize = 14.sp, lineHeight = 19.sp, color = colors.ink, modifier = Modifier.weight(1f))
-        if (canSet) Switch(
-            checked = on, onCheckedChange = onChange, enabled = enabled,
-            colors = SwitchDefaults.colors(checkedTrackColor = colors.success, checkedThumbColor = colors.surface),
-        ) else Text(stringResource(if (on) R.string.src_on else R.string.src_off), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, modifier = Modifier.weight(1f, fill = false))
+            on?.let {
+                Text(stringResource(if (it) R.string.src_on else R.string.src_off), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = if (it) colors.success else colors.muted)
+            }
+            count?.let { Text("$it", fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.muted) }
+        }
+        SrcCard(content = content)
+        hint?.let { SrcHint(it, Modifier.padding(horizontal = 4.dp)) }
     }
 }
 
+/** The switch of a setting's card — drawn for the coordinator itself only; the others read the heading's word. */
 @Composable
-private fun Readout(label: String, values: List<String>) {
+private fun SwitchLine(title: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     val colors = WorkisTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, fontSize = 12.sp, color = colors.muted)
-        Text(
-            if (values.isEmpty()) stringResource(R.string.src_none) else values.joinToString(", "),
-            fontSize = 14.sp, lineHeight = 19.sp, color = if (values.isEmpty()) colors.faint else colors.ink,
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, fontSize = 14.sp, lineHeight = 19.sp, color = colors.ink, modifier = Modifier.weight(1f))
+        Switch(
+            checked = on, onCheckedChange = onChange, enabled = enabled,
+            colors = SwitchDefaults.colors(checkedTrackColor = colors.success, checkedThumbColor = colors.surface),
         )
     }
 }

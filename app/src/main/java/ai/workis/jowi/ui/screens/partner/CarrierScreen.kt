@@ -461,7 +461,7 @@ private class ShipDoors(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CarrierScreen(
-    vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, onCrew: (CargoShipment) -> Unit = {},
+    vm: CargoViewModel, onBack: () -> Unit, onRuns: () -> Unit, onFleet: () -> Unit = {}, onCrew: (CargoShipment) -> Unit = {},
     onThread: (orderId: String) -> Unit = {},
 ) {
     val colors = WorkisTheme.colors
@@ -538,6 +538,10 @@ fun CarrierScreen(
         // Rotalar (2026-10-03): the runs per vehicle and day, the vehicles behind them
         IconButton(onClick = onRuns) {
             Icon(WorkisIcons.Route, contentDescription = stringResource(R.string.cargo_runs), tint = colors.ink, modifier = Modifier.size(22.dp))
+        }
+        // "Bölge ve filo" (ledger 277): the web's third tab — the drivers and the vehicles
+        IconButton(onClick = onFleet) {
+            Icon(WorkisIcons.Truck, contentDescription = stringResource(R.string.cargo_area_fleet), tint = colors.ink, modifier = Modifier.size(22.dp))
         }
     }) {
         watch()
@@ -773,7 +777,7 @@ private fun JobCard(j: CargoJob, vm: CargoViewModel, onDispatchList: () -> Unit)
 
 /**
  * One parcel on the board (ledger 270): who → where, when, the carrier's own fee; ONE accent row = the
- * server's next step; the doors beneath. The card's top opens the detail.
+ * server's next step. The card's top opens the detail, where the doors are (ledger 278).
  */
 @Composable
 private fun ShipmentCard(sh: CargoShipment, busy: Boolean, highlighted: Boolean, doors: ShipDoors) {
@@ -811,10 +815,8 @@ private fun ShipmentCard(sh: CargoShipment, busy: Boolean, highlighted: Boolean,
                 Icon(Icons.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
             }
         }
-        if (!CargoPiles.isClosed(sh)) {
-            HorizontalDivider(color = colors.border, modifier = Modifier.padding(bottom = 4.dp))
-            ShipmentDoors(sh, busy, doors)
-        }
+        // ledger 278: no row of bare round icons under the step — yazışma, the driver, directions, the papers and
+        // the other steps live on the detail page, each with its name
     }
 }
 
@@ -864,40 +866,6 @@ private fun MoreMenu(sh: CargoShipment, more: List<String>, busy: Boolean, perfo
                 )
             }
         }
-    }
-}
-
-/**
- * The card's doors (ledger 270): the order's yazışma, the driver's inner one (ledger 187 — never shown to the
- * buyer or the seller), the road, the papers — and what is rarely needed behind "…".
- */
-@Composable
-private fun ShipmentDoors(sh: CargoShipment, busy: Boolean, doors: ShipDoors) {
-    val colors = WorkisTheme.colors
-    val context = LocalContext.current
-    val more = moreOf(sh)
-    val docs = docsOf(sh)
-    var docsMenu by remember { mutableStateOf(false) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (!sh.orderId.isNullOrEmpty()) RoundDoor(WorkisIcons.Bubble, stringResource(R.string.cargo_order_thread)) { doors.onThread(sh) }
-        if (sh.id != null) RoundDoor(WorkisIcons.SteeringWheel, stringResource(R.string.crew_title)) { doors.onCrew(sh) }
-        // to the pickup while the parcel waits there, else to the receiver
-        val address = CargoPiles.address(CargoPiles.heading(sh))
-        if (address.isNotEmpty()) RoundDoor(WorkisIcons.Directions, stringResource(R.string.cargo_directions)) { openDirections(context, address) }
-        if (docs.isNotEmpty()) Box {
-            RoundDoor(WorkisIcons.DocText, stringResource(R.string.cargo_docs)) { docsMenu = true }
-            DropdownMenu(expanded = docsMenu, onDismissRequest = { docsMenu = false }) {
-                docs.forEach { (title, url) ->
-                    DropdownMenuItem(
-                        text = { Text(title, color = colors.ink, fontSize = 14.sp) },
-                        leadingIcon = { Icon(WorkisIcons.DocText, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp)) },
-                        onClick = { docsMenu = false; doors.onDoc(sh, title, url) },
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        if (more.isNotEmpty()) MoreMenu(sh, more, busy, doors.perform)
     }
 }
 
@@ -1012,7 +980,7 @@ private fun ShipmentDetail(sh: CargoShipment?, vm: CargoViewModel, doors: ShipDo
             CargoCard {
                 if (!sh.orderId.isNullOrEmpty()) DetailDoor(stringResource(R.string.cargo_order_thread), WorkisIcons.Bubble) { doors.onThread(sh) }
                 if (sh.id != null) DetailDoor(stringResource(R.string.crew_title), WorkisIcons.SteeringWheel) { doors.onCrew(sh) }
-                docsOf(sh).forEach { (title, url) -> DetailDoor("$title (PDF)", WorkisIcons.DocText) { doors.onDoc(sh, title, url) } }
+                docsOf(sh).forEach { (title, url) -> DetailDoor(if (title.endsWith("(PDF)")) title else "$title (PDF)", WorkisIcons.DocText) { doors.onDoc(sh, title, url) } }
             }
             sh.primaryAction?.takeIf { offered(it, sh) }?.let { key ->
                 Button(

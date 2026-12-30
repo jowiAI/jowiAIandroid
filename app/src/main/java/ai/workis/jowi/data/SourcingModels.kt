@@ -84,6 +84,27 @@ data class SourcingSettings(
     val inbox: SourcingInbox? = null,
     val trialAccounts: List<String>? = null,
     val trialAddresses: List<String>? = null,
+    /** Ledger 279: the trial buyers as rows, each with the partner id its "Kaldır" names; absent on an older server. */
+    val trialRows: List<SourcingTrialBuyer>? = null,
+    /** The invented firms of the trial ring, by name — read only; absent or empty = no card. */
+    val trialRing: List<String>? = null,
+) {
+    /**
+     * The rows drawn: the server's; from a server that sends only the names and the accounts, the two lists side
+     * by side (the same order — both are appended together), an account only when the lists are the same length.
+     */
+    val buyerRows: List<SourcingTrialBuyer>
+        get() = trialRows ?: trialBuyers.orEmpty().mapIndexed { i, name ->
+            SourcingTrialBuyer("i$i", name, trialAccounts?.takeIf { it.size == trialBuyers?.size }?.getOrNull(i))
+        }
+}
+
+/** One trial buyer: the firm's name, its sign-in address, the partner id (a NUMBER on the wire). */
+@Serializable
+data class SourcingTrialBuyer(
+    @Serializable(with = FlexString::class) val id: String? = null,
+    val name: String? = null,
+    val account: String? = null,
 )
 
 /** `GET console/sourcing/lists/{listId}/sheet/` → `{success, sheet}`. */

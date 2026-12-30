@@ -369,14 +369,24 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   the parcel's pile forward). Sizde is grouped by status, most urgent first (`teslim_edilemedi`, `dagitimda`, `kuryede`, `hazirlaniyor`,
   unknown last), headed by the server's `statusLabel` (first letter raised in the app's language) + " · n". The card: number + pill +
   chevron, pickup (hollow dot) / dropoff (filled dot) as short name + "street, district", "Söz verilen dd.MM HH:mm · n koli" and the
-  carrier's own `fee`; that part opens the detail. Under it ONE accent ROW with a chevron = `primaryAction` (never a fill), then round
-  bordered doors: the order's yazışma (`MarketDest.Thread(Order, back = Cargo)`), the inner yazışma, directions (ACTION_VIEW of a maps
-  driving link to the address AS WRITTEN — the pickup while `hazirlaniyor`, else the dropoff), documents (menu: `dispatchPdfUrl` as
-  "Sevk listesi" while sent, the label) and "…" = `moreActions` without `label`; a closed parcel draws no doors. The screen's ONE fill
+  carrier's own `fee`; that part opens the detail. Under it ONE accent ROW with a chevron = `primaryAction` (never a fill) and NOTHING else
+  (ledger 278: the row of bare round icons is gone) — the order's yazışma (`MarketDest.Thread(Order, back = Cargo)`), the inner yazışma,
+  directions (ACTION_VIEW of a maps driving link to the address AS WRITTEN), the documents (`dispatchPdfUrl` as "Sevk listesi" while
+  sent, the label; "(PDF)" is never written twice) and `moreActions` without `label` live on the detail page, each with its name. The screen's ONE fill
   is the bar's "Tara". The detail page (`ShipmentDetail`, read from the board as it stands): four stations (a failed delivery stands
   at Dağıtımda with its word + warning icon in danger ink), Alış / Teslim blocks (phone, directions), the facts, the doors as rows, the
   primary step as that page's fill, `moreActions` in the bar. "Teslim edilemedi" and the return ask for a note (`WhyNoteDialog`, `note`
   sent only when written); the other hops keep the plain confirmation. The older-server doors (no `primaryAction`) are gone.
+- "Bölge ve filo" (ledger 277, `CarrierRunsScreen.kt` `CarrierFleetScreen`, `MarketDest.CargoFleet`): a second icon on the Kargo bar
+  (`WorkisIcons.Truck`, `cargo_area_fleet`) beside Rotalar → Sürücüler and Araçlar (the same two screens, drivers first) and under them
+  `cargo_area_on_web`. Rotalar carries neither row any more. The service area, tariff, calendar and ratings join when Django's doors exist.
+- Tedarik › Ayarlar, a card per setting (ledger 279, `ConsoleSourcingScreen.kt` `SettingCard`): the two switches are two cards whose
+  HEADING says `src_on` / `src_off` in words (the switch itself only for `canSet`); the reply box unchanged; "Deneme alıcıları · n" =
+  `SourcingSettings.buyerRows` (`trialRows[{id, name, account}]`, the id a NUMBER → `FlexString`; an older server: `trialBuyers` beside
+  `trialAccounts`) — a row per buyer with a bordered `src_trial_remove` → `{remove: id}` (no `trialRows`: the set saved without that
+  account, `{buyers, emails}`), `src_trial_no_buyer` when empty, then the field + bordered `src_add` → `{add}` (waits for an "@");
+  "Deneme adresleri" its own card → `{emails}` (the page's one fill, `src_trial_addresses_hint`); "Deneme halkası" read-only rows only
+  when `trialRing` is not empty. Every act's `message` is the note and a 2xx re-reads the page. `outreachWords` is not drawn yet.
 - The delivery code as a QR (ledger 271): `DeliveryCodeRow` ends with a round `WorkisIcons.Qr` door → `DeliveryCodeSheet` — the QR of
   the BARE six digits (`qrBitmap`, nothing else in it, the same on iOS) on white paper in both themes, "000 000" in mono 40, full window
   brightness while it stands. The carrier's `DeliverOtpSheet` has a round scan door beside the field (Google's code scanner, no camera

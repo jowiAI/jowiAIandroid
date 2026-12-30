@@ -217,7 +217,7 @@ class CargoRunsViewModel : ViewModel() {
     }
 }
 
-private enum class RunsPage { Runs, Vehicles, Drivers, MyDriverPage }
+private enum class FleetPage { Fleet, Vehicles, Drivers, MyDriverPage }
 
 
 @Composable
@@ -248,30 +248,67 @@ private fun clock(s: String): String = runCatching {
     OffsetDateTime.parse(s).atZoneSameInstant(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
 }.getOrElse { s }
 
+/** Rotalar: the runs per vehicle and day. The vehicles and the drivers live on "Bölge ve filo" (ledger 277). */
 @Composable
 fun CarrierRunsScreen(onBack: () -> Unit, vm: CargoRunsViewModel = viewModel()) {
-    var page by rememberSaveable { mutableStateOf(RunsPage.Runs) }
+    RunsPageView(vm, onBack)
+}
+
+/**
+ * "Bölge ve filo" (ledger 277): the web's third tab, a door of its own on the Kargo bar — the drivers and the
+ * vehicles stood at the foot of Rotalar, where nobody looked. The service area is edited on the web
+ * (`cargo_area_on_web`); it, the tariff, the calendar and the ratings join this page when their doors exist.
+ */
+@Composable
+fun CarrierFleetScreen(onBack: () -> Unit, vm: CargoRunsViewModel = viewModel()) {
+    var page by rememberSaveable { mutableStateOf(FleetPage.Fleet) }
     when (page) {
-        RunsPage.Runs -> RunsPageView(vm, onBack, onVehicles = { page = RunsPage.Vehicles }, onDrivers = { page = RunsPage.Drivers })
-        RunsPage.Vehicles -> {
-            BackHandler { page = RunsPage.Runs }
-            VehiclesPageView(vm, onBack = { page = RunsPage.Runs })
+        FleetPage.Fleet -> FleetPageView(onBack, onVehicles = { page = FleetPage.Vehicles }, onDrivers = { page = FleetPage.Drivers })
+        FleetPage.Vehicles -> {
+            BackHandler { page = FleetPage.Fleet }
+            VehiclesPageView(vm, onBack = { page = FleetPage.Fleet })
         }
         // ledger 187: the firm's drivers, and the admin's own driver page when it drives too
-        RunsPage.Drivers -> {
-            BackHandler { page = RunsPage.Runs }
-            CarrierDriversScreen(onBack = { page = RunsPage.Runs }, onMyPage = { page = RunsPage.MyDriverPage })
+        FleetPage.Drivers -> {
+            BackHandler { page = FleetPage.Fleet }
+            CarrierDriversScreen(onBack = { page = FleetPage.Fleet }, onMyPage = { page = FleetPage.MyDriverPage })
         }
-        RunsPage.MyDriverPage -> {
-            BackHandler { page = RunsPage.Drivers }
-            DriverView(onBack = { page = RunsPage.Drivers })
+        FleetPage.MyDriverPage -> {
+            BackHandler { page = FleetPage.Drivers }
+            DriverView(onBack = { page = FleetPage.Drivers })
+        }
+    }
+}
+
+@Composable
+private fun FleetPageView(onBack: () -> Unit, onVehicles: () -> Unit, onDrivers: () -> Unit) {
+    val colors = WorkisTheme.colors
+    ConsoleSub(stringResource(R.string.cargo_area_fleet), onBack) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // the drivers first: a vehicle is driven by one of them
+            FleetDoor(WorkisIcons.People, stringResource(R.string.drivers_title), onDrivers)
+            FleetDoor(WorkisIcons.Truck, stringResource(R.string.cargo_vehicles), onVehicles)
+            Text(stringResource(R.string.cargo_area_on_web), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun FleetDoor(icon: ImageVector, title: String, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    SurfaceCard(Modifier.clickable(onClick = onClick)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(title, fontSize = 15.sp, color = colors.ink, modifier = Modifier.weight(1f))
+            Text("›", fontSize = 18.sp, color = colors.faint)
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RunsPageView(vm: CargoRunsViewModel, onBack: () -> Unit, onVehicles: () -> Unit, onDrivers: () -> Unit) {
+private fun RunsPageView(vm: CargoRunsViewModel, onBack: () -> Unit) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { vm.load() }
     // the server's `day`: today | tomorrow
@@ -303,27 +340,6 @@ private fun RunsPageView(vm: CargoRunsViewModel, onBack: () -> Unit, onVehicles:
                             Text(stringResource(R.string.cargo_runs_empty), fontSize = 14.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
                         }
                         items(shown, key = { it.id ?: it.hashCode().toString() }) { run -> RunSection(run, vm) }
-                        item {
-                            SurfaceCard(Modifier.clickable(onClick = onVehicles)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(WorkisIcons.Truck, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(stringResource(R.string.cargo_vehicles), fontSize = 15.sp, color = colors.ink, modifier = Modifier.weight(1f))
-                                    Text("›", fontSize = 18.sp, color = colors.faint)
-                                }
-                            }
-                        }
-                        // ledger 187: the firm's drivers — a vehicle is driven by one of them
-                        item {
-                            SurfaceCard(Modifier.clickable(onClick = onDrivers)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(WorkisIcons.People, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(stringResource(R.string.drivers_title), fontSize = 15.sp, color = colors.ink, modifier = Modifier.weight(1f))
-                                    Text("›", fontSize = 18.sp, color = colors.faint)
-                                }
-                            }
-                        }
                         item { Spacer(Modifier.height(30.dp)) }
                     }
                 }
