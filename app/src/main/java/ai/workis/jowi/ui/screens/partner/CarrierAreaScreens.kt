@@ -488,6 +488,8 @@ fun CarrierReviewsScreen(vm: CarrierAreaViewModel, onBack: () -> Unit) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { vm.loadReviews() }
     ai.workis.jowi.ui.components.RereadOnReturn { vm.loadReviews() } // ledger 292
+    // ledger 295: a carrier rating moves `cargo` — the page reads itself when one arrives
+    ai.workis.jowi.ui.components.ChangesWatch("cargo") { vm.loadReviews() }
     var target by remember { mutableStateOf<CargoReview?>(null) }
     ConsoleSub(stringResource(R.string.cargo_reviews_title), onBack) {
         val page = vm.reviews
