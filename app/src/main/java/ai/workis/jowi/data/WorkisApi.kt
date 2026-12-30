@@ -1097,6 +1097,29 @@ interface WorkisApi {
     @GET("workis/cargo/")
     suspend fun cargoBoard(): CargoBoard
 
+    /** Ledger 280: the carrier's service area — the picked districts, its provinces and the server's pick list. */
+    @GET("workis/cargo/area/")
+    suspend fun cargoArea(): CargoAreaAnswer
+
+    /** `{serviceArea, cities[], districts[]}` — only the keys sent are written; `districts` replaces the whole list. */
+    @POST("workis/cargo/area/")
+    suspend fun cargoAreaSave(@Body body: kotlinx.serialization.json.JsonObject): CargoAreaAnswer
+
+    /** The Workis tariff, read only: the price of a job from the pool. */
+    @GET("workis/cargo/tariff/")
+    suspend fun cargoTariff(): CargoTariffAnswer
+
+    /** 30 days back, 60 on: the day's load against the fleet's capacity and the carrier's last shipments. */
+    @GET("workis/cargo/calendar/")
+    suspend fun cargoCalendar(): CargoCalendarAnswer
+
+    @GET("workis/cargo/reviews/")
+    suspend fun cargoReviews(): CargoReviewsAnswer
+
+    /** `{text}` (ten characters at least) → `{status, reviews}`; a refusal is the server's sentence. */
+    @POST("workis/cargo/reviews/{id}/object/")
+    suspend fun cargoReviewObject(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): CargoReviewsAnswer
+
     /** Ledger 176: the transport requests this carrier was asked to price (empty while the switch is off). */
     @GET("workis/cargo/transport/")
     suspend fun cargoTransport(): TransportBoard

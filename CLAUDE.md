@@ -377,16 +377,31 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   at Dağıtımda with its word + warning icon in danger ink), Alış / Teslim blocks (phone, directions), the facts, the doors as rows, the
   primary step as that page's fill, `moreActions` in the bar. "Teslim edilemedi" and the return ask for a note (`WhyNoteDialog`, `note`
   sent only when written); the other hops keep the plain confirmation. The older-server doors (no `primaryAction`) are gone.
-- "Bölge ve filo" (ledger 277, `CarrierRunsScreen.kt` `CarrierFleetScreen`, `MarketDest.CargoFleet`): a second icon on the Kargo bar
-  (`WorkisIcons.Truck`, `cargo_area_fleet`) beside Rotalar → Sürücüler and Araçlar (the same two screens, drivers first) and under them
-  `cargo_area_on_web`. Rotalar carries neither row any more. The service area, tariff, calendar and ratings join when Django's doors exist.
+- "Bölge ve filo" (ledgers 277 / 280, `CarrierRunsScreen.kt` `CarrierFleetScreen`, `MarketDest.CargoFleet`; inner pages
+  `CarrierAreaScreens.kt`, shapes `data/CarrierAreaModels.kt`; Django `docs/ios_notes/2026-12-30_kargocu_bolge_ve_filo.md`): a second
+  icon on the Kargo bar (`WorkisIcons.Truck`, `cargo_area_fleet`) beside Rotalar. Doors top to bottom: Hizmet bölgesi · Takvim, Sürücüler
+  · Araçlar (Rotalar carries neither any more), Puanlar, then the tariff. `cargo_area_on_web` is not drawn.
+  Hizmet bölgesi (`GET|POST cargo/area/`): the name field with `cargo_area_rule` under it, a section per province (`shownCities`: the
+  server's `cities` + any province holding a picked district) headed "İl · n ilçe" | `cargo_area_none`, its `choices` as tick rows, the
+  heading's menu `cargo_area_all` / `cargo_area_remove_city`, `cargo_area_add_city` over the other provinces (Turkish order). NOTHING is
+  written until the bar's "Kaydet" (that page's one fill, enabled once something changed): `serviceArea`, `cities`, `districts` whole,
+  the districts in the server's order. The app keeps no list of districts.
+  Takvim (`GET cargo/calendar/`): `cargo_cal_capacity` ("—" + `cargo_cal_no_capacity` when `capacity` is null), then a section per day
+  that has load or events (`CargoCalDays`) — today first and onward, then `cargo_cal_past` newest first; heading = date and
+  "load/capacity" (no capacity: "n gönderi"); a row = number, status pill, "pickup → dropoff" (name, district), the promised hour, fee.
+  Puanlar (`GET cargo/reviews/`): average "4.5 / 5", count, drops with the window, the objection window; a row = "4/5" in digits beside
+  the stars, date, who · shipment, comment, the state in words (`objected` / `removed`), bordered `cargo_review_object` ONLY on
+  `canObject` → a dialog with a field → `POST cargo/reviews/{id}/object/ {text}`; the answer's `reviews` replace the page, a refusal's
+  sentence is the note in danger ink. Workis tarifesi (`GET cargo/tariff/`): read-only rows (label, fee in the tariff's currency) +
+  `cargo_tariff_hint` on the page itself; no answer or no level = no section.
 - Tedarik › Ayarlar, a card per setting (ledger 279, `ConsoleSourcingScreen.kt` `SettingCard`): the two switches are two cards whose
   HEADING says `src_on` / `src_off` in words (the switch itself only for `canSet`); the reply box unchanged; "Deneme alıcıları · n" =
   `SourcingSettings.buyerRows` (`trialRows[{id, name, account}]`, the id a NUMBER → `FlexString`; an older server: `trialBuyers` beside
   `trialAccounts`) — a row per buyer with a bordered `src_trial_remove` → `{remove: id}` (no `trialRows`: the set saved without that
   account, `{buyers, emails}`), `src_trial_no_buyer` when empty, then the field + bordered `src_add` → `{add}` (waits for an "@");
   "Deneme adresleri" its own card → `{emails}` (the page's one fill, `src_trial_addresses_hint`); "Deneme halkası" read-only rows only
-  when `trialRing` is not empty. Every act's `message` is the note and a 2xx re-reads the page. `outreachWords` is not drawn yet.
+  when `trialRing` is not empty. Every act's `message` is the note and a 2xx re-reads the page. Card 1's sentence is the server's
+  `outreachWords` (ledger 280); `src_set_outreach_off` only when it is absent and the switch is off.
 - The delivery code as a QR (ledger 271): `DeliveryCodeRow` ends with a round `WorkisIcons.Qr` door → `DeliveryCodeSheet` — the QR of
   the BARE six digits (`qrBitmap`, nothing else in it, the same on iOS) on white paper in both themes, "000 000" in mono 40, full window
   brightness while it stands. The carrier's `DeliverOtpSheet` has a round scan door beside the field (Google's code scanner, no camera

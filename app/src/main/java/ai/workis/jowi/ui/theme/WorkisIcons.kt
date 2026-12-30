@@ -246,15 +246,20 @@ object WorkisIcons {
         }
     }.build()
 
+    /** The console's Panel tab: four ROUNDED squares, as iOS's SF "square.grid.2x2" in the bar. */
     val Grid: ImageVector = ImageVector.Builder(
         name = "Grid", defaultWidth = 24.dp, defaultHeight = 24.dp,
         viewportWidth = 24f, viewportHeight = 24f,
     ).apply {
         path(fill = SolidColor(Color.Black)) {
-            moveTo(4f, 4f); lineTo(10.5f, 4f); lineTo(10.5f, 10.5f); lineTo(4f, 10.5f); close()
-            moveTo(13.5f, 4f); lineTo(20f, 4f); lineTo(20f, 10.5f); lineTo(13.5f, 10.5f); close()
-            moveTo(4f, 13.5f); lineTo(10.5f, 13.5f); lineTo(10.5f, 20f); lineTo(4f, 20f); close()
-            moveTo(13.5f, 13.5f); lineTo(20f, 13.5f); lineTo(20f, 20f); lineTo(13.5f, 20f); close()
+            moveTo(5.3f, 3.6f); lineTo(9.1f, 3.6f); quadTo(10.8f, 3.6f, 10.8f, 5.3f); lineTo(10.8f, 9.1f); quadTo(10.8f, 10.8f, 9.1f, 10.8f)
+            lineTo(5.3f, 10.8f); quadTo(3.6f, 10.8f, 3.6f, 9.1f); lineTo(3.6f, 5.3f); quadTo(3.6f, 3.6f, 5.3f, 3.6f); close()
+            moveTo(14.899999999999999f, 3.6f); lineTo(18.7f, 3.6f); quadTo(20.4f, 3.6f, 20.4f, 5.3f); lineTo(20.4f, 9.1f); quadTo(20.4f, 10.8f, 18.7f, 10.8f)
+            lineTo(14.899999999999999f, 10.8f); quadTo(13.2f, 10.8f, 13.2f, 9.1f); lineTo(13.2f, 5.3f); quadTo(13.2f, 3.6f, 14.899999999999999f, 3.6f); close()
+            moveTo(5.3f, 13.2f); lineTo(9.1f, 13.2f); quadTo(10.8f, 13.2f, 10.8f, 14.899999999999999f); lineTo(10.8f, 18.7f); quadTo(10.8f, 20.4f, 9.1f, 20.4f)
+            lineTo(5.3f, 20.4f); quadTo(3.6f, 20.4f, 3.6f, 18.7f); lineTo(3.6f, 14.899999999999999f); quadTo(3.6f, 13.2f, 5.3f, 13.2f); close()
+            moveTo(14.899999999999999f, 13.2f); lineTo(18.7f, 13.2f); quadTo(20.4f, 13.2f, 20.4f, 14.899999999999999f); lineTo(20.4f, 18.7f); quadTo(20.4f, 20.4f, 18.7f, 20.4f)
+            lineTo(14.899999999999999f, 20.4f); quadTo(13.2f, 20.4f, 13.2f, 18.7f); lineTo(13.2f, 14.899999999999999f); quadTo(13.2f, 13.2f, 14.899999999999999f, 13.2f); close()
         }
     }.build()
 

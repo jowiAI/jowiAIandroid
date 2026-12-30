@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -217,7 +218,7 @@ class CargoRunsViewModel : ViewModel() {
     }
 }
 
-private enum class FleetPage { Fleet, Vehicles, Drivers, MyDriverPage }
+private enum class FleetPage { Fleet, Area, Calendar, Reviews, Vehicles, Drivers, MyDriverPage }
 
 
 @Composable
@@ -255,24 +256,22 @@ fun CarrierRunsScreen(onBack: () -> Unit, vm: CargoRunsViewModel = viewModel()) 
 }
 
 /**
- * "Bölge ve filo" (ledger 277): the web's third tab, a door of its own on the Kargo bar — the drivers and the
- * vehicles stood at the foot of Rotalar, where nobody looked. The service area is edited on the web
- * (`cargo_area_on_web`); it, the tariff, the calendar and the ratings join this page when their doors exist.
+ * "Bölge ve filo" (ledgers 277 / 280): the web's third tab, a door of its own on the Kargo bar. Top to bottom:
+ * Hizmet bölgesi · Takvim, then Sürücüler · Araçlar, then Puanlar, then the Workis tariff as a read-only section
+ * (not drawn when its door does not answer). The inner pages are in `CarrierAreaScreens.kt`.
  */
 @Composable
-fun CarrierFleetScreen(onBack: () -> Unit, vm: CargoRunsViewModel = viewModel()) {
+fun CarrierFleetScreen(onBack: () -> Unit, vm: CargoRunsViewModel = viewModel(), areaVm: CarrierAreaViewModel = viewModel()) {
     var page by rememberSaveable { mutableStateOf(FleetPage.Fleet) }
+    if (page != FleetPage.Fleet && page != FleetPage.MyDriverPage) BackHandler { page = FleetPage.Fleet }
     when (page) {
-        FleetPage.Fleet -> FleetPageView(onBack, onVehicles = { page = FleetPage.Vehicles }, onDrivers = { page = FleetPage.Drivers })
-        FleetPage.Vehicles -> {
-            BackHandler { page = FleetPage.Fleet }
-            VehiclesPageView(vm, onBack = { page = FleetPage.Fleet })
-        }
+        FleetPage.Fleet -> FleetPageView(areaVm, onBack) { page = it }
+        FleetPage.Area -> CarrierAreaScreen(areaVm, onBack = { page = FleetPage.Fleet })
+        FleetPage.Calendar -> CarrierCalendarScreen(areaVm, onBack = { page = FleetPage.Fleet })
+        FleetPage.Reviews -> CarrierReviewsScreen(areaVm, onBack = { page = FleetPage.Fleet })
+        FleetPage.Vehicles -> VehiclesPageView(vm, onBack = { page = FleetPage.Fleet })
         // ledger 187: the firm's drivers, and the admin's own driver page when it drives too
-        FleetPage.Drivers -> {
-            BackHandler { page = FleetPage.Fleet }
-            CarrierDriversScreen(onBack = { page = FleetPage.Fleet }, onMyPage = { page = FleetPage.MyDriverPage })
-        }
+        FleetPage.Drivers -> CarrierDriversScreen(onBack = { page = FleetPage.Fleet }, onMyPage = { page = FleetPage.MyDriverPage })
         FleetPage.MyDriverPage -> {
             BackHandler { page = FleetPage.Drivers }
             DriverView(onBack = { page = FleetPage.Drivers })
@@ -281,14 +280,22 @@ fun CarrierFleetScreen(onBack: () -> Unit, vm: CargoRunsViewModel = viewModel())
 }
 
 @Composable
-private fun FleetPageView(onBack: () -> Unit, onVehicles: () -> Unit, onDrivers: () -> Unit) {
-    val colors = WorkisTheme.colors
+private fun FleetPageView(areaVm: CarrierAreaViewModel, onBack: () -> Unit, open: (FleetPage) -> Unit) {
+    LaunchedEffect(Unit) { areaVm.loadTariff() }
     ConsoleSub(stringResource(R.string.cargo_area_fleet), onBack) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // where the carrier works, and when: the area decides which jobs are offered
+            FleetDoor(WorkisIcons.MapPin, stringResource(R.string.cargo_area_title)) { open(FleetPage.Area) }
+            FleetDoor(WorkisIcons.Calendar, stringResource(R.string.cargo_calendar_title)) { open(FleetPage.Calendar) }
+            Spacer(Modifier.height(4.dp))
             // the drivers first: a vehicle is driven by one of them
-            FleetDoor(WorkisIcons.People, stringResource(R.string.drivers_title), onDrivers)
-            FleetDoor(WorkisIcons.Truck, stringResource(R.string.cargo_vehicles), onVehicles)
-            Text(stringResource(R.string.cargo_area_on_web), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
+            FleetDoor(WorkisIcons.People, stringResource(R.string.drivers_title)) { open(FleetPage.Drivers) }
+            FleetDoor(WorkisIcons.Truck, stringResource(R.string.cargo_vehicles)) { open(FleetPage.Vehicles) }
+            Spacer(Modifier.height(4.dp))
+            FleetDoor(androidx.compose.material.icons.Icons.Outlined.Star, stringResource(R.string.cargo_reviews_title)) { open(FleetPage.Reviews) }
+            Spacer(Modifier.height(4.dp))
+            TariffSection(areaVm.tariff)
+            Spacer(Modifier.height(30.dp))
         }
     }
 }

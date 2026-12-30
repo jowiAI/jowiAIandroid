@@ -463,7 +463,7 @@ private fun SourcingSettingsPage() {
                 // coordinator itself (`canSet`); the heading says the state in words for everyone
                 item {
                     SettingCard(stringResource(R.string.src_set_outreach_title), on = p.outreachOn == true,
-                        hint = if (p.outreachOn != true) stringResource(R.string.src_set_outreach_off) else null) {
+                        hint = p.outreachWords?.takeIf { it.isNotEmpty() } ?: if (p.outreachOn != true) stringResource(R.string.src_set_outreach_off) else null) {
                         if (canSet) SwitchLine(stringResource(R.string.src_set_outreach_title), p.outreachOn == true, !vm.busy) { vm.flip(join = false, on = it) }
                     }
                 }

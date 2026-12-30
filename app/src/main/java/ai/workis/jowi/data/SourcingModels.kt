@@ -86,6 +86,8 @@ data class SourcingSettings(
     val trialAddresses: List<String>? = null,
     /** Ledger 279: the trial buyers as rows, each with the partner id its "Kaldır" names; absent on an older server. */
     val trialRows: List<SourcingTrialBuyer>? = null,
+    /** Card 1's sentence with its numbers, in the reader's language ("Kapalı: …" follows when off); absent on an older server. */
+    val outreachWords: String? = null,
     /** The invented firms of the trial ring, by name — read only; absent or empty = no card. */
     val trialRing: List<String>? = null,
 ) {
