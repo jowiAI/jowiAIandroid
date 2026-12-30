@@ -93,7 +93,9 @@ internal fun StandingPricesScreen(onCount: (Int) -> Unit, onBack: () -> Unit) {
     var asking by remember { mutableStateOf<StandingPermission?>(null) }
     var busy by remember { mutableStateOf(false) }
     val failWord = stringResource(R.string.st_error)
-    LaunchedEffect(Unit) {
+    var readNo by remember { mutableStateOf(0) }
+    ai.workis.jowi.ui.components.RereadOnReturn { readNo++ } // ledger 292
+    LaunchedEffect(readNo) {
         val (r, err) = partnerCall(Graph.language.value) { Graph.api.sellerStanding() }
         val list = r?.rows
         if (list != null) { rows = list; onCount(list.size) } else error = r?.error ?: err ?: failWord

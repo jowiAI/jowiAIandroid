@@ -215,6 +215,7 @@ fun DriverView(onBack: (() -> Unit)?, vm: DriverViewModel = viewModel()) {
         return
     }
     LaunchedEffect(Unit) { vm.load() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.load() } // ledger 292
     var pickupAct by remember { mutableStateOf<StopAct?>(null) }
     var deliverAct by remember { mutableStateOf<StopAct?>(null) }
 
@@ -431,6 +432,7 @@ fun CrewTalkScreen(shipmentId: String, number: String?, onBack: () -> Unit) {
         }
     }
     LaunchedEffect(shipmentId) { load() }
+    ai.workis.jowi.ui.components.RereadOnReturn { load() } // ledger 292
     val messages = talk?.messages.orEmpty()
     val listState = rememberLazyListState()
     LaunchedEffect(messages.lastOrNull()?.id) {
@@ -579,6 +581,7 @@ fun CarrierDriversScreen(onBack: () -> Unit, onMyPage: () -> Unit) {
         scope.launch { partnerCall(lang) { Graph.api.cargoVehicles() }.first?.let { vehicles = it.vehicles.orEmpty() } }
     }
     LaunchedEffect(Unit) { load() }
+    ai.workis.jowi.ui.components.RereadOnReturn { load() } // ledger 292
     val canManage = board?.canManage == true
     val rows = board?.drivers.orEmpty()
     val hasMe = rows.any { it.me == true }

@@ -282,6 +282,7 @@ fun CarrierFleetScreen(onBack: () -> Unit, vm: CargoRunsViewModel = viewModel(),
 @Composable
 private fun FleetPageView(areaVm: CarrierAreaViewModel, onBack: () -> Unit, open: (FleetPage) -> Unit) {
     LaunchedEffect(Unit) { areaVm.loadTariff() }
+    ai.workis.jowi.ui.components.RereadOnReturn { areaVm.loadTariff() } // ledger 292
     ConsoleSub(stringResource(R.string.cargo_area_fleet), onBack) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // where the carrier works, and when: the area decides which jobs are offered
@@ -539,6 +540,7 @@ private fun PlanRunSheet(vm: CargoRunsViewModel, initialDay: String, onClose: ()
 private fun VehiclesPageView(vm: CargoRunsViewModel, onBack: () -> Unit) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { vm.loadVehicles() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.loadVehicles() } // ledger 292
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<CargoVehicle?>(null) }
     var retireTarget by remember { mutableStateOf<CargoVehicle?>(null) }

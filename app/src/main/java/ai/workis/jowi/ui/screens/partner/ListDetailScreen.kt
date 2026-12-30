@@ -2650,8 +2650,8 @@ private fun CandidateRow(c: PLCandidate, bound: Boolean, prices: Boolean, onClic
             Text(c.displayName, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.ink, modifier = Modifier.weight(1f))
             if (bound) Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(18.dp))
         }
-        // seller · code, then the chip and the price / "Ölçü belirtin · n varyant" tag: on one line when they
-        // fit, else the tag moves under them WHOLE — it is never squeezed into a column of syllables
+        // ledger 290: seller · code · chip and the PRICE on one line; a warning ("Ölçü belirtin · n varyant",
+        // "Varyant yok") is a sentence and stands on its own line under it, whole
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -2660,8 +2660,9 @@ private fun CandidateRow(c: PLCandidate, bound: Boolean, prices: Boolean, onClic
             SellerLabel(c)
             c.sku?.takeIf { it.isNotEmpty() }?.let { Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint) }
             ComplianceChip(c.compliance)
-            VariantPrice(c, prices)
+            if (prices && c.price != null) VariantPrice(c, prices)
         }
+        if (!(prices && c.price != null)) VariantPrice(c, prices)
         // several variants fit the asked size: name them, each with its own price
         c.variants?.takeIf { c.variant == "exact" && it.size > 1 }?.forEach { v ->
             Row(verticalAlignment = Alignment.Top) {

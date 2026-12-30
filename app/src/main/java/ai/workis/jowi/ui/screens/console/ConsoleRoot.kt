@@ -287,6 +287,7 @@ private fun ConsoleHome(vm: ConsoleViewModel, console: ai.workis.jowi.data.Works
     // ledger 285: the Sistem door's number — read whenever the Panel loads, only with both pages
     val readsFaults = hasPanel && has("system")
     LaunchedEffect(readsFaults) { if (readsFaults) vm.loadFaultCount() }
+    ai.workis.jowi.ui.components.RereadOnReturn { if (hasPanel) vm.loadSummary(); if (readsFaults) vm.loadFaultCount() } // ledger 292
     val s = if (hasPanel) vm.summary else null
     // Yazışmalar counts OPEN threads: the summary's field, else the open rows of the list
     // (fetched only when the summary lacks the field) — never the raw list size

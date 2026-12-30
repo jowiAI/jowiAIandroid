@@ -54,7 +54,9 @@ fun ConsolePartnersScreen(
     onOpenApplication: (ApplicationRow) -> Unit = {},
 ) {
     val colors = WorkisTheme.colors
-    LaunchedEffect(Unit) { if (vm.partners == null) vm.loadPartners() }
+    // read on every entry and on return from the background (ledger 292), never once per launch
+    LaunchedEffect(Unit) { vm.loadPartners() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.loadPartners() }
 
     var seat by remember { mutableStateOf(initialSeat) }
     var query by remember { mutableStateOf("") }

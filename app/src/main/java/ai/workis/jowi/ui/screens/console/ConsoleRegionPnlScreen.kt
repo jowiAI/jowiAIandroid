@@ -165,6 +165,7 @@ fun ConsoleRegionPnlScreen(onBack: () -> Unit) {
     val vm: ConsoleRegionPnlViewModel = viewModel()
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { ScreenContext.clear(); vm.load() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.load() } // ledger 292
     val page = vm.page
     val mayAdd = page != null && page.canWrite == true && page.dormant != true && page.regions.orEmpty().isNotEmpty()
     ConsoleSub(

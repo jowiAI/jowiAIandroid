@@ -164,6 +164,7 @@ fun TeamScreen(onBack: () -> Unit) {
     var cancelTarget by remember { mutableStateOf<TeamInvitation?>(null) }
     var scopeTarget by remember { mutableStateOf<TeamSeat?>(null) }
     LaunchedEffect(Unit) { vm.load() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.load() } // ledger 292
     // the switch went off: there is nothing here, and that is not an error
     LaunchedEffect(vm.off) { if (vm.off) onBack() }
 

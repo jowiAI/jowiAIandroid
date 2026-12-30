@@ -248,6 +248,7 @@ fun ConsoleSystemScreen(onBack: () -> Unit) {
     val vm: ConsoleSystemViewModel = viewModel()
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { ScreenContext.clear(); vm.load() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.load() } // ledger 292
     val open = vm.pilot(vm.openPilot)
     if (open != null) {
         BackHandler { vm.openPilot = null }

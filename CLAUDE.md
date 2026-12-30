@@ -432,6 +432,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   is a pull: `ConsoleSub(onRefresh = …)` wraps the page in a `PullToRefreshBox` (Siparişler, an order's page, Onaylar, Listeler, a
   list's page — not while typing —, Teklif istekleri); Kargo, Cari, Takvim and the Panel carry their own. The console's Panel reads
   `console/summary/` every time it appears.
+  Ledger 292: a screen with no `changes/` scope carries `RereadOnReturn { load() }` (`ChangesWatch.kt`; `ON_START` after `ON_STOP`,
+  `hold` = unsaved ticks) — the driver's Rotam, iç yazışma, Sürücüler, Araçlar, Bölge ve filo, Hizmet bölgesi (held while dirty),
+  Puanlar, Ekip, Sabit fiyatlar, the seatless page, the console's Panel, Başvurular, Partnerler, Sorular, Yazışmalar, Sistem, Pazar,
+  Abonelikler, Bölge K/Z; those four console lists read on EVERY entry. Not bound: one console yazışma (its read blanks the page),
+  Konsol › Kargo, Tedarik, Kapsama, the Jowi tab. The carrier's Takvim watches `cargo`; the driver's Rotam does NOT (`changes/` is
+  closed to a driver seat). Ledger 290: on "Aday ürünler" a variant warning stands on its own line under seller · code · chip · price.
 - Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of

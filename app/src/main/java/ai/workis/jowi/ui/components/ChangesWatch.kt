@@ -95,3 +95,28 @@ fun ChangesWatch(scope: String, vararg more: String, typing: Boolean = false, on
         }
     }
 }
+
+/**
+ * Ledger 292: a screen with NO `changes/` scope (the driver's route, the carrier's own pages, Ekip,
+ * the console) reads itself again when the app comes back from the background (`ON_START` after
+ * `ON_STOP`) — the same read as its pull. Only a composed screen hears it: a covered or off-tab one
+ * reads on its next appearance. `hold` = unsaved typing or ticks on the page; nothing is read over them.
+ */
+@Composable
+fun RereadOnReturn(hold: Boolean = false, reread: () -> Unit) {
+    val owner = LocalLifecycleOwner.current
+    val held by rememberUpdatedState(hold)
+    val read by rememberUpdatedState(reread)
+    androidx.compose.runtime.DisposableEffect(owner) {
+        var stopped = false
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            when (e) {
+                Lifecycle.Event.ON_STOP -> stopped = true
+                Lifecycle.Event.ON_START -> if (stopped) { stopped = false; if (!held) read() }
+                else -> Unit
+            }
+        }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+}

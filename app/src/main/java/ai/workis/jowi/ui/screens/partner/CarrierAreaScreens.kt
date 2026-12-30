@@ -264,6 +264,8 @@ private fun FactLine(label: String, value: String, labelMuted: Boolean = false) 
 fun CarrierAreaScreen(vm: CarrierAreaViewModel, onBack: () -> Unit) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { if (vm.area == null) vm.loadArea() }
+    // ledger 292: read again on return — never over unsaved ticks
+    ai.workis.jowi.ui.components.RereadOnReturn(hold = vm.dirty) { vm.loadArea() }
     val saved = stringResource(R.string.src_saved)
     ConsoleSub(stringResource(R.string.cargo_area_title), onBack, trailing = {
         Button(
@@ -370,6 +372,8 @@ private fun calMoment(at: String?): Long = WorkisClock.zoned(at)?.toInstant()?.t
 fun CarrierCalendarScreen(vm: CarrierAreaViewModel, onBack: () -> Unit) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { vm.loadCalendar() }
+    // ledger 292: the calendar watches `cargo` as Kargo and Seferler do, and reads again on return
+    ai.workis.jowi.ui.components.ChangesWatch("cargo") { vm.loadCalendar() }
     ConsoleSub(stringResource(R.string.cargo_calendar_title), onBack) {
         val cal = vm.calendar
         if (cal == null) { PageWait(vm.calendarError) { vm.loadCalendar() }; return@ConsoleSub }
@@ -483,6 +487,7 @@ private fun EventRow(e: CargoCalEvent, delivered: Boolean) {
 fun CarrierReviewsScreen(vm: CarrierAreaViewModel, onBack: () -> Unit) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { vm.loadReviews() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.loadReviews() } // ledger 292
     var target by remember { mutableStateOf<CargoReview?>(null) }
     ConsoleSub(stringResource(R.string.cargo_reviews_title), onBack) {
         val page = vm.reviews

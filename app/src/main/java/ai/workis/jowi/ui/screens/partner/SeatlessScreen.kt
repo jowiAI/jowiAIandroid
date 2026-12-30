@@ -108,6 +108,9 @@ fun SeatlessScreen(onApply: () -> Unit, autoOpened: Boolean = true, onAutoOpen: 
     var invitations by remember { mutableStateOf<List<MyInvitation>>(emptyList()) }
     var invitationsLoaded by remember { mutableStateOf(false) }
     var reload by remember { mutableStateOf(0) }
+    // ledger 292: the application's state and the invitations are read again on return
+    val returnScope = androidx.compose.runtime.rememberCoroutineScope()
+    ai.workis.jowi.ui.components.RereadOnReturn { reload++; returnScope.launch { Graph.partner.refresh() } }
     LaunchedEffect(reload) {
         // `off` is the switch: an empty list, and the screen is unchanged
         val r = teamCall(Graph.language.value) { Graph.api.myInvitations() }

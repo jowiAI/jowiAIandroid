@@ -51,7 +51,9 @@ import ai.workis.jowi.ui.theme.WorkisTheme
 @Composable
 fun ConsoleConversationsScreen(vm: ConsoleViewModel, onOpen: (String, String?) -> Unit) {
     val colors = WorkisTheme.colors
-    LaunchedEffect(Unit) { if (vm.conversations == null) vm.loadConversations() }
+    // read on every entry and on return from the background (ledger 292), never once per launch
+    LaunchedEffect(Unit) { vm.loadConversations() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.loadConversations() }
     val rows = vm.conversations?.conversations.orEmpty()
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {

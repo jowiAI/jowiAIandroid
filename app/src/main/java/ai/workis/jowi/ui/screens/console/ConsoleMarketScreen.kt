@@ -88,6 +88,7 @@ fun ConsoleMarketScreen(onBack: () -> Unit) {
     val vm: ConsoleMarketViewModel = viewModel()
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { ScreenContext.clear(); vm.load() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.load() } // ledger 292
     ConsoleSub(stringResource(R.string.mkt_title), onBack) {
         val page = vm.page
         when {

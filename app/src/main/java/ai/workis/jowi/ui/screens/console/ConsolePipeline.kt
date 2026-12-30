@@ -36,7 +36,9 @@ import ai.workis.jowi.ui.theme.capitals
 @Composable
 fun ConsolePipeline(vm: ConsoleViewModel, onOpen: (ApplicationRow) -> Unit) {
     val colors = WorkisTheme.colors
-    LaunchedEffect(Unit) { if (vm.apps == null) vm.loadApps() }
+    // read on every entry and on return from the background (ledger 292), never once per launch
+    LaunchedEffect(Unit) { vm.loadApps() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.loadApps() }
     val apps = vm.apps
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {

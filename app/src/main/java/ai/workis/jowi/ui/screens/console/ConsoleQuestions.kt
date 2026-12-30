@@ -50,7 +50,9 @@ fun ConsoleQuestionsScreen(
     onOpenThread: (id: String, partner: String?) -> Unit = { _, _ -> },
 ) {
     val colors = WorkisTheme.colors
-    LaunchedEffect(Unit) { if (vm.questions == null) vm.loadQuestions() }
+    // read on every entry and on return from the background (ledger 292), never once per launch
+    LaunchedEffect(Unit) { vm.loadQuestions() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.loadQuestions() }
 
     var topicFilter by remember { mutableStateOf<String?>(null) }
     var answering by remember { mutableStateOf<ConsoleQuestion?>(null) }

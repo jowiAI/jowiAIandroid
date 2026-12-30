@@ -128,6 +128,7 @@ fun ConsoleSubscriptionsScreen(onBack: () -> Unit) {
     val vm: ConsoleSubscriptionsViewModel = viewModel()
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { ScreenContext.clear(); vm.load() }
+    ai.workis.jowi.ui.components.RereadOnReturn { vm.load() } // ledger 292
     var paying by remember { mutableStateOf<SubsInvoice?>(null) }
     var ref by remember { mutableStateOf("") }
     val markedWord = stringResource(R.string.subs_marked_paid)
