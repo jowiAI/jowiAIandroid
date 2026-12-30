@@ -216,6 +216,8 @@ fun DriverView(onBack: (() -> Unit)?, vm: DriverViewModel = viewModel()) {
     }
     LaunchedEffect(Unit) { vm.load() }
     ai.workis.jowi.ui.components.RereadOnReturn { vm.load() } // ledger 292
+    // ledger 296: `changes/` answers a driver with `cargo` alone — a route given or re-planned, a job offered or taken back
+    ai.workis.jowi.ui.components.ChangesWatch("cargo") { vm.load() }
     var pickupAct by remember { mutableStateOf<StopAct?>(null) }
     var deliverAct by remember { mutableStateOf<StopAct?>(null) }
 
@@ -410,7 +412,7 @@ private fun StopButton(text: String, icon: ImageVector, onClick: () -> Unit) {
 /**
  * `cargo/shipments/{id}/crew/`: title = the shipment number; the server's `note` at the head with
  * a lock; turns as plain rows "name · Sürücü · stamp" over the text (the reader's clock). The typed
- * text stays in the field until the server has taken it. No delete, no edit, no change watch.
+ * text stays in the field until the server has taken it. No delete, no edit.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -442,6 +444,8 @@ fun CrewTalkScreen(shipmentId: String, number: String?, onBack: () -> Unit) {
 
     ConsoleSub(talk?.number?.takeIf { it.isNotEmpty() } ?: number?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.crew_title), onBack) {
         Column(Modifier.fillMaxSize().imePadding()) {
+            // ledger 296: a line the firm wrote moves `cargo`; while a line is being typed the pill stands instead of a re-read
+            ai.workis.jowi.ui.components.ChangesWatch("cargo", typing = draft.isNotBlank()) { load() }
             val t = talk
             Box(Modifier.weight(1f)) {
                 when {
