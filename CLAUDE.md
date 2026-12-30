@@ -381,6 +381,11 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   the BARE six digits (`qrBitmap`, nothing else in it, the same on iOS) on white paper in both themes, "000 000" in mono 40, full window
   brightness while it stands. The carrier's `DeliverOtpSheet` has a round scan door beside the field (Google's code scanner, no camera
   permission): `DeliveryCode.fromScan` takes exactly six digits and sends at once; anything else prints `cargo_otp_not_acode`.
+- The orders card's doors are ONE row (ledger 274, `OrdersScreen.kt` `CardDoorRow`): Yazışma (its unread badge before the chevron),
+  Sözleşme, Cari, "Kargoya teslim" / "Ürünler hazır", the cargo level, the order form and label PDFs and "Kargocuyu puanla" — accent
+  icon 16dp, Plex Sans 14 medium in ink, a chevron, 6dp above and below; a door's state line stands under it at 24dp. "Ödemeyi bloke
+  et" stays the card's one fill; the per-line "Teslim aldım" stays a small link. `OrderDoorRow` (the small accent link) is for sheets
+  and the order's page only.
 - Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of

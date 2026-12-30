@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Badge
 import androidx.compose.material3.CircularProgressIndicator
@@ -683,19 +684,11 @@ private fun OrderCard(
         // the correspondence row, the terms under it, the contract's standing
         // under its own row. In the card's corner they said nothing about
         // where to go (user finding, 2026-09-19).
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(onClick = onThread)) {
-                Icon(WorkisIcons.Bubble, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.thread_open), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
-                Spacer(Modifier.weight(1f))
-                // unread is a NOTICE, not an error: a bare Badge takes the scheme's
-                // error red (and an `onError` the chart never maps). The mark colour
-                // carries it, with the AA pairing the ramp prescribes.
-                (o.unread ?: 0).takeIf { it > 0 }?.let {
-                    Badge(containerColor = Kiremit500, contentColor = OnKiremitFill) { Text("$it", fontSize = 10.sp) }
-                }
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            // unread is a NOTICE, not an error: a bare Badge takes the scheme's
+            // error red (and an `onError` the chart never maps). The mark colour
+            // carries it, with the AA pairing the ramp prescribes.
+            CardDoorRow(WorkisIcons.Bubble, stringResource(R.string.thread_open), badge = o.unread ?: 0, onClick = onThread)
             o.terms?.let { t ->
                 val ok = t.ok ?: 0
                 val total = t.total ?: 0
@@ -706,18 +699,14 @@ private fun OrderCard(
                     asked ?: ("$ok/$total " + stringResource(R.string.order_terms_settled)),
                     fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp,
                     color = if (asked == null && total > 0 && ok >= total) SuccessGreen else Beige,
-                    modifier = Modifier.padding(start = 20.dp),
+                    modifier = Modifier.padding(start = 24.dp),
                 )
             }
         }
         // the contract door carries its own standing; a carrier signs nothing
         if (!o.isCarrier) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(onClick = onContract)) {
-                    Icon(WorkisIcons.DocText, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.contract_open), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                CardDoorRow(WorkisIcons.DocText, stringResource(R.string.contract_open), onClick = onContract)
                 val c = o.contract
                 Text(
                     when {
@@ -727,23 +716,19 @@ private fun OrderCard(
                     },
                     fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp,
                     color = if (c?.status == "accepted") SuccessGreen else colors.faint,
-                    modifier = Modifier.padding(start = 20.dp),
+                    modifier = Modifier.padding(start = 24.dp),
                 )
             }
         }
         // this firm's current account with the other firm of the order (`cariFirm`,
         // ledger 112) — drawn only when the server names one; the key goes back as it came
         o.cariFirm?.takeIf { it.isNotEmpty() }?.let { firm ->
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { onCari(firm) }) {
-                    Icon(WorkisIcons.CreditCard, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.cari_title), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                CardDoorRow(WorkisIcons.CreditCard, stringResource(R.string.cari_title)) { onCari(firm) }
                 (if (o.role == "buyer") o.seller?.short else o.buyer?.short)?.takeIf { it.isNotEmpty() }?.let {
                     Text(
                         it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 20.dp),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 24.dp),
                     )
                 }
             }
@@ -753,17 +738,17 @@ private fun OrderCard(
         // its place, the server's sentence (like `fundHint`)
         if (o.canReady == true) {
             // ledger 234: the seller delivers itself — no carrier is called, the step only tells the buyer
-            OrderDoorRow(WorkisIcons.ShippingBox, stringResource(if (o.deliveryMode == "satici_teslim") R.string.order_ready_seller else R.string.order_ready_action), enabled = !vm.busy, onClick = onReady)
+            CardDoorRow(WorkisIcons.ShippingBox, stringResource(if (o.deliveryMode == "satici_teslim") R.string.order_ready_seller else R.string.order_ready_action), enabled = !vm.busy, onClick = onReady)
         } else o.readyHint?.takeIf { it.isNotEmpty() }?.let {
             Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted)
         }
         // Buyer: the cargo level (and the manual carrier pick) until dispatch starts
         if (o.canPickCargo == true) {
-            OrderDoorRow(WorkisIcons.Clock, stringResource(R.string.cargo_level_action), enabled = !vm.busy, onClick = onCargo)
+            CardDoorRow(WorkisIcons.Clock, stringResource(R.string.cargo_level_action), enabled = !vm.busy, onClick = onCargo)
         }
         val poTitle = stringResource(R.string.order_po_form_pdf)
         if (o.poPdf == true && !o.id.isNullOrEmpty()) {
-            OrderDoorRow(WorkisIcons.DocText, poTitle) {
+            CardDoorRow(WorkisIcons.DocText, poTitle) {
                 onPdf(Triple(poTitle, WORKIS_BASE_URL + "workis/orders/${o.id}/po-pdf/", (o.po?.takeIf { it.isNotEmpty() } ?: "siparis") + ".pdf"))
             }
         }
@@ -772,15 +757,12 @@ private fun OrderCard(
         val labelTitle = stringResource(R.string.shipment_label_pdf)
         val shipmentId = o.shipment?.id?.takeIf { it.isNotEmpty() }
         if (!o.isCarrier && shipmentId != null) {
-            OrderDoorRow(WorkisIcons.Printer, labelTitle) {
+            CardDoorRow(WorkisIcons.Printer, labelTitle) {
                 onPdf(Triple(labelTitle, WORKIS_BASE_URL + "workis/shipments/$shipmentId/label/", (o.shipment.number?.takeIf { it.isNotEmpty() } ?: "etiket") + ".pdf"))
             }
         }
         if (o.canReview == true && o.myRating == null && o.shipment?.id != null) {
-            Text(
-                stringResource(R.string.order_rate_carrier), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText,
-                modifier = Modifier.clickable(onClick = onReview),
-            )
+            CardDoorRow(Icons.Outlined.Star, stringResource(R.string.order_rate_carrier), onClick = onReview)
         }
         // why the block is not on offer — the server's sentence, never ours
         o.fundHint?.takeIf { it.isNotEmpty() }?.let {
@@ -833,7 +815,29 @@ private fun ReviewSheet(order: PartnerOrder, vm: OrdersViewModel, onClose: () ->
     }
 }
 
-/** A door on the card: icon + words in the accent ink, like the thread and contract rows. */
+/**
+ * A door of the orders card (ledger 274): the quotes page's row (ledger 265) — accent icon, 14 medium ink, a chevron at
+ * the far end, 6dp above and below. The seat's steps, the documents and Yazışma / Sözleşme / Cari are all this row.
+ */
+@Composable
+private fun CardDoorRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, enabled: Boolean = true, badge: Int = 0, onClick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick).padding(vertical = 6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+        if (badge > 0) {
+            Badge(containerColor = Kiremit500, contentColor = OnKiremitFill) { Text("$badge", fontSize = 10.sp) }
+            Spacer(Modifier.width(6.dp))
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** A small accent link (sheets, the order's page) — the orders CARD draws [CardDoorRow] instead. */
 @Composable
 internal fun OrderDoorRow(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = WorkisTheme.colors
