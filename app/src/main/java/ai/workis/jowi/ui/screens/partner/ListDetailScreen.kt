@@ -845,6 +845,8 @@ fun ListDetailScreen(listId: String, onBack: () -> Unit, onThread: (String) -> U
                 ) { Text(stringResource(R.string.request_quotes), fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
             }
         },
+        // a pull re-reads the page — never under a reader who is typing (the watcher's own rule)
+        onRefresh = { if (!typing) vm.load() },
     ) {
         // hoisted: Jowi's stage scrolls the page to itself (a badge tap, an add that asks)
         val pageScroll = rememberScrollState()

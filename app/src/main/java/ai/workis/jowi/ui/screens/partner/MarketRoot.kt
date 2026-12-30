@@ -227,7 +227,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         MarketDest.Catalog -> if ((Graph.partner.seat.collectAsState().value as? PartnerSeatState.Seat)?.company?.isSeller == false) ProductsStartScreen(onBack = { dest = MarketDest.Home })
         else CatalogScreen(catalogVm, onBack = { dest = MarketDest.Home }, onOpenFamily = { id, group -> dest = MarketDest.Family(id, group) })
         is MarketDest.Family -> FamilyScreen(d.id, onBack = { dest = MarketDest.Catalog; catalogVm.familyClosed() }, group = d.group)
-        MarketDest.Lists -> ConsoleSub(stringResource(R.string.lists_title), { dest = MarketDest.Home }, trailing = { ListsMenu(listsVm) }) {
+        MarketDest.Lists -> ConsoleSub(stringResource(R.string.lists_title), { dest = MarketDest.Home }, trailing = { ListsMenu(listsVm) }, onRefresh = { listsVm.load() }) {
             ListsScreen(listsVm) { dest = MarketDest.ListDetail(it) }
         }
         is MarketDest.ListDetail -> ListDetailScreen(
@@ -240,7 +240,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             onOpenList = { id -> dest = MarketDest.ListDetail(id, back = d) },
             onCari = { dest = MarketDest.Ledger(it, d) },
         )
-        MarketDest.Quotes -> ConsoleSub(stringResource(R.string.quotes_title), { dest = MarketDest.Home }) {
+        MarketDest.Quotes -> ConsoleSub(stringResource(R.string.quotes_title), { dest = MarketDest.Home }, onRefresh = { quotesVm.load() }) {
             QuotesScreen(
                 quotesVm,
                 onCompose = { dest = MarketDest.Compose(it) },

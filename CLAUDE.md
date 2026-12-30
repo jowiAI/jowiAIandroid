@@ -427,6 +427,11 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   Konsol › Sistem's FIRST section (`SysFaults`, `GET console/system/faults/`, not drawn until the door answers): per row the server's
   `sentence`, `hint` in mono, "`sys_fault_last` stamp", bordered `sys_fault_seen` → `POST …/faults/{id}/seen/`; more than one row →
   `sys_faults_close_all` (`all`); the answer's rows replace the list, empty = `sys_faults_none`. `faultCount` is not read (no badge).
+- How a page stays fresh (2026-12-30): `ChangesWatch` (`GET changes/`, 20 s in the foreground, a push, and ONE re-read on coming back
+  after a minute or more away whatever the stamps say — not every server change moves a stamp) is the automatic road; the reader's own
+  is a pull: `ConsoleSub(onRefresh = …)` wraps the page in a `PullToRefreshBox` (Siparişler, an order's page, Onaylar, Listeler, a
+  list's page — not while typing —, Teklif istekleri); Kargo, Cari, Takvim and the Panel carry their own. The console's Panel reads
+  `console/summary/` every time it appears.
 - Unit tests live in `app/src/test` (junit 4, pure decode / parser tests only): `./gradlew testDebugUnitTest`.
 - Kartımı paylaş (ledger 180, `ui/screens/MyCardScreen.kt` + `data/MyCardModels.kt`, `GET|POST workis/me/card/`): a row in Hesap's
   FIRST group only while `workis.console.seat` is `coordinator` | `lead` (never pilot, never by role). Card on (`on` + `url`): the QR of

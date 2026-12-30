@@ -195,7 +195,7 @@ fun OrderStageScreen(
 
     ConsoleSub(o?.po?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.order_stage_title), onBack, trailing = {
         if (doors.busy || vm.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
-    }) {
+    }, onRefresh = { vm.load(orderId) }) {
         when {
             o == null && vm.loadError != null -> Text(vm.loadError.orEmpty(), fontSize = 13.sp, color = colors.danger)
             o == null -> Box(Modifier.fillMaxWidth().padding(top = 30.dp), contentAlignment = Alignment.Center) {

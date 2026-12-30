@@ -215,9 +215,17 @@ fun ConsoleSub(
     trailing: @Composable RowScope.() -> Unit = {},
     /** Replaces the plain bar title when given (the list's editable name) — it takes the title's weight(1f) slot itself. */
     titleContent: (@Composable RowScope.() -> Unit)? = null,
+    /**
+     * Given = the page can be pulled down to read itself again (the trade pages: the 20 s watcher
+     * is the automatic road, this is the reader's own). The spinner stands for a short moment —
+     * the page's own busy mark says the rest.
+     */
+    onRefresh: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = WorkisTheme.colors
+    val pullScope = androidx.compose.runtime.rememberCoroutineScope()
+    var pulled by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -248,7 +256,16 @@ fun ConsoleSub(
             trailing()
         }
         Spacer(Modifier.height(14.dp))
-        content()
+        if (onRefresh == null) content()
+        else androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+            isRefreshing = pulled,
+            onRefresh = {
+                pulled = true
+                onRefresh()
+                pullScope.launch { kotlinx.coroutines.delay(900); pulled = false }
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { Column(Modifier.fillMaxSize()) { content() } }
     }
 }
 
@@ -264,7 +281,9 @@ private fun ConsoleHome(vm: ConsoleViewModel, console: ai.workis.jowi.data.Works
     // every time the root appears — coming back from a page that answered 403 lands here.
     LaunchedEffect(Unit) { Graph.workspaces.refresh() }
     // only what this console may read: `console/summary/` answers 403 without the Panel page
-    LaunchedEffect(hasPanel) { if (hasPanel && vm.summary == null) vm.loadSummary() }
+    // read EVERY time the Panel appears (coming back from a page, from another tab): the figures
+    // used to be read once per launch and stood still until a pull
+    LaunchedEffect(hasPanel) { if (hasPanel) vm.loadSummary() }
     // ledger 285: the Sistem door's number — read whenever the Panel loads, only with both pages
     val readsFaults = hasPanel && has("system")
     LaunchedEffect(readsFaults) { if (readsFaults) vm.loadFaultCount() }

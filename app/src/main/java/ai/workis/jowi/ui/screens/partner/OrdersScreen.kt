@@ -356,7 +356,7 @@ fun OrdersScreen(
     }
     ConsoleSub(stringResource(R.string.orders_screen_title), onBack, trailing = {
         if (vm.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
-    }) {
+    }, onRefresh = { vm.load() }) {
         val orders = vm.orders
         Column(Modifier.fillMaxSize().verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(14.dp)) {
           // ledger 172: the search on top — sent on submit; the filters stay reachable beside it

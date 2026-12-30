@@ -32,7 +32,8 @@ import kotlinx.coroutines.delay
 /**
  * Re-reads a trade screen when ITS scope moved (`GET changes/`, 2026-10-03): one tick on
  * appear and every 20 s while the app is in the foreground — never in the background —
- * plus every push naming the scope. `scope` (+ `more`) = `orders` | `quotes` | `cargo` | `lists` | `catalog`.
+ * plus every push naming the scope, plus ONE re-read on coming back to the foreground after
+ * a minute or more away, whatever the stamps say. `scope` (+ `more`) = `orders` | `quotes` | `cargo` | `lists` | `catalog`.
  *
  * Never under a reader who is typing: with `typing` true the change is held and this
  * draws the web's "yenile" pill instead — an uncoloured glass pill, tap = `onChange`.
@@ -52,15 +53,27 @@ fun ChangesWatch(scope: String, vararg more: String, typing: Boolean = false, on
         // what THIS watcher saw last for its scopes — the first reading is the baseline (the
         // screen has just loaded); it is kept across background/foreground
         var seen: Map<String, String>? = null
+        // when the app last left the foreground under this watcher (elapsed clock); 0 = never
+        var leftAt = 0L
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                ChangeStamps.read()?.let { stamps ->
-                    val mine = scopes.associateWith { stamps[it] ?: "" }
+            // back after a minute or more away: the screen is read again WHATEVER the stamps say —
+            // not every change moves a stamp (a server sweep, a transport quote, a seat approval),
+            // and a page that stood in the background is the one a reader trusts least
+            val away = leftAt != 0L && android.os.SystemClock.elapsedRealtime() - leftAt >= 60_000
+            leftAt = 0L
+            var first = true
+            try {
+                while (true) {
+                    val stamps = ChangeStamps.read()
                     val before = seen
-                    seen = mine
-                    if (before != null && before != mine) moved()
+                    val mine = stamps?.let { st -> scopes.associateWith { st[it] ?: "" } }
+                    if (mine != null) seen = mine
+                    if ((first && away && before != null) || (mine != null && before != null && before != mine)) moved()
+                    first = false
+                    delay(20_000)
                 }
-                delay(20_000)
+            } finally {
+                leftAt = android.os.SystemClock.elapsedRealtime()
             }
         }
     }
