@@ -450,13 +450,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - Firms per product (ledger 302, `data/AskFromModels.kt`; Django `2026-12-31_urun_basina_firma_api_bicimi.md` — the server side was
   NOT live when this was written): `items[].askFrom {own, firms[…]}` (`AskFromTolerant`: a firm without a key is dropped, absent
   `carries` / `canAsk` read true), `sendSummary` → its `text` alone, `matrix.sellers[].state / stateText`, `matrix.rows[].asked[]`.
-  Draft row (`AskFromLine`, its own clickable — never the row's pick): "`ask_from_label`: B, C" muted + accent `quote_from_change`;
-  nobody ticked → `ask_from_none` in beige with the triangle. Sent list: each asked firm "name · stateText". `AskFromSheet`: groups
-  `ask_from_mine` / `ask_from_found`, under a firm its `note`, `ask_from_as_written` (`carries == false`), `ask_from_by_mail`
-  (`channel == "email"`); `canAsk == false` = disabled + `why`; a hand-drawn tick box (empty | ticked). The fill `done` (closed while
-  nothing is ticked or nothing changed) posts the FULL list, keys in the server's order, to `lists/items/{id}/ask-from/ {firms}`;
-  `own` → `ask_from_reset` → `{reset: true}`. A refusal stays in the sheet; success closes it and the list re-reads. Draft:
-  `sendSummary` as one muted line under "Kimden teklif isteyelim?". Table (ledger 303): an empty cell prints `matrix.rows[].emptyText[]`
+  Draft row (ledger 305, `AskFromFirms` — replaces 302's "Kimden … Değiştir" line and its sheet): ONE LINE PER FIRM under the
+  product — ticked circle in the accent | hollow circle, the name, under it `note`, `ask_from_as_written` (`carries == false`),
+  `ask_from_by_mail` (`channel == "email"`); `canAsk == false` = not a control + `why`. A tap writes AT ONCE the row's FULL list,
+  keys in the server's order, to `lists/items/{id}/ask-from/ {firms}`: the tick moves immediately, the list re-reads; a refusal is
+  the page's note and the tick returns. Headings `ask_from_mine` / `ask_from_found` only when BOTH kinds stand on the row; nobody
+  ticked → `ask_from_none` in beige with the triangle. No reset control (`askFromLabel` / `askFromReset` are withdrawn). Sent list:
+  each asked firm "name · stateText". Draft: `sendSummary` as one muted line under "Kimden teklif isteyelim?". Table (ledger 303): an empty cell prints `matrix.rows[].emptyText[]`
   as sent (the sellers' order, "" where a price stands), not sent = the dash — never derived from `asked` / `state`; a column not `quoted` prints its `stateText` under the name in its block.
   Not read: `quoteFrom.limits`, `sendSummary.blockers`, the `nobody` refusal's `itemId`.
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's

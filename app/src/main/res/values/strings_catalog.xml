@@ -157,10 +157,8 @@
     <string name="ask_from_as_written">not in its catalogue · asked as you wrote it</string>
     <string name="ask_from_by_mail">asked by e-mail</string>
     <string name="ask_from_found">Found by Jowi</string>
-    <string name="ask_from_label">From whom</string>
     <string name="ask_from_mine">Your suppliers</string>
     <string name="ask_from_none">Choose firms for this product</string>
-    <string name="ask_from_reset">Back to the list’s default</string>
     <string name="ask_handed_off">Sent to the team</string>
     <string name="ask_handoff_reopened">Your question was sent to the team again.</string>
     <string name="ask_placeholder">Ask Jowi…</string>
@@ -1630,6 +1628,7 @@
     <string name="related_firms_label">Related-firm declaration</string>
     <string name="related_firms_note">Your field lead is an officer of the firm(s) above, which also trade on Workis. Know this while your catalogue is open to them: the platform gives them no advantage, and everything the lead does on your page is recorded. If you do not want it, turn it off below.</string>
     <string name="related_firms_own">this is your own firm</string>
+    <string name="reorders_title">Repeat purchases from this order</string>
     <string name="reply_placeholder">Reply — the partner sees it on their Jowi screen…</string>
     <string name="reply_placeholder_expert">Reply — the expert sees it on their Jowi screen…</string>
     <string name="request_label">Request</string>

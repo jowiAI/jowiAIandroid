@@ -157,10 +157,8 @@
     <string name="ask_from_as_written">kataloğunda yok · yazdığınız gibi sorulur</string>
     <string name="ask_from_by_mail">e-postayla sorulur</string>
     <string name="ask_from_found">Jowi’nin buldukları</string>
-    <string name="ask_from_label">Kimden</string>
     <string name="ask_from_mine">Tedarikçileriniz</string>
     <string name="ask_from_none">Bu ürün için firma seçin</string>
-    <string name="ask_from_reset">Listenin varsayılanına dön</string>
     <string name="ask_handed_off">Ekibe iletildi</string>
     <string name="ask_handoff_reopened">Sorunuz ekibe yeniden iletildi.</string>
     <string name="ask_placeholder">Jowi\'ye sor…</string>
@@ -1630,6 +1628,7 @@
     <string name="related_firms_label">İlişkili firma beyanı</string>
     <string name="related_firms_note">Saha sorumlunuz yukarıdaki firmaların yetkilisidir; bu firmalar Workis\'te alım satım da yapar. Kataloğunuz açıkken bunu bilin: platform onlara hiçbir avantaj vermez ve saha sorumlusunun sayfanızda yaptığı her işlem kaydedilir. İstemiyorsanız aşağıdan kapatın.</string>
     <string name="related_firms_own">bu sizin firmanız</string>
+    <string name="reorders_title">Bu siparişten tekrar alımlar</string>
     <string name="reply_placeholder">Yanıtla — partner bunu Jowi ekranında görür…</string>
     <string name="reply_placeholder_expert">Yanıtla — uzman bunu Jowi ekranında görür…</string>
     <string name="request_label">Talep</string>
