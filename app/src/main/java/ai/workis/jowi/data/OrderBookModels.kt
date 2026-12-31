@@ -240,7 +240,15 @@ data class BuyAgainDirect(
     @Serializable(with = FlexBool::class) val askBinds: Boolean? = null,
     /** The last quote the request stands on. */
     @Serializable(with = LastQuoteTolerant::class) val last: LastQuote? = null,
+    /** Ledger 306: which state holds — `standing` (order now) · `ask_last` (send to the seller) · `ask_new` (ask a
+     *  price) · `list` — and the server's words for its button. Absent on an older server. */
+    val mode: String? = null,
+    val actionText: String? = null,
 ) {
+    /** The large button's words: the server's `actionText` when `mode` is the state that button stands for,
+     *  else the catalogue's (an older server, or a mode this button is not). */
+    fun actionWord(forMode: String, fallback: String): String = actionText?.trim()?.takeIf { mode == forMode && it.isNotEmpty() } ?: fallback
+
     /** Under "Satıcıdan fiyat iste": why it cannot be ordered at once (only when it cannot), then what asking does. */
     fun askLine(what: String): String = why?.takeIf { can != true && it.isNotEmpty() }?.let { "$it $what" } ?: what
 

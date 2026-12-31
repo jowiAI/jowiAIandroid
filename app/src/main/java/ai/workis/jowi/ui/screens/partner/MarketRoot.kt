@@ -216,6 +216,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
                 onCari = { dest = MarketDest.Ledger(it, here) },
                 onOpenList = { dest = MarketDest.ListDetail(it, back = here) },
                 focusStep = d.step, focusLine = d.line,
+                onOpenOrder = { dest = MarketDest.Stage(it, here) },
             )
         }
         MarketDest.Approvals -> ApprovalsScreen(

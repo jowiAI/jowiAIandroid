@@ -217,6 +217,8 @@ data class AutonomyResult(val success: Boolean = false, val message: String? = n
 
 @Serializable
 data class PurchaseListRow(
+    /** Ledger 306: where it came from — a field of its own, never read out of the name. */
+    @Serializable(with = OriginTolerant::class) val origin: Origin? = null,
     @Serializable(with = FlexString::class) val id: String? = null,
     val title: String? = null,
     val status: String? = null, // draft | quoting | ordered | closed | withdrawn
@@ -272,6 +274,8 @@ data class PLChatInvite(
 
 @Serializable
 data class PLInfo(
+    /** Ledger 306: where it came from — a field of its own, never read out of the name. */
+    @Serializable(with = OriginTolerant::class) val origin: Origin? = null,
     @Serializable(with = FlexString::class) val id: String? = null,
     val title: String? = null,
     val status: String? = null,

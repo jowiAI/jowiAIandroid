@@ -352,6 +352,8 @@ private fun ListRow(row: PurchaseListRow, vm: ListsViewModel, onClick: () -> Uni
         // ledger 251: the name has the card's whole width and every line it needs — beside the pill it was cut and two
         // lists could not be told apart
         Text(row.title ?: "—", fontWeight = FontWeight.Medium, fontSize = 15.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.fillMaxWidth())
+        // ledger 306: where the list came from, the server's words ("Tekrar alım · WPO-… · Satıcının göndermesi bekleniyor")
+        row.origin?.line?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.fillMaxWidth()) }
         // facts and status on ONE line when both fit, else the status on a line of its own — neither is cut
         androidx.compose.foundation.layout.FlowRow(
             horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp),

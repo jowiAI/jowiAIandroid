@@ -459,6 +459,15 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   each asked firm "name · stateText". Draft: `sendSummary` as one muted line under "Kimden teklif isteyelim?". Table (ledger 303): an empty cell prints `matrix.rows[].emptyText[]`
   as sent (the sellers' order, "" where a price stands), not sent = the dash — never derived from `asked` / `state`; a column not `quoted` prints its `stateText` under the name in its block.
   Not read: `quoteFrom.limits`, `sendSummary.blockers`, the `nobody` refusal's `itemId`.
+- Origin is a field (ledger 306, `data/OriginModels.kt`; Django `2026-12-31_koken_ve_kaynak_siparis.md`): `origin {kind, text,
+  sourceOrder{id, po}, parentListId, asked, waitsText}` on `lists/` rows, `list.origin` and every order card (`OriginTolerant`);
+  NEVER read out of a list's name. Listeler: one muted line under the name — `Origin.line` = `text`, then `waitsText` while
+  `asked`; "" = no line. A list's head: `origin.text` takes `sourceLabel`'s place in the meta line. Order card and page
+  (`OrderOriginLine`, above the notes): the muted `text`; on the page, with a `sourceOrder`, it is a door to that order
+  (`onOpenOrder`). Order page: `reorders[]` (`ReordersTolerant`, buyer only) as the group `reorders_title` after the steps and the
+  waiting rows — the server's `text`, under it the day and the born orders' numbers, each row a door to that list. "Tekrar al":
+  a large button prints `direct.actionText` only when `direct.mode` is ITS state (`BuyAgainDirect.actionWord`: `standing` → order
+  now, `ask_last` → send to the seller, `ask_new` → ask a price), else the catalogue's words. "Aday ürünler": one line per `cpid`.
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
   JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`
   noted on that OkHttp thread), `POST workis/client-fault/ {kind: "decode", path (no query), method, hint}` — the hint is the JSON path +

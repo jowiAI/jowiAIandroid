@@ -671,7 +671,7 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
                         d.sendLine(stands).takeIf { it.isNotEmpty() }?.let {
                             Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 4.dp))
                         }
-                        BigDoor(stringResource(R.string.buy_again_order_now), primary = true, enabled = can) { asking = true }
+                        BigDoor(d.actionWord("standing", stringResource(R.string.buy_again_order_now)), primary = true, enabled = can) { asking = true }
                         if (o.canAskSeller) SmallDoor(stringResource(R.string.buy_again_ask_anyway), can) { sending = true }
                     } else if (o.canAskSeller && d != null) {
                         // the frequent-buying door (ledgers 236 / 237): the request goes with the seller's last price
@@ -680,7 +680,7 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
                         if (d.askBinds == false) {
                             // no last quote: one door, nothing signed, the quote comes back
                             Text(d.sendLine(stringResource(R.string.buy_again_ask_alone_hint, d.seller.orEmpty())), fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 4.dp))
-                            BigDoor(stringResource(R.string.buy_again_ask_seller), primary = true, enabled = can) { askSeller(fresh = true) }
+                            BigDoor(d.actionWord("ask_new", stringResource(R.string.buy_again_ask_seller)), primary = true, enabled = can) { askSeller(fresh = true) }
                         } else {
                             d.last?.let { last ->
                                 Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -698,7 +698,7 @@ fun BuyAgainSheet(target: BuyAgainTarget, onOpenList: (String) -> Unit, onOrdere
                                 }
                             }
                             Text(sendLine, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 4.dp))
-                            BigDoor(stringResource(R.string.buy_again_send_seller), primary = true, enabled = can) { sending = true }
+                            BigDoor(d.actionWord("ask_last", stringResource(R.string.buy_again_send_seller)), primary = true, enabled = can) { sending = true }
                             if (d.askBinds == true) {
                                 SmallDoor(stringResource(R.string.buy_again_new_price), can) { askSeller(fresh = true) }
                                 Text(stringResource(R.string.buy_again_new_price_hint), fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))

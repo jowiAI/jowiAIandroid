@@ -619,6 +619,7 @@ private fun OrderCard(
             ).joinToString(" → "),
             fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
+        OrderOriginLine(o)
         OrderNoteRows(o)
         // one order card, as the web's (2026-09-30): how it ships, how many lines
         val mode = o.deliveryMode?.takeIf { it.isNotEmpty() }
@@ -1110,6 +1111,24 @@ private fun CarrierRow(o: CarrierOption, picked: Boolean, onClick: () -> Unit) {
  * seat, the decision as recorded at the award — the written record, never edited. The server
  * leaves `decisionNote` empty for the seller and the carrier, so it is drawn whenever present.
  */
+/**
+ * Ledger 306: where the order came from, the server's words under the number / parties — muted, nothing for a plain
+ * request. With `onSource` (the order's page) and a `sourceOrder`, the line is the door to that order.
+ */
+@Composable
+internal fun OrderOriginLine(o: PartnerOrder, onSource: ((String) -> Unit)? = null) {
+    val colors = WorkisTheme.colors
+    val origin = o.origin ?: return
+    val text = origin.text.takeIf { it.isNotEmpty() } ?: return
+    val source = origin.sourceOrder?.takeIf { onSource != null }
+    if (source == null) { Text(text, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted); return }
+    Row(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { onSource?.invoke(source.id) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.width(4.dp))
+        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(16.dp))
+    }
+}
+
 @Composable
 internal fun OrderNoteRows(o: PartnerOrder) {
     val colors = WorkisTheme.colors

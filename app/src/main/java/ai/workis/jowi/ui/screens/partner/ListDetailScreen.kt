@@ -1180,7 +1180,8 @@ private fun Header(d: PurchaseListDetail, fullTitle: String? = null) {
             if (d.list?.demo == true) StatusPill(stringResource(R.string.demo_tag))
             if (d.list?.held != null) StatusPill(stringResource(R.string.held_tag), Beige)
             // ledger 206: the source is the SERVER's word (`sourceLabel`) or nothing — the `source` code is never printed
-            val meta = listOfNotNull(metaDate(d.list?.createdAt), d.list?.sourceLabel).filter { it.isNotEmpty() }
+            // ledger 306: the origin's own words take the older source word's place when the server names one
+            val meta = listOfNotNull(metaDate(d.list?.createdAt), d.list?.origin?.text?.takeIf { it.isNotEmpty() } ?: d.list?.sourceLabel).filter { it.isNotEmpty() }
             if (meta.isNotEmpty()) Text(meta.joinToString(" · "), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             Spacer(Modifier.weight(1f))
             when {
@@ -2611,7 +2612,10 @@ private fun CandidateSheet(item: PLItem, draft: Boolean, vm: ListDetailViewModel
             row.requirements.orEmpty().forEach { Text("• $it", fontSize = 12.sp, color = colors.muted) }
             error?.let { Text(it, color = colors.danger, fontSize = 13.sp) }
             Eyebrow(stringResource(R.string.candidates_title).capitals())
-            val cands = row.candidates.orEmpty()
+            // ledger 306: one line per PRODUCT — the server sends the same product once per seller (the same `cpid`);
+            // who is asked stands on the row (ledger 305)
+            val seenCp = HashSet<String>()
+            val cands = row.candidates.orEmpty().filter { c -> c.cpid.isNullOrEmpty() || seenCp.add(c.cpid) }
             if (cands.isEmpty()) Text(stringResource(R.string.row_free_text), fontSize = 13.sp, color = colors.faint)
             cands.forEach { c ->
                 CandidateRow(c, bound = c.isBound == true || c.cpid == row.boundCpid, prices = prices) { c.cpid?.let { bind(it) } }

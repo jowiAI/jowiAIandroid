@@ -170,6 +170,8 @@ fun OrderStageScreen(
     onCari: (String) -> Unit = {},
     /** "Listeyi aç" after "Tekrar al" (ledger 172). */
     onOpenList: (String) -> Unit = {},
+    /** Ledger 306: the source order of a repeat purchase — the origin line's door. */
+    onOpenOrder: (String) -> Unit = {},
     /** Ledger 299: the step the row that led here named (`target.step`) — the page scrolls to it once. */
     focusStep: String = "",
     /** Ledger 301: the line the row named (`target.lineId`) — once the inbox has it, the page scrolls to its waiting row. */
@@ -267,7 +269,7 @@ fun OrderStageScreen(
                         error = vm.ticks.error[id],
                     ) { value, note, reason -> vm.satisfaction(id, value, note, reason) }
                 }
-                StageHead(o)
+                StageHead(o, onOpenOrder)
                 val steps = o.steps.orEmpty()
                 val job = o.job
                 val jobView: @Composable (OrderJob) -> Unit = { j ->
@@ -340,6 +342,30 @@ fun OrderStageScreen(
                 // rows the server gives no step (a warranty claim, the return right) or a step this page does not draw
                 val loose = ai.workis.jowi.data.OrderWaiting.unplaced(waiting, steps.mapNotNull { it.key })
                 if (loose.isNotEmpty()) SurfaceCard { OrderWaitingRows(loose, inboxVm, waitPlaced) }
+                // ledger 306: the repeat purchases made from this order — the server's words, the day and the orders
+                // born under them; each row is the door to that list
+                o.reorders?.takeIf { it.isNotEmpty() }?.let { reorders ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(R.string.reorders_title).capitals(),
+                            fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 1.sp, color = colors.faint,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                        SurfaceCard {
+                            reorders.forEachIndexed { i, r ->
+                                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+                                Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpenList(r.listId) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        if (r.text.isNotEmpty()) Text(r.text, fontSize = 14.sp, lineHeight = 19.sp, color = colors.ink)
+                                        val under = (listOf(ai.workis.jowi.data.WorkisClock.day(r.at)) + r.orders.map { it.po }).filter { it.isNotEmpty() }
+                                        if (under.isNotEmpty()) Text(under.joinToString(" · "), fontFamily = WorkisMono, fontSize = 11.sp, color = colors.muted)
+                                    }
+                                    Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.faint, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                }
                 // the order's two papers, as on the card
                 SurfaceCard {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -471,7 +497,7 @@ fun OrderStageScreen(
 // ---------- head: PO, role, parties, money, the walk, the sentence
 
 @Composable
-private fun StageHead(o: PartnerOrder) {
+private fun StageHead(o: PartnerOrder, onSource: (String) -> Unit) {
     val colors = WorkisTheme.colors
     SurfaceCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -488,6 +514,7 @@ private fun StageHead(o: PartnerOrder) {
         }
         val names = listOfNotNull(o.buyer?.short, o.seller?.short).filter { it.isNotEmpty() }
         if (names.isNotEmpty()) Text(names.joinToString(" · "), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, maxLines = 2)
+        OrderOriginLine(o, onSource)
         OrderNoteRows(o)
         // §7.1: a carrier moves the goods and never sees the money
         if (o.isCarrier) {
