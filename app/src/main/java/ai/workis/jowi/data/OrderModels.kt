@@ -108,7 +108,13 @@ data class OrderNext(
     val step: String? = null, // the live step's key
     val job: String? = null, // terms · contract · fund · ready · lines · collect · ""
     val action: String? = null, // a control the card already has (cargo_pick) or ""
-)
+    /** Ledger 299: where the move is made (null on a sentence with no step), and whether the reader's own
+     *  move is pending — absent on an older server: `who == "me"`. */
+    @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
+    @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
+) {
+    val mine: Boolean get() = turn ?: (who == "me")
+}
 
 /** One dated movement under a step — filled on `orders/{id}/stage/` only. */
 @Serializable
@@ -723,6 +729,9 @@ data class ApAward(
     val currency: String? = null,
     @Serializable(with = FlexString::class) val sellers: String? = null,
     val totals: List<ApprovalTotal>? = null,
+    /** Ledger 299: where the move is made, and whether it is the reader's own. */
+    @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
+    @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
 )
 
 @Serializable
@@ -732,6 +741,9 @@ data class ApOutward(
     val target: String? = null, // order | quote
     val draft: String? = null,
     val at: String? = null,
+    /** Ledger 299: on this card `target` is a word; the place is `goto` (`kind: "jowi"` — no door yet). */
+    @Serializable(with = WorkisTargetTolerant::class) val goto: WorkisTarget? = null,
+    @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
 )
 
 @Serializable
@@ -747,6 +759,9 @@ data class ApFund(
     val vatWords: String? = null,
     val cargoWords: String? = null,
     val question: String? = null,
+    /** Ledger 299: where the move is made, and whether it is the reader's own. */
+    @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
+    @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
 )
 
 @Serializable
@@ -757,6 +772,9 @@ data class ApOverdue(
     @Serializable(with = FlexString::class) val orderId: String? = null,
     val po: String? = null,
     val proposal: ApOverdueProposal? = null,
+    /** Ledger 299: where the move is made, and whether it is the reader's own. */
+    @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
+    @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
 )
 
 @Serializable
@@ -776,6 +794,9 @@ data class ApLine(
     val moneyPath: String? = null,
     val moneyWords: String? = null,
     val invoice: String? = null,
+    /** Ledger 299: where the move is made, and whether it is the reader's own. */
+    @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
+    @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
 )
 
 @Serializable

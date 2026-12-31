@@ -47,6 +47,9 @@ data class SeatApprovalRow(
     val changed: Boolean? = null,
     val canApprove: Boolean? = null,
     val canWithdraw: Boolean? = null,
+    /** Ledger 299: where the send stands — the approver READS there, the yes stays on Onaylar. */
+    @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
+    @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
 ) {
     /** The list this row is about; null for a quote (its screen is the seller's requests). */
     val listId: String?

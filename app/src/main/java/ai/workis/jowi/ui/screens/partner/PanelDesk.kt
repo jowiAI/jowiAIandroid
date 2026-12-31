@@ -260,7 +260,8 @@ fun mineRows(
     phoneFixes: List<PhoneOrderFix> = emptyList(),
 ): List<MineRow> {
     val mine = orders.orEmpty()
-        .filter { it.next?.who == "me" && !it.next?.text.isNullOrBlank() && it.id != null }
+        // the server says whose move it is (`next.turn`, ledger 299): a right is not a turn
+        .filter { it.next?.mine == true && !it.next?.text.isNullOrBlank() && it.id != null }
         .sortedByDescending { it.at.orEmpty() }
         .map { MineRow.Order(it) }
     val q = if (isBuyer) quoting.filter { it.listId != null }.map { MineRow.Quoting(it) } else emptyList()

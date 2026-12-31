@@ -779,8 +779,21 @@ private fun sendGroups(d: PurchaseListDetail): List<SendGroup> {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListDetailScreen(listId: String, onBack: () -> Unit, onThread: (String) -> Unit = {}, canWithdraw: Boolean = false, onOpenList: (String) -> Unit = {}, onCari: ((String) -> Unit)? = null) {
+fun ListDetailScreen(
+    listId: String, onBack: () -> Unit, onThread: (String) -> Unit = {}, canWithdraw: Boolean = false, onOpenList: (String) -> Unit = {}, onCari: ((String) -> Unit)? = null,
+    /** Ledger 299: the stage the row that led here named (`target.step`: list · request · quotes · orders) —
+     *  the page opens on it once, when the list has reached it; otherwise on its current one. */
+    opens: String = "",
+) {
     val vm: ListDetailViewModel = viewModel(key = "list-$listId")
+    var opened by remember(listId, opens) { mutableStateOf(false) }
+    LaunchedEffect(vm.detail != null, opens) {
+        val read = vm.detail ?: return@LaunchedEffect
+        if (opened) return@LaunchedEffect
+        opened = true
+        val named = when (opens) { "list" -> ListStage.List; "request" -> ListStage.Request; "quotes" -> ListStage.Quotes; "orders" -> ListStage.Order; else -> null }
+        if (named != null && exists(named, read)) vm.shown = named
+    }
     val colors = WorkisTheme.colors
     LaunchedEffect(listId) { vm.bind(listId) }
     val d = vm.detail

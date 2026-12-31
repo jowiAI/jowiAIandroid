@@ -236,7 +236,11 @@ class QuotesViewModel : ViewModel() {
 
 /** Teklifler — one card per invitation, ONE stage at a time (request · quote · order). */
 @Composable
-fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (String) -> Unit = {}, onCari: (String) -> Unit = {}) {
+fun QuotesScreen(
+    vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (String) -> Unit = {}, onCari: (String) -> Unit = {},
+    /** Ledger 299: the invitation a `request` target named — the page opens on its pile and at its card, once. */
+    focus: String? = null, onFocused: () -> Unit = {},
+) {
     val colors = WorkisTheme.colors
     LaunchedEffect(Unit) { ai.workis.jowi.data.ScreenContext.setPage("quotes"); vm.load() } // Jowi's page (2026-09-19)
     // ledger 245: what THIS page draws, for Jowi — said again when the doors arrive with the data
@@ -261,7 +265,21 @@ fun QuotesScreen(vm: QuotesViewModel, onCompose: (String) -> Unit, onThread: (St
     val activePile = pile ?: if (nWaiting > 0) 0 else 1
     val rows = all?.filter { awaitsQuote(it) == (activePile == 0) }
     ai.workis.jowi.ui.components.ChangesWatch("quotes", "orders") { vm.load() } // changes/ (2026-10-03)
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(focus, all != null) {
+        val id = focus ?: return@LaunchedEffect
+        val inv = all?.firstOrNull { it.id == id } ?: return@LaunchedEffect
+        pile = if (awaitsQuote(inv)) 0 else 1
+        kotlinx.coroutines.delay(350)
+        // the cards are the list's last items but the closing spacer: the card's index is counted from the end,
+        // whatever rows stand above the pile
+        val inPile = all.filter { r -> awaitsQuote(r) == awaitsQuote(inv) }
+        val row = inPile.indexOfFirst { r -> r.id == id }
+        val total = listState.layoutInfo.totalItemsCount
+        if (row >= 0 && total > inPile.size) listState.animateScrollToItem(total - 1 - inPile.size + row)
+        onFocused()
+    }
+    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text(stringResource(R.string.quotes_sub), fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted) }
         item { NoteBand(vm.note) }
         // ledger 262: the phone order's door and its waiting corrections stand on the Panel; only the server's

@@ -44,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -168,8 +170,22 @@ fun OrderStageScreen(
     onCari: (String) -> Unit = {},
     /** "Listeyi aç" after "Tekrar al" (ledger 172). */
     onOpenList: (String) -> Unit = {},
+    /** Ledger 299: the step the row that led here named (`target.step`) — the page scrolls to it once. */
+    focusStep: String = "",
 ) {
     val vm: OrderStageViewModel = viewModel(key = "stage-$orderId")
+    val stageScroll = rememberScrollState()
+    var focusTop by remember(orderId, focusStep) { mutableStateOf<Int?>(null) }
+    var focused by remember(orderId, focusStep) { mutableStateOf(false) }
+    val focusLead = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.roundToPx() }
+    LaunchedEffect(focusTop) {
+        val top = focusTop ?: return@LaunchedEffect
+        if (focused) return@LaunchedEffect
+        // let the page settle, then the step's own heading stays in sight under the bar
+        kotlinx.coroutines.delay(350)
+        focused = true
+        stageScroll.animateScrollTo((top - focusLead).coerceAtLeast(0))
+    }
     val canTrade by ai.workis.jowi.Graph.workspaces.canTrade.collectAsState()
     var buyAgain by remember { mutableStateOf<BuyAgainTarget?>(null) }
     // ledger 254: "taşıyıcıyı siz seçin" — the list card's sheet, here too
@@ -217,7 +233,7 @@ fun OrderStageScreen(
             o == null -> Box(Modifier.fillMaxWidth().padding(top = 30.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Kiremit500)
             }
-            else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            else -> Column(Modifier.fillMaxSize().verticalScroll(stageScroll), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 // the other party moved an order (`changes/`, 2026-10-03)
                 ChangesWatch(scope = "orders") { vm.load(orderId) }
                 NoteBand(vm.note)
@@ -256,7 +272,14 @@ fun OrderStageScreen(
                 val leads = job != null && (job.kind == "transport" || steps.none { it.state == "now" })
                 if (job != null && leads) SurfaceCard { jobView(job) }
                 steps.forEach { s ->
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        if (!focused && focusStep.isNotEmpty() && s.key == focusStep) Modifier.onGloballyPositioned { c ->
+                            // its place in the page's own column (the scroll moves the column, not its children)
+                            val y = c.positionInParent().y.toInt()
+                            if (focusTop != y) focusTop = y
+                        } else Modifier,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
                             StepGlyph(s.state, cut = colors.canvas)
                             Spacer(Modifier.width(6.dp))
@@ -766,7 +789,7 @@ internal fun StepGlyph(state: String?, size: Dp = 12.dp, cut: Color = WorkisThem
 internal fun OrderNextLine(next: OrderNext, onOpen: (() -> Unit)? = null) {
     val text = next.text?.takeIf { it.isNotEmpty() } ?: return
     val colors = WorkisTheme.colors
-    val mine = next.who == "me"
+    val mine = next.mine
     val who = when (next.who) {
         "me" -> R.string.order_who_me
         "buyer" -> R.string.order_who_buyer

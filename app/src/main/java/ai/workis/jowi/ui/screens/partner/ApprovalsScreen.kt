@@ -4,6 +4,7 @@ import ai.workis.jowi.data.WorkisClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -219,7 +220,11 @@ private data class ApForm(
 )
 
 @Composable
-fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String) -> Unit, onQuotes: () -> Unit = {}) {
+fun ApprovalsScreen(
+    vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String) -> Unit, onQuotes: () -> Unit = {},
+    /** Ledger 299: the page a row's `target` names (order · list · request), at its step. */
+    onTarget: (ai.workis.jowi.data.WorkisTarget) -> Unit = {},
+) {
     val colors = WorkisTheme.colors
     // the seat row whose decline asks for its (optional) reason
     var declining by remember { mutableStateOf<SeatApprovalRow?>(null) }
@@ -252,6 +257,8 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                 // changes/ (ledger 86): the page's scope is `orders`; an open answer form holds the
                 // re-read back and the pill is drawn here
                 ai.workis.jowi.ui.components.ChangesWatch("orders", typing = form != null) { vm.load() }
+                // ledger 299: a row whose target opens a page of this app has its head as the door
+                val door: (ai.workis.jowi.data.WorkisTarget?) -> (() -> Unit)? = { t -> t?.takeIf { it.opens }?.let { { onTarget(it) } } }
                 val privateLine = stringResource(R.string.satisfaction_private)
                 val tick: @Composable (SatisfactionAsk, Boolean) -> Unit = { a, showQuestion ->
                     val id = a.lineId.orEmpty()
@@ -277,7 +284,8 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                     onApprove = { r -> r.id?.let { vm.decideSeat(it, "approve") } },
                     onDecline = { r -> declining = r },
                     onWithdraw = { r -> r.id?.let { vm.decideSeat(it, "withdraw") } },
-                    onOpen = { r -> r.listId?.let(onList) ?: onQuotes() },
+                    // the server names where the send stands; an older server: the act chooses the screen
+                    onOpen = { r -> r.target?.takeIf { it.opens }?.let(onTarget) ?: r.listId?.let(onList) ?: onQuotes() },
                 )
 
                 // 1 · quotes ready to award — a link to the list the app already has
@@ -287,7 +295,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                             a.nQuotes?.let { "$it " + stringResource(R.string.ap_quotes) },
                             a.uncovered?.takeIf { it > 0 }?.let { "$it " + stringResource(R.string.ap_uncovered) },
                         ).joinToString(" · ")) {
-                            Action(stringResource(R.string.ap_award_open)) { a.listId?.let(onList) }
+                            Action(stringResource(R.string.ap_award_open)) { a.target?.takeIf { it.opens && it.kind == "list" }?.let(onTarget) ?: a.listId?.let(onList) }
                         }
                     }
                 }
@@ -314,6 +322,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                             listOfNotNull(f.po?.takeIf { it.isNotEmpty() }, f.total?.let { WorkisMoney.text(it, f.currency) }).joinToString(" · "),
                             "",
                             words = listOfNotNull(f.vatWords, f.cargoWords).filter { it.isNotEmpty() }.joinToString("\n"),
+                            onDoor = door(f.target),
                         ) {
                             Action(fundTitle) {
                                 confirm = ApConfirm(fundTitle, fundBody, destructive = false) { f.orderId?.let { vm.fund(it) } }
@@ -331,6 +340,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                         ApCard(
                             o.po.orEmpty(),
                             listOfNotNull(o.proposal?.display, o.proposal?.prev?.let { stringResource(R.string.term_previous) + ": $it" }).joinToString(" · "),
+                            onDoor = door(o.target),
                         ) {
                             // the same second signature as "Onayla" on an amended term
                             // card — it writes the next version of a signed contract,
@@ -358,7 +368,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                 val objectTitle = stringResource(R.string.ap_object)
                 Section(stringResource(R.string.ap_inspection), d.inspection.orEmpty().size) {
                     d.inspection.orEmpty().forEach { l ->
-                        ApCard(l.name.orEmpty(), lineSub(l), words = moneyLine(l)) {
+                        ApCard(l.name.orEmpty(), lineSub(l), words = moneyLine(l), onDoor = door(l.target)) {
                             if (l.status == "objected") {
                                 Action(stringResource(R.string.ap_object_withdraw)) { l.lineId?.let { vm.objectionWithdraw(it) } }
                             } else {
@@ -375,7 +385,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                 val resolveTitle = stringResource(R.string.ap_resolve)
                 Section(stringResource(R.string.ap_objection), d.objection.orEmpty().size) {
                     d.objection.orEmpty().forEach { l ->
-                        ApCard(l.name.orEmpty(), lineSub(l), words = moneyLine(l)) {
+                        ApCard(l.name.orEmpty(), lineSub(l), words = moneyLine(l), onDoor = door(l.target)) {
                             Action(resolveTitle) { l.lineId?.let { form = ApForm(resolveTitle, it, "objectionResolve") } }
                         }
                     }
@@ -384,7 +394,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                 val decideTitle = stringResource(R.string.ap_resolve)
                 Section(stringResource(R.string.ap_return_decision), d.returnDecision.orEmpty().size) {
                     d.returnDecision.orEmpty().forEach { l ->
-                        ApCard(l.name.orEmpty(), lineSub(l)) {
+                        ApCard(l.name.orEmpty(), lineSub(l), onDoor = door(l.target)) {
                             Action(decideTitle) { l.lineId?.let { form = ApForm(decideTitle, it, "returnDecision") } }
                         }
                     }
@@ -392,7 +402,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                 // 8 · warranty claims
                 Section(stringResource(R.string.ap_warranty), d.warranty.orEmpty().size) {
                     d.warranty.orEmpty().forEach { l ->
-                        ApCard(l.name.orEmpty(), listOfNotNull(l.po, l.description, l.discoveredOn?.let(WorkisClock::day)).joinToString(" · ")) {
+                        ApCard(l.name.orEmpty(), listOfNotNull(l.po, l.description, l.discoveredOn?.let(WorkisClock::day)).joinToString(" · "), onDoor = door(l.target)) {
                             Action(resolveTitle) { l.lineId?.let { form = ApForm(resolveTitle, it, "warranty") } }
                         }
                     }
@@ -401,7 +411,7 @@ fun ApprovalsScreen(vm: ApprovalsViewModel, onBack: () -> Unit, onList: (String)
                 val returnTitle = stringResource(R.string.ap_return_request)
                 Section(stringResource(R.string.ap_return_offer), d.returnOffer.orEmpty().size) {
                     d.returnOffer.orEmpty().forEach { l ->
-                        ApCard(l.name.orEmpty(), lineSub(l)) {
+                        ApCard(l.name.orEmpty(), lineSub(l), onDoor = door(l.target)) {
                             Action(returnTitle) { l.lineId?.let { form = ApForm(returnTitle, it, "returnRequest") } }
                         }
                     }
@@ -559,7 +569,7 @@ private fun Section(title: String, count: Int, content: @Composable () -> Unit) 
 }
 
 @Composable
-private fun ApCard(title: String, sub: String, words: String? = null, actions: @Composable () -> Unit) {
+private fun ApCard(title: String, sub: String, words: String? = null, onDoor: (() -> Unit)? = null, actions: @Composable () -> Unit) {
     val colors = WorkisTheme.colors
     Column(
         Modifier
@@ -569,8 +579,20 @@ private fun ApCard(title: String, sub: String, words: String? = null, actions: @
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (sub.isNotEmpty()) Text(sub, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        // ledger 299: when the server names the place, the head is the door to it — a faint chevron says so
+        Row(
+            (if (onDoor != null) Modifier.fillMaxWidth().clickable(onClick = onDoor) else Modifier.fillMaxWidth()),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (sub.isNotEmpty()) Text(sub, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            if (onDoor != null) Icon(
+                androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                tint = colors.faint, modifier = Modifier.size(18.dp),
+            )
+        }
         // printed as it arrives: whether the money is held or the invoice runs
         // is a fact of this order, not a sentence for the app to compose
         words?.takeIf { it.isNotEmpty() }?.let {

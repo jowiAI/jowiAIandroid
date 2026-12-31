@@ -421,6 +421,16 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - The orders card's "Sizde / Alıcıda …" band is a door (2026-12-30, `OrderNextLine(onOpen)`): on the CARD it is clickable and ends with
   a chevron in its own tint → the order's page, where the step's doors live ("Bu teklifi kabul et", "Teslimatı onayla", "İtiraz et").
   On the order's page itself the band is plain. The card draws no job of its own — the web's list does, the apps' list does not.
+- A waiting row leads where the server says (ledger 299, `data/WorkisTarget.kt`; Django `2026-12-31_hedef_alani_target.md`): `target
+  {kind, id, step, job, lineId}` (`WorkisTargetTolerant`: anything but an object = none, a numeric id reads as text) and `turn`
+  (`TurnTolerant`) on an order's `next`, on every `approvals/` row (`outward` carries it as `goto`; its `target` stays a word) and on
+  `approvals/seat/` `waiting[]`. Whose move = `OrderNext.mine` (`turn`, else `who == "me"`) — the band's blue and the Panel's "Sizde"
+  order rows. `order` → `MarketDest.Stage(step)`: the page scrolls ONCE to that step's heading (`focusStep`); `list` →
+  `MarketDest.ListDetail(step)`: the page opens on the named stage (list · request · quotes · orders) when the list has reached it;
+  `request` → Teklif istekleri on that invitation's pile, scrolled to its card (`quotesFocus`, cleared once used). The doors of those
+  pages come back with NO step (`copy(step = "")`). Onaylar: a card whose target `opens` has its head as the door (faint chevron,
+  `ApCard(onDoor)`), the forms stay on the row; the award row's and a seat row's "Aç" follow the target, the older fields only without
+  one. Not done (as iOS): a `jowi` target has no door, `lineId` marks no line, `signs` / `validUntil` / the award answer's `target`.
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
   JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`
   noted on that OkHttp thread), `POST workis/client-fault/ {kind: "decode", path (no query), method, hint}` — the hint is the JSON path +

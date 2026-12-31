@@ -51,14 +51,14 @@ sealed interface MarketDest {
     data object Home : MarketDest
     data object Lists : MarketDest
     /** `back`: Listeler, Siparişler when its quote-stage strip opened the list, the Panel from a "Sizde" row. */
-    data class ListDetail(val id: String, val back: MarketDest = Lists) : MarketDest
+    data class ListDetail(val id: String, val back: MarketDest = Lists, val step: String = "") : MarketDest
     data object Quotes : MarketDest
     data class Compose(val invitationId: String) : MarketDest
     data object Catalog : MarketDest
     data class Family(val id: String, val group: FamilyGroupSeed = FamilyGroupSeed()) : MarketDest
     data object Orders : MarketDest
     /** One order's stage (`orders/{id}/stage/`) — opened from the card's title row. */
-    data class Stage(val orderId: String, val back: MarketDest) : MarketDest
+    data class Stage(val orderId: String, val back: MarketDest, val step: String = "") : MarketDest
     data object Approvals : MarketDest
     data class Thread(val door: ThreadDoor, val back: MarketDest) : MarketDest
     /** `seat` comes from the door that opened the paper — the reader's own acceptance card. */
@@ -122,6 +122,8 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
     val calendarVm: CalendarViewModel = viewModel()
     val cargoVm: CargoViewModel = viewModel()
     val deskVm: PanelDeskViewModel = viewModel()
+    // ledger 299: the invitation a `request` target named — Teklif istekleri opens on its pile and card, once
+    var quotesFocus by remember { mutableStateOf<String?>(null) }
     // a tapped push (ledger 45): the first scope's screen, which re-reads on appear
     val openScope by PushService.openScope.collectAsState()
     LaunchedEffect(openScope) {
@@ -195,27 +197,41 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             onBack = { dest = MarketDest.Home },
             onThread = { o -> o.id?.let { dest = MarketDest.Thread(ThreadDoor.Order(it), MarketDest.Orders) } },
             onContract = { o -> o.id?.let { dest = MarketDest.Contract(it, MarketDest.Orders, o.role) } },
-            onStage = { o -> o.id?.let { dest = MarketDest.Stage(it, MarketDest.Orders) } },
+            // the card's band opens the page at the step the server names (ledger 299)
+            onStage = { o -> o.id?.let { dest = MarketDest.Stage(it, MarketDest.Orders, o.next?.target?.takeIf { t -> t.kind == "order" }?.step.orEmpty()) } },
             onList = { dest = MarketDest.ListDetail(it, back = MarketDest.Orders) },
             onCari = { dest = MarketDest.Ledger(it, MarketDest.Orders) },
             onOrder = { dest = MarketDest.Stage(it, MarketDest.Orders) },
         )
-        is MarketDest.Stage -> OrderStageScreen(
-            d.orderId,
-            ordersVm,
-            onBack = { dest = d.back },
-            // the stage's yazışma / contract doors come back to the stage
-            onThread = { o -> o.id?.let { dest = MarketDest.Thread(ThreadDoor.Order(it), d) } },
-            onContract = { o -> o.id?.let { dest = MarketDest.Contract(it, d, o.role) } },
-            onCari = { dest = MarketDest.Ledger(it, d) },
-            onOpenList = { dest = MarketDest.ListDetail(it, back = d) },
-        )
+        is MarketDest.Stage -> {
+            // the named step is walked to ONCE: the way back from a door of this page names none
+            val here = d.copy(step = "")
+            OrderStageScreen(
+                d.orderId,
+                ordersVm,
+                onBack = { dest = d.back },
+                // the stage's yazışma / contract doors come back to the stage
+                onThread = { o -> o.id?.let { dest = MarketDest.Thread(ThreadDoor.Order(it), here) } },
+                onContract = { o -> o.id?.let { dest = MarketDest.Contract(it, here, o.role) } },
+                onCari = { dest = MarketDest.Ledger(it, here) },
+                onOpenList = { dest = MarketDest.ListDetail(it, back = here) },
+                focusStep = d.step,
+            )
+        }
         MarketDest.Approvals -> ApprovalsScreen(
             approvalsVm,
             onBack = { dest = MarketDest.Home },
             onList = { dest = MarketDest.ListDetail(it, back = MarketDest.Approvals) },
             // ledger 188: a quote kept for a full seat's yes opens the seller's requests
             onQuotes = { dest = MarketDest.Quotes },
+            // ledger 299: the place the server names, at its step
+            onTarget = { t ->
+                when (t.kind) {
+                    "order" -> dest = MarketDest.Stage(t.id, MarketDest.Approvals, t.step)
+                    "list" -> dest = MarketDest.ListDetail(t.id, back = MarketDest.Approvals, step = t.step)
+                    "request" -> { quotesFocus = t.id; dest = MarketDest.Quotes }
+                }
+            },
         )
         is MarketDest.Thread -> ThreadScreen(
             d.door,
@@ -232,17 +248,19 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         }
         is MarketDest.ListDetail -> ListDetailScreen(
             d.id,
+            opens = d.step,
             // the lists row's `canWithdraw` (the detail's `list` lacks it) until the detail reads its own
             canWithdraw = listsVm.lists?.firstOrNull { it.id == d.id }?.canWithdraw == true,
             onBack = { dest = d.back; listsVm.load() },
-            onThread = { invId -> dest = MarketDest.Thread(ThreadDoor.Invitation(invId), d) },
+            onThread = { invId -> dest = MarketDest.Thread(ThreadDoor.Invitation(invId), d.copy(step = "")) },
             // "Kaynak liste" / "Devamı" (ledger 79): the linked list, back = this one
-            onOpenList = { id -> dest = MarketDest.ListDetail(id, back = d) },
-            onCari = { dest = MarketDest.Ledger(it, d) },
+            onOpenList = { id -> dest = MarketDest.ListDetail(id, back = d.copy(step = "")) },
+            onCari = { dest = MarketDest.Ledger(it, d.copy(step = "")) },
         )
         MarketDest.Quotes -> ConsoleSub(stringResource(R.string.quotes_title), { dest = MarketDest.Home }, onRefresh = { quotesVm.load() }) {
             QuotesScreen(
                 quotesVm,
+                focus = quotesFocus, onFocused = { quotesFocus = null },
                 onCompose = { dest = MarketDest.Compose(it) },
                 onThread = { invId -> dest = MarketDest.Thread(ThreadDoor.Invitation(invId), MarketDest.Quotes) },
                 onCari = { dest = MarketDest.Ledger(it, MarketDest.Quotes) },
@@ -353,7 +371,7 @@ private fun MarketHome(
             }
             MineCard(rows, badgesVm.badges?.invUnread, footer, badgesVm.lastMove) { row ->
                 when (row) {
-                    is MineRow.Order -> row.o.id?.let { onOpen(MarketDest.Stage(it, MarketDest.Home)) }
+                    is MineRow.Order -> row.o.id?.let { onOpen(MarketDest.Stage(it, MarketDest.Home, row.o.next?.target?.takeIf { t -> t.kind == "order" }?.step.orEmpty())) }
                     is MineRow.Quoting -> row.q.listId?.let { onOpen(MarketDest.ListDetail(it, back = MarketDest.Home)) }
                     is MineRow.Invite -> onOpen(MarketDest.Quotes)
                     is MineRow.Transport -> onOpen(MarketDest.Cargo)
