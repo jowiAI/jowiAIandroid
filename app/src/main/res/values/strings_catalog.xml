@@ -172,6 +172,9 @@
     <string name="award_action">Approve and sign — create orders</string>
     <string name="award_action_one">Approve and sign — create the order</string>
     <string name="award_confirm">Approve the selection and create the orders? Choosing a quote accepts its terms and is your signature: the order contract comes into force with the seller\'s quote.</string>
+    <string name="award_confirm_plain">Approve the selection and create the orders? At least one of the quotes you chose is not signed by choosing it; that order’s contract is signed on the order’s own page.</string>
+    <string name="award_plain">Approve — create orders</string>
+    <string name="award_plain_one">Approve — create the order</string>
     <string name="awarded_title">Awarded</string>
     <string name="back">Back</string>
     <string name="badge_address_ask">ADDRESS REQUEST</string>
@@ -1745,6 +1748,9 @@
     <string name="sign_ins_refused_section">Refused attempts</string>
     <string name="sign_ins_section">Earlier sign-ins</string>
     <string name="sign_out">Sign out</string>
+    <string name="sign_why_expired">Choosing does not sign: the quote has expired</string>
+    <string name="sign_why_off_panel">Choosing does not sign: the seller is off the panel</string>
+    <string name="sign_why_unbound">Choosing does not sign: this quote is not binding</string>
     <string name="signed_pdf">Signed PDF</string>
     <string name="signup_confirm_body">Your firm\'s account may be registered under another address. Open an account with this address, as a new application?</string>
     <string name="signup_confirm_other">Sign in with a different address</string>

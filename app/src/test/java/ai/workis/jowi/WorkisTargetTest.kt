@@ -63,4 +63,20 @@ class WorkisTargetTest {
         assertTrue(t.opens)
         assertEquals("request", t.kind)
     }
+
+    /** Ledger 300: the award button's wording follows the chosen quotes' `signs`. */
+    @Test
+    fun awardSigns() {
+        val sheets = json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(ai.workis.jowi.data.PLQuoteSheet.serializer()), """
+            [{"id": 1, "sellerId": 10, "validUntil": "2027-01-15", "signs": true, "signWhy": ""},
+             {"id": 2, "sellerId": 11, "validUntil": "", "signs": false, "signWhy": "expired"},
+             {"id": 3, "sellerId": 12}]
+        """.trimIndent())
+        assertEquals(true, ai.workis.jowi.data.awardSigns(sheets, listOf("10")))
+        assertEquals(false, ai.workis.jowi.data.awardSigns(sheets, listOf("10", "11")))
+        assertNull(ai.workis.jowi.data.awardSigns(sheets, listOf("10", "12")))   // not said for one = the old words
+        assertNull(ai.workis.jowi.data.awardSigns(sheets, emptyList()))
+        val a = json.decodeFromString(ai.workis.jowi.data.AwardResult.serializer(), """{"success": true, "orderIds": ["a"], "target": {"kind": "list", "id": 5, "step": "orders"}}""")
+        assertEquals("orders", a.target?.step)
+    }
 }

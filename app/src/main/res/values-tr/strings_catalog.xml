@@ -172,6 +172,9 @@
     <string name="award_action">Onayla ve imzala — siparişleri oluştur</string>
     <string name="award_action_one">Onayla ve imzala — siparişi oluştur</string>
     <string name="award_confirm">Seçimi onaylayıp siparişleri oluşturuyorsunuz. Bir teklifi seçmek koşullarını kabul etmek ve imzanızdır: sipariş sözleşmesi satıcının teklifiyle yürürlüğe girer. Onaylıyor musunuz?</string>
+    <string name="award_confirm_plain">Seçimi onaylayıp siparişleri oluşturuyorsunuz. Seçtiğiniz tekliflerden en az biri seçimle imzalanmıyor; o siparişin sözleşmesi siparişin kendi sayfasında imzalanır. Onaylıyor musunuz?</string>
+    <string name="award_plain">Onayla — siparişleri oluştur</string>
+    <string name="award_plain_one">Onayla — siparişi oluştur</string>
     <string name="awarded_title">Verilen sipariş</string>
     <string name="back">Geri</string>
     <string name="badge_address_ask">ADRES TALEBİ</string>
@@ -1745,6 +1748,9 @@
     <string name="sign_ins_refused_section">Reddedilen denemeler</string>
     <string name="sign_ins_section">Önceki girişler</string>
     <string name="sign_out">Çıkış yap</string>
+    <string name="sign_why_expired">Seçim imza sayılmaz: teklifin geçerliliği geçti</string>
+    <string name="sign_why_off_panel">Seçim imza sayılmaz: satıcı panel dışında</string>
+    <string name="sign_why_unbound">Seçim imza sayılmaz: bu teklif bağlamıyor</string>
     <string name="signed_pdf">İmzalı PDF</string>
     <string name="signup_confirm_body">Firmanızın hesabı başka bir adrese kayıtlı olabilir. Yeni bir başvuru olarak bu adresle hesap açılsın mı?</string>
     <string name="signup_confirm_other">Farklı bir adresle giriş yap</string>

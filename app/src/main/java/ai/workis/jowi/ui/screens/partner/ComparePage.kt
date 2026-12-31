@@ -294,7 +294,7 @@ internal fun DecisionPage(d: PurchaseListDetail, vm: ListDetailViewModel, onAwar
     }
 
     // one block per quote: what the selection gives it, its terms as the server's lines
-    cols.forEach { c -> SellerBlock(c, parts.filter { it.sellerId == c.id }, quoting, onQuotePdf) { vm.pickAll(cmpSellerPicks(rows, c.id, picks)) } }
+    cols.forEach { c -> SellerBlock(c, p?.quotes?.firstOrNull { it.seller == c.id }, parts.filter { it.sellerId == c.id }, quoting, onQuotePdf) { vm.pickAll(cmpSellerPicks(rows, c.id, picks)) } }
 
     // "Bu seçimle oluşacak siparişler": one per (seller, currency), then the totals per currency
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -334,7 +334,15 @@ internal fun DecisionPage(d: PurchaseListDetail, vm: ListDetailViewModel, onAwar
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                 ) {
                     if (vm.placing) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OnKiremitFill)
-                    else Text("✓ " + stringResource(if (single) R.string.award_action_one else R.string.award_action), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    else {
+                        // ledger 300: "Onayla ve imzala" only where every chosen quote says the choice signs; "Onayla"
+                        // where one does not; the old words where the server did not say
+                        val plain = ai.workis.jowi.data.awardSigns(p?.quotes, parts.map { it.sellerId }) == false
+                        Text(
+                            "✓ " + stringResource(if (plain) { if (single) R.string.award_plain_one else R.string.award_plain } else if (single) R.string.award_action_one else R.string.award_action),
+                            fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
+                        )
+                    }
                 }
             }
         }
@@ -571,10 +579,18 @@ private fun PriceCell(o: PLProposalOption, seller: String, on: Boolean, quoting:
  * every row from it (bordered text — the award stays the page's one fill), the quote document.
  */
 @Composable
-private fun SellerBlock(c: CmpCol, parts: List<CmpPart>, quoting: Boolean, onQuotePdf: (String) -> Unit, onTakeAll: () -> Unit) {
+private fun SellerBlock(c: CmpCol, sheet: ai.workis.jowi.data.PLQuoteSheet?, parts: List<CmpPart>, quoting: Boolean, onQuotePdf: (String) -> Unit, onTakeAll: () -> Unit) {
     val colors = WorkisTheme.colors
     SurfaceCard(border = colors.tableBorder, fill = colors.tableSub) {
         Text(c.name, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = colors.accentText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // ledger 300: the quote's last day, and — when choosing it cannot be the signature — why, as one muted line
+        sheet?.validUntil?.takeIf { it.isNotEmpty() }?.let {
+            Text(stringResource(R.string.valid_until_label) + " " + WorkisClock.day(it), fontSize = 12.sp, color = colors.muted)
+        }
+        if (sheet?.signs == false) Text(
+            stringResource(when (sheet.signWhy) { "expired" -> R.string.sign_why_expired; "off_panel" -> R.string.sign_why_off_panel; else -> R.string.sign_why_unbound }),
+            fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted,
+        )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (parts.isEmpty()) SumLine(stringResource(R.string.picked_items), "—")
             parts.forEach { part ->

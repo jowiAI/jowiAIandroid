@@ -662,6 +662,12 @@ data class PLQuoteSheet(
     @SerialName("lead_time_days") @Serializable(with = FlexInt::class) val leadTimeDaysSnake: Int? = null,
     val deliveryMode: String? = null,
     @SerialName("delivery_mode") val deliveryModeSnake: String? = null,
+    /** Ledger 300: the quote's last day ("yyyy-MM-dd", "" = none); whether choosing it can be the buyer's
+     *  signature (absent = not said, an older server) and why not (`unbound` · `expired` · `off_panel`).
+     *  `signs` is not a promise: the award's answer is final. */
+    @Serializable(with = FlexString::class) val validUntil: String? = null,
+    @Serializable(with = TurnTolerant::class) val signs: Boolean? = null,
+    @Serializable(with = FlexString::class) val signWhy: String? = null,
 ) {
     val seller get() = sellerId ?: sellerIdSnake
     val vade get() = vadeDays ?: vadeDaysSnake
@@ -1175,7 +1181,25 @@ data class AwardResult(
     val success: Boolean? = null, val orderIds: List<@Serializable(with = FlexString::class) String>? = null, val message: String? = null, val error: String? = null,
     /** Ledger 188: `sent_for_approval` (202) = a preparing seat's award waits for a full seat's yes — no `orderIds`, nothing placed. */
     val code: String? = null,
+    /** Ledger 300: where the reader stands next — the list's orders once they are born, its quotes while a
+     *  preparing seat's send waits. */
+    @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
 )
+
+/**
+ * Ledger 300 — does this selection sign? true = every chosen seller's quote says `signs`; false = one of them
+ * says it does not; null = the server did not say for one of them (or nothing is chosen): the wording stays
+ * what it was. This only words the button; the award's answer is what counts.
+ */
+fun awardSigns(quotes: List<PLQuoteSheet>?, sellers: Collection<String>): Boolean? {
+    if (sellers.isEmpty()) return null
+    var all = true
+    for (id in sellers.toSet()) {
+        val s = quotes?.firstOrNull { it.seller == id }?.signs ?: return null
+        if (!s) all = false
+    }
+    return all
+}
 
 // ---------- Seller quotes ----------
 

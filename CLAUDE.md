@@ -431,6 +431,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   pages come back with NO step (`copy(step = "")`). Onaylar: a card whose target `opens` has its head as the door (faint chevron,
   `ApCard(onDoor)`), the forms stay on the row; the award row's and a seat row's "Aç" follow the target, the older fields only without
   one. Not done (as iOS): a `jowi` target has no door, `lineId` marks no line, `signs` / `validUntil` / the award answer's `target`.
+- Does choosing sign? (ledger 300, `awardSigns` in `PartnerModels.kt`): `proposal.quotes[]` carry `validUntil` ("" = none), `signs`
+  (absent = not said) and `signWhy`. Teklifler's seller block prints under the name `valid_until_label` + the day and, on `signs ==
+  false`, one muted line (`sign_why_expired` · `sign_why_off_panel` · else `sign_why_unbound`). The award button reads `award_plain` /
+  `award_plain_one` only when one CHOSEN seller's quote says false; all true or not said = the old `award_action*`; the letters sheet's
+  question follows the same rule (`award_confirm_plain`). The award answer's `target` (this list, a step) is stood on at the next read
+  when that stage exists (`afterStep`). `signedIds`, `notAsked`, `mailed` are not read; every row is named in the award already
+  (`selectionsBody`: a pick or `{skip: true}`).
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
   JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`
   noted on that OkHttp thread), `POST workis/client-fault/ {kind: "decode", path (no query), method, hint}` — the hint is the JSON path +

@@ -268,6 +268,8 @@ class ListDetailViewModel : ViewModel() {
      *  page polls while working and re-reads on changes/, and a reader on Talep stays there. */
     var shown by mutableStateOf<ListStage?>(null)
     private var lastCurrent: ListStage? = null
+    /** Ledger 300: the step an answer of this page named (the award's `target`) — stood on at the next read, when it exists. */
+    private var afterStep: String? = null
     private var lastStatus: String? = null
 
     /** The decision page's picks: itemId → "sellerId|sku", "-" = left out; absent = Jowi's pick. */
@@ -353,6 +355,10 @@ class ListDetailViewModel : ViewModel() {
         }
         lastCurrent = cur; lastStatus = status
         detail = r; error = null
+        afterStep?.let { step ->
+            afterStep = null
+            listStageOf(step)?.takeIf { exists(it, r) }?.let { shown = it }
+        }
         // the field: the server's note when there is one; else, while quoting, Jowi's sentence once
         // (then it follows the selection); never over what the buyer is typing or a save on its way
         if (!decisionTyped && !decisionSaving) {
@@ -432,6 +438,7 @@ class ListDetailViewModel : ViewModel() {
             val (r, err) = partnerCall(lang) { Graph.api.listAwardSelections(listId, body) }
             placing = false
             note = r?.message ?: r?.error ?: err
+            r?.target?.takeIf { it.kind == "list" && it.id == listId && it.step.isNotEmpty() }?.let { afterStep = it.step }
             if (r?.code == ai.workis.jowi.data.SeatApproval.SENT) {
                 // ledger 188: a preparing seat's award waits for a full seat's yes — no order was
                 // placed; the sheet closes onto the comparison with the server's sentence, the picks stay
@@ -791,7 +798,7 @@ fun ListDetailScreen(
         val read = vm.detail ?: return@LaunchedEffect
         if (opened) return@LaunchedEffect
         opened = true
-        val named = when (opens) { "list" -> ListStage.List; "request" -> ListStage.Request; "quotes" -> ListStage.Quotes; "orders" -> ListStage.Order; else -> null }
+        val named = listStageOf(opens)
         if (named != null && exists(named, read)) vm.shown = named
     }
     val colors = WorkisTheme.colors
@@ -988,6 +995,11 @@ fun ListDetailScreen(
 // ---------- the four stages ----------
 
 enum class ListStage { List, Request, Quotes, Order }
+
+/** The server's step word of a list target (ledgers 299 / 300). */
+internal fun listStageOf(step: String?): ListStage? = when (step) {
+    "list" -> ListStage.List; "request" -> ListStage.Request; "quotes" -> ListStage.Quotes; "orders" -> ListStage.Order; else -> null
+}
 
 internal fun nQuotes(d: PurchaseListDetail) = d.proposal?.nQuotes ?: 0
 private fun isOrdered(d: PurchaseListDetail) = d.list?.status == "ordered"
@@ -2334,7 +2346,9 @@ private fun OrderLettersSheet(d: PurchaseListDetail, vm: ListDetailViewModel, on
     var asking by remember { mutableStateOf(false) }
     if (asking) {
         ConfirmDialog(
-            stringResource(if (all.size > 1) R.string.place_orders else R.string.place_order), stringResource(R.string.award_confirm),
+            stringResource(if (all.size > 1) R.string.place_orders else R.string.place_order),
+            // ledger 300: the sentence promises a signature only where every chosen quote says the choice signs
+            stringResource(if (ai.workis.jowi.data.awardSigns(d.proposal?.quotes, all.map { it.sellerId }) == false) R.string.award_confirm_plain else R.string.award_confirm),
             destructive = false, onDismiss = { asking = false },
         ) { vm.placeOrders(selectionsBody(items, vm.picks), onPlaced = onDismiss) }
     }
