@@ -940,6 +940,10 @@ interface WorkisApi {
     suspend fun listItemBind(@Path("id") id: String, @Body body: BindBody): BindReply
 
     /** Jowi's stage (2026-10-20): the row's answer to "Ne için kullanacaksınız?" `{use}` | `{skip: true}` → `{success, card | null}`. */
+    /** Ledger 302: the row's own firms — `{firms: [key…]}` (the FULL list) | `{reset: true}` → `{success, askFrom, sendSummary}`. */
+    @POST("workis/lists/items/{id}/ask-from/")
+    suspend fun listItemAskFrom(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): SimpleResult
+
     @POST("workis/lists/items/{id}/use/")
     suspend fun listItemUse(@Path("id") id: String, @Body body: UseBody): UseReply
 

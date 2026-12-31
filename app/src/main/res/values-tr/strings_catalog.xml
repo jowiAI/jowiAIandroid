@@ -154,6 +154,13 @@
     <string name="ask_answer_source_knowledge">Kaynak: bilgi katmanı</string>
     <string name="ask_answer_source_page">Kaynak: bu sayfa</string>
     <string name="ask_answer_source_wall">Teklif duvarı — fiyatlar satıcısına ve alıcısına mühürlüdür</string>
+    <string name="ask_from_as_written">kataloğunda yok · yazdığınız gibi sorulur</string>
+    <string name="ask_from_by_mail">e-postayla sorulur</string>
+    <string name="ask_from_found">Jowi’nin buldukları</string>
+    <string name="ask_from_label">Kimden</string>
+    <string name="ask_from_mine">Tedarikçileriniz</string>
+    <string name="ask_from_none">Bu ürün için firma seçin</string>
+    <string name="ask_from_reset">Listenin varsayılanına dön</string>
     <string name="ask_handed_off">Ekibe iletildi</string>
     <string name="ask_handoff_reopened">Sorunuz ekibe yeniden iletildi.</string>
     <string name="ask_placeholder">Jowi\'ye sor…</string>
@@ -465,6 +472,9 @@
     <string name="catalog_sellers_empty">Size kataloğunu açan satıcı henüz yok.</string>
     <string name="catalog_title">Ürünler</string>
     <string name="category_field">Kategori</string>
+    <string name="cell_no_quote">teklif yok</string>
+    <string name="cell_not_asked">sorulmadı</string>
+    <string name="cell_waiting">bekleniyor</string>
     <string name="changes_pill">Yeni değişiklik var — yenileyin</string>
     <string name="chase_silent">Sessiz satıcıları hatırlat</string>
     <string name="chased_tag">hatırlatıldı</string>

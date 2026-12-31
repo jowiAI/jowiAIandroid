@@ -86,12 +86,20 @@ import java.util.Locale
 // ---------- the comparison's reading of the proposal (ledger 94, iOS `WorkisQuotePicks`) ----------
 
 /** One row of the request with every quote's option for it, in the columns' order. A row nobody quoted stays. */
-internal data class CmpRow(val id: String, val name: String, val qty: Double?, val unit: String, val quoted: Boolean, val options: List<PLProposalOption>)
+internal data class CmpRow(
+    val id: String, val name: String, val qty: Double?, val unit: String, val quoted: Boolean, val options: List<PLProposalOption>,
+    /** Ledger 302: seller id → was the row asked of it; a seller not named = not said. */
+    val asked: Map<String, Boolean> = emptyMap(),
+)
 
 internal data class CmpTerm(val label: String, val text: String, val conflict: Boolean, val fromChat: Boolean)
 
 /** One column of the matrix: a quote. `rows` = how many rows it quoted, `all` = the net of everything it quoted per currency. */
-internal data class CmpCol(val id: String, val name: String, val rows: Int?, val all: List<Pair<String, Double>>, val quoteId: String?, val pdf: Boolean, val terms: List<CmpTerm>)
+internal data class CmpCol(
+    val id: String, val name: String, val rows: Int?, val all: List<Pair<String, Double>>, val quoteId: String?, val pdf: Boolean, val terms: List<CmpTerm>,
+    /** Ledger 302: `quoted` · `waiting` · `declined` and its words (null = not said: a quote). */
+    val state: String? = null, val stateText: String? = null,
+)
 
 /** What the selection gives ONE seller in ONE currency — one order after the award. */
 internal data class CmpPart(val sellerId: String, val seller: String, val currency: String, val n: Int = 0, val net: Double = 0.0, val vat: Double = 0.0) {
@@ -105,7 +113,10 @@ internal data class CmpSum(val currency: String, val net: Double = 0.0, val vats
 
 internal fun cmpRows(p: PLProposal?): List<CmpRow> {
     p?.matrix?.let { m ->
-        return m.rows.map { r -> CmpRow(r.id, r.name.orEmpty(), r.qty, r.unit.orEmpty(), r.isQuoted, r.cells.orEmpty().flatten()) }
+        return m.rows.map { r ->
+            val asked = r.asked.orEmpty().mapIndexedNotNull { i, a -> m.sellers.getOrNull(i)?.id?.let { id -> a?.let { id to it } } }.toMap()
+            CmpRow(r.id, r.name.orEmpty(), r.qty, r.unit.orEmpty(), r.isQuoted, r.cells.orEmpty().flatten(), asked)
+        }
     }
     return p?.items.orEmpty().map { it ->
         CmpRow(it.id.orEmpty(), it.name.orEmpty(), it.qty, it.unit.orEmpty(), !it.options.isNullOrEmpty(), it.options.orEmpty())
@@ -123,7 +134,7 @@ internal fun cmpCols(p: PLProposal?): List<CmpCol> {
             }
             val name = s.lbl?.short ?: every.firstOrNull { it.seller_ == s.id }?.seller ?: "?"
             val all = s.all.orEmpty().mapNotNull { a -> a.currency?.let { c -> a.total?.let { c to it } } }
-            CmpCol(s.id, name, s.rows, all, s.quote?.id, s.quote?.pdf == true, terms)
+            CmpCol(s.id, name, s.rows, all, s.quote?.id, s.quote?.pdf == true, terms, s.state?.takeIf { it.isNotEmpty() }, s.stateText)
         }
     }
     // an older server: the columns are the sellers that priced something, the terms the sheet's
@@ -478,7 +489,14 @@ private fun MatrixRow(r: CmpRow, index: Int, cols: List<CmpCol>, known: Set<Stri
         Row(m.height(IntrinsicSize.Min)) {
             cols.forEachIndexed { i, c ->
                 if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(colors.tableBorder))
-                QuoteCell(c.name, r.options.filter { sellerKey(it) == c.id }, chosen, quoting, Modifier.weight(1f), onPick)
+                // ledger 302: an empty cell says why, from the server's facts only; not said = the dash
+                val empty = when (ai.workis.jowi.data.emptyCellState(r.asked[c.id], c.state)) {
+                    "notAsked" -> stringResource(R.string.cell_not_asked)
+                    "waiting" -> stringResource(R.string.cell_waiting)
+                    "noQuote" -> stringResource(R.string.cell_no_quote)
+                    else -> null
+                }
+                QuoteCell(c.name, r.options.filter { sellerKey(it) == c.id }, chosen, quoting, Modifier.weight(1f), onPick, empty)
             }
         }
     }
@@ -501,12 +519,13 @@ private fun MatrixRow(r: CmpRow, index: Int, cols: List<CmpCol>, known: Set<Stri
 
 /** One quote's cell on one row: its price(s) as the pick, or the seller's name faint and a dash where it priced nothing. */
 @Composable
-private fun QuoteCell(seller: String, mine: List<PLProposalOption>, chosen: PLProposalOption?, quoting: Boolean, modifier: Modifier, onPick: (String) -> Unit) {
+private fun QuoteCell(seller: String, mine: List<PLProposalOption>, chosen: PLProposalOption?, quoting: Boolean, modifier: Modifier, onPick: (String) -> Unit, empty: String? = null) {
     val colors = WorkisTheme.colors
     Column(modifier.padding(if (mine.isEmpty()) 10.dp else 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (mine.isEmpty()) {
             Text(seller, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, color = colors.tableFaint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("—", fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.tableFaint)
+            if (empty == null) Text("—", fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = colors.tableFaint)
+            else Text(empty, fontSize = 12.sp, lineHeight = 16.sp, color = colors.tableFaint, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         mine.forEach { o ->
             val on = chosen != null && chosen.key == o.key
@@ -583,6 +602,8 @@ private fun SellerBlock(c: CmpCol, sheet: ai.workis.jowi.data.PLQuoteSheet?, par
     val colors = WorkisTheme.colors
     SurfaceCard(border = colors.tableBorder, fill = colors.tableSub) {
         Text(c.name, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = colors.accentText, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // ledger 302: a firm the request went to that has not quoted — its state, the server's words
+        if (c.state != null && c.state != "quoted") c.stateText?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, color = colors.muted) }
         // ledger 300: the quote's last day, and — when choosing it cannot be the signature — why, as one muted line
         sheet?.validUntil?.takeIf { it.isNotEmpty() }?.let {
             Text(stringResource(R.string.valid_until_label) + " " + WorkisClock.day(it), fontSize = 12.sp, color = colors.muted)

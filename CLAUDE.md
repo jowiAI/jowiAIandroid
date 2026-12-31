@@ -447,6 +447,18 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   Onaylar's own forms and questions (`ApFormSheet`, `ApConfirm`); "İade talep et" is quiet. After an answer the server's sentence is
   the page's note and the stage reads again. `MarketDest.Stage(line)` = `target.lineId`: the page scrolls once to that line's waiting
   row when the inbox has it. `inspection` and `fund` are not repeated; Onaylar keeps its copies.
+- Firms per product (ledger 302, `data/AskFromModels.kt`; Django `2026-12-31_urun_basina_firma_api_bicimi.md` — the server side was
+  NOT live when this was written): `items[].askFrom {own, firms[…]}` (`AskFromTolerant`: a firm without a key is dropped, absent
+  `carries` / `canAsk` read true), `sendSummary` → its `text` alone, `matrix.sellers[].state / stateText`, `matrix.rows[].asked[]`.
+  Draft row (`AskFromLine`, its own clickable — never the row's pick): "`ask_from_label`: B, C" muted + accent `quote_from_change`;
+  nobody ticked → `ask_from_none` in beige with the triangle. Sent list: each asked firm "name · stateText". `AskFromSheet`: groups
+  `ask_from_mine` / `ask_from_found`, under a firm its `note`, `ask_from_as_written` (`carries == false`), `ask_from_by_mail`
+  (`channel == "email"`); `canAsk == false` = disabled + `why`; a hand-drawn tick box (empty | ticked). The fill `done` (closed while
+  nothing is ticked or nothing changed) posts the FULL list, keys in the server's order, to `lists/items/{id}/ask-from/ {firms}`;
+  `own` → `ask_from_reset` → `{reset: true}`. A refusal stays in the sheet; success closes it and the list re-reads. Draft:
+  `sendSummary` as one muted line under "Kimden teklif isteyelim?". Table: an empty cell's word is `emptyCellState` — `cell_not_asked`
+  · `cell_waiting` · `cell_no_quote`, not said = the dash; a column not `quoted` prints its `stateText` under the name in its block.
+  Not read: `quoteFrom.limits`, `sendSummary.blockers`, the `nobody` refusal's `itemId`.
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
   JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`
   noted on that OkHttp thread), `POST workis/client-fault/ {kind: "decode", path (no query), method, hint}` — the hint is the JSON path +

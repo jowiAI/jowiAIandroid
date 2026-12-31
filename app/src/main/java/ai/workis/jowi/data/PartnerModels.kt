@@ -546,6 +546,8 @@ data class PLVariantList(
 
 @Serializable
 data class PLItem(
+    /** Ledger 302: whom THIS row is asked of (null on an older server). */
+    @Serializable(with = AskFromTolerant::class) val askFrom: AskFrom? = null,
     @Serializable(with = FlexString::class) val id: String? = null,
     val n: Int? = null,
     val name: String? = null,
@@ -763,6 +765,9 @@ data class PLMatrixSeller(
     @Serializable(with = FlexInt::class) val rows: Int? = null,
     val quote: PLMatrixQuote? = null,
     val all: List<PLMatrixMoney>? = null,
+    /** Ledger 302: quoted · waiting · declined and its words — a column is now every firm the request went to. */
+    @Serializable(with = FlexString::class) val state: String? = null,
+    @Serializable(with = FlexString::class) val stateText: String? = null,
 ) {
     val id get() = sellerIdSnake ?: sellerId ?: ""
 }
@@ -778,6 +783,8 @@ data class PLMatrixRow(
     val unit: String? = null,
     @Serializable(with = FlexBool::class) val quoted: Boolean? = null,
     val cells: List<List<PLProposalOption>>? = null,
+    /** Ledger 302: in the sellers' order — was the row asked of that seller. */
+    @Serializable(with = AskedTolerant::class) val asked: List<Boolean?>? = null,
 ) {
     val id get() = itemIdSnake ?: itemId ?: ""
     val name get() = itemNameSnake ?: itemName
@@ -1038,6 +1045,8 @@ data class PurchaseListDetail(
     val sendPreview: List<PLSendRow>? = null,
     /** Ledger 123: how many quotes and, if the buyer cares, from whom — every word the server's. */
     val quoteFrom: PLQuoteFrom? = null,
+    /** Ledger 302: what the send will do, in the server's sentence (`sendSummary.text`). */
+    @Serializable(with = SendSummaryTextTolerant::class) val sendSummary: String? = null,
     /**
      * Ledger 238: the list goes to ONE member firm whose last quote to this buyer prices every row — the send
      * may be the buyer's signature. Null on most lists; anything but an object reads null.

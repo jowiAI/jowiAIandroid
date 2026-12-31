@@ -508,6 +508,19 @@ class ListDetailViewModel : ViewModel() {
         return r
     }
 
+    /** Ledger 302: the row's own firms — the FULL list of ticked keys, or null = back to the list's default.
+     *  A refusal's sentence goes back to the sheet; a success re-reads the list. */
+    fun setAskFrom(itemId: String, firms: List<String>?, onDone: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            val body = if (firms == null) jsonBody("reset" to true)
+            else jsonBody("firms" to kotlinx.serialization.json.JsonArray(firms.map { JsonPrimitive(it) }))
+            val (r, err) = partnerCall(lang) { Graph.api.listItemAskFrom(itemId, body) }
+            val ok = r?.success == true
+            if (ok) load()
+            onDone(ok, r?.error ?: r?.message?.takeIf { !ok } ?: err)
+        }
+    }
+
     fun deleteItem(itemId: String) = act { Graph.api.listItemDelete(itemId).let { it.success to (it.message ?: it.error) } }
 
     /**
@@ -1274,6 +1287,14 @@ private fun ItemsSegment(
     onQty: (PLItem) -> Unit = {},
 ) {
     val colors = WorkisTheme.colors
+    // ledger 302: the row whose firms are being chosen
+    var askFromItem by remember { mutableStateOf<PLItem?>(null) }
+    askFromItem?.let { it ->
+        val a = it.askFrom
+        val id = it.id
+        if (a == null || id == null) askFromItem = null
+        else AskFromSheet(id, it.selected?.name?.takeIf { n -> n.isNotEmpty() } ?: it.name.orEmpty(), a, vm) { askFromItem = null }
+    }
     // the web's order: Jowi's note, then how the list was built, Jowi's stage, then the rows
     JowiNoteCard(d, onPick)
     ProvenanceCard(d)
@@ -1320,6 +1341,7 @@ private fun ItemsSegment(
                     item, draft = d.isDraft, prices = d.showsPrices, onClick = { onPick(item) }, onDelete = { item.id?.let { vm.deleteItem(it) } },
                     card = vm.cardOf(item), onBadge = { item.id?.let(vm::showStage) },
                     onQty = { if (item.id != null) onQty(item) }, units = d.list?.units,
+                    onAskFrom = { askFromItem = item },
                 )
             }
             if (i < d.items.orEmpty().lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
@@ -1348,6 +1370,10 @@ private fun ItemsSegment(
         }
     }
     QuoteFromRow(d, vm)
+    // ledger 302: what the send will do, in the server's sentence ("2 ürün · 3 firmaya gidecek · 5 istek satırı")
+    if (d.isDraft) d.sendSummary?.let {
+        Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = WorkisTheme.colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
+    }
     QuoteCurrencyRow(d, vm)
     if (d.isDraft) NoteLetterSection(d, vm, onTyping)
 }
@@ -1650,7 +1676,10 @@ private fun noteKindWord(kind: String?): String = stringResource(
 
 /** `prices` false = a buyer seat (`list.prices`): no catalogue price, range or placeholder. */
 @Composable
-private fun ItemRow(item: PLItem, draft: Boolean, prices: Boolean, onClick: () -> Unit, onDelete: () -> Unit, card: PLUseCard? = null, onBadge: () -> Unit = {}, onQty: () -> Unit = {}, units: List<WorkisUnit>? = null) {
+private fun ItemRow(
+    item: PLItem, draft: Boolean, prices: Boolean, onClick: () -> Unit, onDelete: () -> Unit, card: PLUseCard? = null, onBadge: () -> Unit = {}, onQty: () -> Unit = {}, units: List<WorkisUnit>? = null,
+    onAskFrom: () -> Unit = {},
+) {
     val colors = WorkisTheme.colors
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
         Text("${item.n ?: 0}", fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint, modifier = Modifier.width(24.dp))
@@ -1732,7 +1761,116 @@ private fun ItemRow(item: PLItem, draft: Boolean, prices: Boolean, onClick: () -
             } else {
                 SourcedLine()
             }
+            item.askFrom?.takeIf { it.firms.isNotEmpty() }?.let { AskFromLine(it, draft, onAskFrom) }
             if (draft) Text(stringResource(R.string.delete_item), fontSize = 11.sp, color = colors.danger, modifier = Modifier.clickable(onClick = onDelete))
+        }
+    }
+}
+
+/**
+ * Whom this row is asked of (ledger 302). A draft: the ticked firms in one muted line and the accent word that
+ * opens the sheet (its own clickable — never the row's pick); no firm ticked = the warning-tone sentence with its
+ * triangle. A sent list: each asked firm with the server's state words.
+ */
+@Composable
+private fun AskFromLine(a: ai.workis.jowi.data.AskFrom, draft: Boolean, onOpen: () -> Unit) {
+    val colors = WorkisTheme.colors
+    if (!draft) {
+        a.firms.filter { it.ticked || it.state.isNotEmpty() }.forEach { f ->
+            Text(listOf(f.name, f.stateText).filter { it.isNotEmpty() }.joinToString(" · "), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
+    val ticked = a.ticked
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+        if (ticked.isEmpty()) {
+            Icon(WorkisIcons.Warning, contentDescription = null, tint = Beige, modifier = Modifier.padding(top = 2.dp).size(13.dp))
+            Spacer(Modifier.width(5.dp))
+            Text(stringResource(R.string.ask_from_none), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Beige, modifier = Modifier.weight(1f))
+        } else Text(
+            stringResource(R.string.ask_from_label) + ": " + ticked.joinToString(", ") { it.name },
+            fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.quote_from_change), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
+    }
+}
+
+/**
+ * The firms ONE row is asked of (ledger 302): the buyer's own firms, then the ones Jowi found; a tick = the row
+ * goes to that firm. The confirm writes the FULL list; a row cannot be left with nobody. Every state and reason
+ * is the server's.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AskFromSheet(itemId: String, title: String, askFrom: ai.workis.jowi.data.AskFrom, vm: ListDetailViewModel, onDismiss: () -> Unit) {
+    val colors = WorkisTheme.colors
+    val was = remember(askFrom) { askFrom.ticked.map { it.key }.toSet() }
+    var on by remember(askFrom) { mutableStateOf(was) }
+    var busy by remember { mutableStateOf(false) }
+    var refusal by remember { mutableStateOf<String?>(null) }
+    val failed = stringResource(R.string.st_error)
+    val write: (List<String>?) -> Unit = { firms ->
+        busy = true; refusal = null
+        vm.setAskFrom(itemId, firms) { ok, msg -> busy = false; if (ok) onDismiss() else refusal = msg ?: failed }
+    }
+    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.ask_from_label), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = colors.ink)
+            // what is asked: the row's own name, whole
+            if (title.isNotEmpty()) Text(title, fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted)
+            refusal?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.danger) }
+            val asWritten = stringResource(R.string.ask_from_as_written)
+            val byMail = stringResource(R.string.ask_from_by_mail)
+            @Composable
+            fun group(head: String, firms: List<ai.workis.jowi.data.AskFromFirm>) {
+                if (firms.isEmpty()) return
+                Text(head, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.faint, modifier = Modifier.padding(top = 6.dp))
+                firms.forEach { f ->
+                    val ticked = f.key in on
+                    // the lines under a firm: the counterpart it carries, else "asked as written"; the road when it
+                    // is e-mail; the server's reason alone when it cannot be asked
+                    val sub = if (!f.canAsk) listOfNotNull(f.why.takeIf { it.isNotEmpty() })
+                    else listOfNotNull(f.note.takeIf { it.isNotEmpty() }, asWritten.takeIf { !f.carries }, byMail.takeIf { f.channel == "email" })
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                            .clickable(enabled = f.canAsk && !busy, role = Role.Checkbox) { on = if (ticked) on - f.key else on + f.key }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(f.name, fontSize = 15.sp, color = if (f.canAsk) colors.ink else colors.faint)
+                            sub.forEach { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted) }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        // the mark is drawn either way: an empty square | a ticked one — never the tick's absence alone
+                        Box(
+                            Modifier.size(20.dp).border(1.5.dp, if (ticked) colors.accentText else colors.faint, RoundedCornerShape(5.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) { if (ticked) Icon(WorkisIcons.Check, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(13.dp)) }
+                    }
+                }
+            }
+            group(stringResource(R.string.ask_from_mine), askFrom.firms.filter { it.mine })
+            group(stringResource(R.string.ask_from_found), askFrom.firms.filter { !it.mine })
+            if (askFrom.own) Text(
+                stringResource(R.string.ask_from_reset), fontSize = 14.sp, color = colors.accentText,
+                modifier = Modifier.clickable(enabled = !busy) { write(null) }.padding(vertical = 8.dp),
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = colors.muted) }
+                Spacer(Modifier.weight(1f))
+                Button(
+                    // the keys leave in the server's order
+                    onClick = { write(askFrom.firms.map { it.key }.filter { it in on }) },
+                    enabled = !busy && on.isNotEmpty() && on != was,
+                    colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill),
+                    modifier = Modifier.height(44.dp),
+                ) {
+                    if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OnKiremitFill)
+                    else Text(stringResource(R.string.done), fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
     }
 }
