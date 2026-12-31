@@ -4,6 +4,7 @@ import ai.workis.jowi.data.WorkisClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -610,6 +611,106 @@ private fun Action(label: String, destructive: Boolean = false, onClick: () -> U
         color = if (destructive) colors.danger else colors.accentText,
         modifier = Modifier.clickable(onClick = onClick),
     )
+}
+
+/**
+ * Ledger 301: what waits on one order, on that order's page — a small muted caption (the Onaylar section's name),
+ * the line's name, the other side's words in quotes, the server's money sentence, then the door. The SAME forms,
+ * doors and questions as Onaylar's cards (this file's `ApFormSheet` / `ApConfirm`, the same view model).
+ * `onLinePlaced` reports where a line's row stands (the page scrolls to the one its target named).
+ */
+@Composable
+internal fun OrderWaitingRows(
+    rows: List<ai.workis.jowi.data.OrderWaitRow>,
+    vm: ApprovalsViewModel,
+    onLinePlaced: (String, androidx.compose.ui.layout.LayoutCoordinates) -> Unit = { _, _ -> },
+) {
+    if (rows.isEmpty()) return
+    val colors = WorkisTheme.colors
+    var form by remember { mutableStateOf<ApForm?>(null) }
+    var confirm by remember { mutableStateOf<ApConfirm?>(null) }
+    val resolveTitle = stringResource(R.string.ap_resolve)
+    val returnTitle = stringResource(R.string.ap_return_request)
+    val acceptTitle = stringResource(R.string.ap_overdue_accept)
+    val cancelTitle = stringResource(R.string.ap_overdue_cancel)
+    val cancelBody = payWords(R.string.ap_overdue_cancel_confirm, R.string.ap_overdue_cancel_confirm_open)
+    val amendBody = stringResource(R.string.term_confirm_amend_body)
+    val previous = stringResource(R.string.term_previous)
+    val daysLeft = stringResource(R.string.ap_days_left)
+    @Composable
+    fun door(label: String, quiet: Boolean = false, destructive: Boolean = false, onClick: () -> Unit) {
+        Text(
+            label, fontSize = 14.sp, fontWeight = if (quiet) FontWeight.Normal else FontWeight.Medium,
+            color = if (destructive) colors.danger else if (quiet) colors.muted else colors.accentText,
+            modifier = Modifier.clickable(enabled = !vm.busy, onClick = onClick).padding(vertical = 4.dp),
+        )
+    }
+    @Composable
+    fun said(words: String?) {
+        words?.takeIf { it.isNotEmpty() }?.let {
+            Text("“$it”", fontSize = 13.sp, lineHeight = 18.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = colors.ink)
+        }
+    }
+    rows.forEach { r ->
+        val l = r.line
+        Column(
+            Modifier.fillMaxWidth().then(
+                l?.lineId?.takeIf { it.isNotEmpty() }?.let { id -> Modifier.onGloballyPositioned { c -> onLinePlaced(id, c) } } ?: Modifier,
+            ),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                stringResource(when (r.kind) {
+                    "overdue" -> R.string.ap_overdue
+                    "objection" -> R.string.ap_objection
+                    "returnDecision" -> R.string.ap_return_decision
+                    "warranty" -> R.string.ap_warranty
+                    else -> R.string.ap_return_offer
+                }),
+                fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors.muted,
+            )
+            l?.name?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 14.sp, lineHeight = 19.sp, color = colors.ink) }
+            when (r.kind) {
+                "overdue" -> r.overdue?.let { o ->
+                    val shown = o.proposal?.display?.takeIf { it.isNotEmpty() }
+                    if (shown != null) {
+                        val prev = o.proposal?.prev?.takeIf { it.isNotEmpty() }
+                        Text(shown + prev?.let { " · $previous: $it" }.orEmpty(), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink)
+                        // a second signature on a signed contract: it asks first
+                        door(acceptTitle) {
+                            confirm = ApConfirm(acceptTitle, (prev?.let { "$it → " }.orEmpty()) + shown + "\n\n" + amendBody, destructive = false) {
+                                o.orderId?.let { vm.acceptNewDate(it) }
+                            }
+                        }
+                    }
+                    door(cancelTitle, destructive = true) {
+                        confirm = ApConfirm(cancelTitle, cancelBody, destructive = true) { o.orderId?.let { vm.delayCancel(it) } }
+                    }
+                }
+                "objection" -> if (l != null) {
+                    said(l.reason)
+                    moneyLine(l)?.let { Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted) }
+                    door(resolveTitle) { l.lineId?.let { form = ApForm(resolveTitle, it, "objectionResolve") } }
+                }
+                "returnDecision" -> if (l != null) {
+                    said(l.reason)
+                    door(resolveTitle) { l.lineId?.let { form = ApForm(resolveTitle, it, "returnDecision") } }
+                }
+                "warranty" -> if (l != null) {
+                    l.description?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink) }
+                    l.discoveredOn?.takeIf { it.isNotEmpty() }?.let { Text(WorkisClock.day(it), fontFamily = WorkisMono, fontSize = 10.sp, color = colors.faint) }
+                    door(resolveTitle) { l.lineId?.let { form = ApForm(resolveTitle, it, "warranty") } }
+                }
+                else -> if (l != null) {
+                    l.daysLeft?.let { Text("$it $daysLeft", fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint) }
+                    // a right, not a move: quiet
+                    door(returnTitle, quiet = true) { l.lineId?.let { form = ApForm(returnTitle, it, "returnRequest") } }
+                }
+            }
+        }
+    }
+    confirm?.let { c -> ConfirmDialog(c.title, c.body, c.destructive, onDismiss = { confirm = null }) { c.run() } }
+    form?.let { f -> ApFormSheet(f, vm) { form = null } }
 }
 
 /** The one small form: a reason, or a decision + note (+ amount, + call the courier). */

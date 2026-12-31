@@ -58,7 +58,7 @@ sealed interface MarketDest {
     data class Family(val id: String, val group: FamilyGroupSeed = FamilyGroupSeed()) : MarketDest
     data object Orders : MarketDest
     /** One order's stage (`orders/{id}/stage/`) — opened from the card's title row. */
-    data class Stage(val orderId: String, val back: MarketDest, val step: String = "") : MarketDest
+    data class Stage(val orderId: String, val back: MarketDest, val step: String = "", val line: String = "") : MarketDest
     data object Approvals : MarketDest
     data class Thread(val door: ThreadDoor, val back: MarketDest) : MarketDest
     /** `seat` comes from the door that opened the paper — the reader's own acceptance card. */
@@ -205,7 +205,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         )
         is MarketDest.Stage -> {
             // the named step is walked to ONCE: the way back from a door of this page names none
-            val here = d.copy(step = "")
+            val here = d.copy(step = "", line = "")
             OrderStageScreen(
                 d.orderId,
                 ordersVm,
@@ -215,7 +215,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
                 onContract = { o -> o.id?.let { dest = MarketDest.Contract(it, here, o.role) } },
                 onCari = { dest = MarketDest.Ledger(it, here) },
                 onOpenList = { dest = MarketDest.ListDetail(it, back = here) },
-                focusStep = d.step,
+                focusStep = d.step, focusLine = d.line,
             )
         }
         MarketDest.Approvals -> ApprovalsScreen(
@@ -227,7 +227,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             // ledger 299: the place the server names, at its step
             onTarget = { t ->
                 when (t.kind) {
-                    "order" -> dest = MarketDest.Stage(t.id, MarketDest.Approvals, t.step)
+                    "order" -> dest = MarketDest.Stage(t.id, MarketDest.Approvals, t.step, t.lineId)
                     "list" -> dest = MarketDest.ListDetail(t.id, back = MarketDest.Approvals, step = t.step)
                     "request" -> { quotesFocus = t.id; dest = MarketDest.Quotes }
                 }

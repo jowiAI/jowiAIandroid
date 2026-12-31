@@ -438,6 +438,15 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   question follows the same rule (`award_confirm_plain`). The award answer's `target` (this list, a step) is stood on at the next read
   when that stage exists (`afterStep`). `signedIds`, `notAsked`, `mailed` are not read; every row is named in the award already
   (`selectionsBody`: a pick or `{skip: true}`).
+- What waits on an order is answered on the order's page (ledger 301, `data/OrderWaiting.kt`, `ApprovalsScreen.kt`
+  `OrderWaitingRows`): the page reads `GET approvals/` beside the stage through the SAME `ApprovalsViewModel` and keeps this order's
+  rows — `overdue` by `orderId`; `objection` · `returnDecision` · `warranty` by `target.kind == "order"` + `target.id`; `returnOffer`
+  (no target) by `po`. A row stands inside the step `target.step` names, under its movements and job (a step with only a waiting row
+  still gets its card); no step, or one the page does not draw → its own card after the steps, before Yazışma / Sözleşme / Cari. A row
+  = muted caption (the Onaylar section's name), the line's name, the other side's words in quotes, the money sentence, the door —
+  Onaylar's own forms and questions (`ApFormSheet`, `ApConfirm`); "İade talep et" is quiet. After an answer the server's sentence is
+  the page's note and the stage reads again. `MarketDest.Stage(line)` = `target.lineId`: the page scrolls once to that line's waiting
+  row when the inbox has it. `inspection` and `fund` are not repeated; Onaylar keeps its copies.
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
   JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`
   noted on that OkHttp thread), `POST workis/client-fault/ {kind: "decode", path (no query), method, hint}` — the hint is the JSON path +

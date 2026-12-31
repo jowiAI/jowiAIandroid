@@ -172,7 +172,14 @@ fun OrderStageScreen(
     onOpenList: (String) -> Unit = {},
     /** Ledger 299: the step the row that led here named (`target.step`) — the page scrolls to it once. */
     focusStep: String = "",
+    /** Ledger 301: the line the row named (`target.lineId`) — once the inbox has it, the page scrolls to its waiting row. */
+    focusLine: String = "",
 ) {
+    // what waits on this order in the Onaylar inbox — the same view model as Onaylar's, so the same forms and doors
+    val inboxVm: ApprovalsViewModel = viewModel()
+    var pageCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    var lineTop by remember(orderId, focusLine) { mutableStateOf<Int?>(null) }
+    var lineFocused by remember(orderId, focusLine) { mutableStateOf(false) }
     val vm: OrderStageViewModel = viewModel(key = "stage-$orderId")
     val stageScroll = rememberScrollState()
     var focusTop by remember(orderId, focusStep) { mutableStateOf<Int?>(null) }
@@ -210,7 +217,20 @@ fun OrderStageScreen(
     var transportAsk by remember { mutableStateOf<TransportOffer?>(null) }
     // ledger 297: the quote being bargained and the door pressed ("ask" | "decline")
     var transportSay by remember { mutableStateOf<Pair<TransportOffer, String>?>(null) }
-    LaunchedEffect(orderId) { ai.workis.jowi.data.ScreenContext.setPage("orders"); vm.load(orderId) }
+    LaunchedEffect(orderId) { ai.workis.jowi.data.ScreenContext.setPage("orders"); vm.load(orderId); inboxVm.load() }
+    // an answer given from a waiting row: the server's sentence is this page's note, the page reads again
+    var inboxWasBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(inboxVm.busy) {
+        if (inboxWasBusy && !inboxVm.busy) { vm.note = inboxVm.note; vm.load(orderId) }
+        inboxWasBusy = inboxVm.busy
+    }
+    LaunchedEffect(lineTop) {
+        val top = lineTop ?: return@LaunchedEffect
+        if (lineFocused) return@LaunchedEffect
+        kotlinx.coroutines.delay(500)
+        lineFocused = true
+        stageScroll.animateScrollTo((top - stageScroll.viewportSize / 3).coerceAtLeast(0))
+    }
     // ledger 239: one order is open — its number rides as state, its controls as labels
     val jowiCtx = androidx.compose.ui.platform.LocalContext.current
     val jowiPo = vm.order?.po.orEmpty()
@@ -227,15 +247,15 @@ fun OrderStageScreen(
 
     ConsoleSub(o?.po?.takeIf { it.isNotEmpty() } ?: stringResource(R.string.order_stage_title), onBack, trailing = {
         if (doors.busy || vm.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Kiremit500)
-    }, onRefresh = { vm.load(orderId) }) {
+    }, onRefresh = { vm.load(orderId); inboxVm.load() }) {
         when {
             o == null && vm.loadError != null -> Text(vm.loadError.orEmpty(), fontSize = 13.sp, color = colors.danger)
             o == null -> Box(Modifier.fillMaxWidth().padding(top = 30.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Kiremit500)
             }
-            else -> Column(Modifier.fillMaxSize().verticalScroll(stageScroll), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            else -> Column(Modifier.fillMaxSize().verticalScroll(stageScroll).onGloballyPositioned { pageCoords = it }, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 // the other party moved an order (`changes/`, 2026-10-03)
-                ChangesWatch(scope = "orders") { vm.load(orderId) }
+                ChangesWatch(scope = "orders") { vm.load(orderId); inboxVm.load() }
                 NoteBand(vm.note)
                 vm.ask?.let { a ->
                     val id = a.lineId.orEmpty()
@@ -270,6 +290,14 @@ fun OrderStageScreen(
                 // the job sits under the live step; with none marked live, it leads. Ledger 231: the carriers'
                 // transport offers ALWAYS lead — right under the head's "Sizde" sentence, never under the live step
                 val leads = job != null && (job.kind == "transport" || steps.none { it.state == "now" })
+                // ledger 301: the inbox's rows of THIS order, at the step the server names
+                val waiting = ai.workis.jowi.data.OrderWaiting.rows(inboxVm.data, orderId, o.po)
+                val waitPlaced: (String, androidx.compose.ui.layout.LayoutCoordinates) -> Unit = { id, c ->
+                    if (!lineFocused && focusLine.isNotEmpty() && id == focusLine && c.isAttached) pageCoords?.takeIf { it.isAttached }?.let { page ->
+                        val y = page.localPositionOf(c, androidx.compose.ui.geometry.Offset.Zero).y.toInt()
+                        if (lineTop != y) lineTop = y
+                    }
+                }
                 if (job != null && leads) SurfaceCard { jobView(job) }
                 steps.forEach { s ->
                     Column(
@@ -296,16 +324,22 @@ fun OrderStageScreen(
                         // the server names the control (`next.action`, ledger 254): the sentence says "taşıyıcıyı siz
                         // seçin" and the door stood on the orders list only
                         val pick = s.key == "cargo" && o.next?.action == "cargo_pick"
-                        if (live || stepHasBody(s) || code != null || pick) {
+                        val waitHere = ai.workis.jowi.data.OrderWaiting.at(waiting, s.key)
+                        if (live || stepHasBody(s) || code != null || pick || waitHere.isNotEmpty()) {
                             SurfaceCard {
                                 StepBody(s)
                                 code?.let { DeliveryCodeRow(it, size = 20) }
                                 if (live && job != null) jobView(job)
                                 if (pick) OrderDoorRow(WorkisIcons.ShippingBox, stringResource(R.string.cargo_pick_carrier), enabled = !doors.busy) { cargoPick = o }
+                                // what waits on this step, under its movements and its job
+                                OrderWaitingRows(waitHere, inboxVm, waitPlaced)
                             }
                         }
                     }
                 }
+                // rows the server gives no step (a warranty claim, the return right) or a step this page does not draw
+                val loose = ai.workis.jowi.data.OrderWaiting.unplaced(waiting, steps.mapNotNull { it.key })
+                if (loose.isNotEmpty()) SurfaceCard { OrderWaitingRows(loose, inboxVm, waitPlaced) }
                 // the order's two papers, as on the card
                 SurfaceCard {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
