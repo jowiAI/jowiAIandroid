@@ -472,9 +472,6 @@
     <string name="catalog_sellers_empty">Size kataloğunu açan satıcı henüz yok.</string>
     <string name="catalog_title">Ürünler</string>
     <string name="category_field">Kategori</string>
-    <string name="cell_no_quote">teklif yok</string>
-    <string name="cell_not_asked">sorulmadı</string>
-    <string name="cell_waiting">bekleniyor</string>
     <string name="changes_pill">Yeni değişiklik var — yenileyin</string>
     <string name="chase_silent">Sessiz satıcıları hatırlat</string>
     <string name="chased_tag">hatırlatıldı</string>

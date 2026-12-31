@@ -785,6 +785,8 @@ data class PLMatrixRow(
     val cells: List<List<PLProposalOption>>? = null,
     /** Ledger 302: in the sellers' order — was the row asked of that seller. */
     @Serializable(with = AskedTolerant::class) val asked: List<Boolean?>? = null,
+    /** Ledger 303: the empty cell's words, in the sellers' order ("" where a price stands) — printed as sent. */
+    @Serializable(with = EmptyTextTolerant::class) val emptyText: List<String>? = null,
 ) {
     val id get() = itemIdSnake ?: itemId ?: ""
     val name get() = itemNameSnake ?: itemName

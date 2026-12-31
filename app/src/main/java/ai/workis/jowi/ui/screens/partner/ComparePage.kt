@@ -88,8 +88,8 @@ import java.util.Locale
 /** One row of the request with every quote's option for it, in the columns' order. A row nobody quoted stays. */
 internal data class CmpRow(
     val id: String, val name: String, val qty: Double?, val unit: String, val quoted: Boolean, val options: List<PLProposalOption>,
-    /** Ledger 302: seller id → was the row asked of it; a seller not named = not said. */
-    val asked: Map<String, Boolean> = emptyMap(),
+    /** Ledger 303: seller id → the empty cell's words as the server sent them; none = the dash. */
+    val emptyText: Map<String, String> = emptyMap(),
 )
 
 internal data class CmpTerm(val label: String, val text: String, val conflict: Boolean, val fromChat: Boolean)
@@ -114,8 +114,8 @@ internal data class CmpSum(val currency: String, val net: Double = 0.0, val vats
 internal fun cmpRows(p: PLProposal?): List<CmpRow> {
     p?.matrix?.let { m ->
         return m.rows.map { r ->
-            val asked = r.asked.orEmpty().mapIndexedNotNull { i, a -> m.sellers.getOrNull(i)?.id?.let { id -> a?.let { id to it } } }.toMap()
-            CmpRow(r.id, r.name.orEmpty(), r.qty, r.unit.orEmpty(), r.isQuoted, r.cells.orEmpty().flatten(), asked)
+            val empty = r.emptyText.orEmpty().mapIndexedNotNull { i, w -> m.sellers.getOrNull(i)?.id?.takeIf { w.isNotEmpty() }?.let { it to w } }.toMap()
+            CmpRow(r.id, r.name.orEmpty(), r.qty, r.unit.orEmpty(), r.isQuoted, r.cells.orEmpty().flatten(), empty)
         }
     }
     return p?.items.orEmpty().map { it ->
@@ -489,13 +489,8 @@ private fun MatrixRow(r: CmpRow, index: Int, cols: List<CmpCol>, known: Set<Stri
         Row(m.height(IntrinsicSize.Min)) {
             cols.forEachIndexed { i, c ->
                 if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(colors.tableBorder))
-                // ledger 302: an empty cell says why, from the server's facts only; not said = the dash
-                val empty = when (ai.workis.jowi.data.emptyCellState(r.asked[c.id], c.state)) {
-                    "notAsked" -> stringResource(R.string.cell_not_asked)
-                    "waiting" -> stringResource(R.string.cell_waiting)
-                    "noQuote" -> stringResource(R.string.cell_no_quote)
-                    else -> null
-                }
+                // ledger 303: an empty cell prints the server's own words (`emptyText`); not sent = the dash
+                val empty = r.emptyText[c.id]
                 QuoteCell(c.name, r.options.filter { sellerKey(it) == c.id }, chosen, quoting, Modifier.weight(1f), onPick, empty)
             }
         }

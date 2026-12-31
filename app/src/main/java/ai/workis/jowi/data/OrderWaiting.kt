@@ -5,7 +5,8 @@ package ai.workis.jowi.data
  * names (`target.step`) — the answer to an objection, the return request, the return decision, the warranty
  * decision, the new delivery date and the cancellation on delay. The rows are the Onaylar inbox's own
  * (`GET approvals/`); nothing is derived here but which of them belong to this order: `orderId` for a late
- * delivery, `target.id` for a line row, and for a row with no target (the return right) the order's number.
+ * delivery, `target.id` for a line row, and for a row with no target (the return right) its `orderId` (the order's
+ * number only on an older server).
  * `inspection` and `fund` are not repeated — the page's own job (`lines`, `fund`) carries them.
  */
 data class OrderWaitRow(
@@ -26,8 +27,11 @@ object OrderWaiting {
         inbox.objection.orEmpty().filter { mine(it.target) }.forEach { out += OrderWaitRow("objection", it.target?.step.orEmpty(), line = it) }
         inbox.returnDecision.orEmpty().filter { mine(it.target) }.forEach { out += OrderWaitRow("returnDecision", it.target?.step.orEmpty(), line = it) }
         inbox.warranty.orEmpty().filter { mine(it.target) }.forEach { out += OrderWaitRow("warranty", it.target?.step.orEmpty(), line = it) }
-        // a right, not a move: the server names no place for it — it is this order's by number
-        if (!po.isNullOrEmpty()) inbox.returnOffer.orEmpty().filter { it.po == po }.forEach { out += OrderWaitRow("returnOffer", "", line = it) }
+        // a right, not a move: the server names no place for it — it is this order's by `orderId` (ledger 303);
+        // the order's number only while the field is absent (an older server)
+        inbox.returnOffer.orEmpty().filter { l ->
+            if (!l.orderId.isNullOrEmpty()) l.orderId == orderId else !po.isNullOrEmpty() && l.po == po
+        }.forEach { out += OrderWaitRow("returnOffer", "", line = it) }
         return out
     }
 

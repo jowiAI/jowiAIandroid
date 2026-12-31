@@ -1,7 +1,6 @@
 package ai.workis.jowi
 
 import ai.workis.jowi.data.PurchaseListDetail
-import ai.workis.jowi.data.emptyCellState
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -47,15 +46,11 @@ class AskFromTest {
         val d = json.decodeFromString(PurchaseListDetail.serializer(), """
             {"proposal": {"matrix": {
                "sellers": [{"sellerId": "44", "state": "quoted", "stateText": "teklif verdi"}, {"sellerId": 46, "state": "waiting", "stateText": "bekleniyor"}],
-               "rows": [{"itemId": "a", "itemName": "Gazlı bez", "qty": 5, "unit": "kutu", "quoted": true, "asked": [true, false], "cells": [[], []]}]}}}
+               "rows": [{"itemId": "a", "itemName": "Gazlı bez", "qty": 5, "unit": "kutu", "quoted": true, "asked": [true, false], "emptyText": ["", "sorulmadı"], "cells": [[], []]}]}}}
         """.trimIndent())
         val m = d.proposal!!.matrix!!
         assertEquals("waiting", m.sellers[1].state)
         assertEquals(listOf(true, false), m.rows[0].asked)
-        assertEquals("noQuote", emptyCellState(true, "quoted"))
-        assertEquals("noQuote", emptyCellState(true, "declined"))
-        assertEquals("waiting", emptyCellState(true, "waiting"))
-        assertEquals("notAsked", emptyCellState(false, "waiting"))
-        assertNull(emptyCellState(null, null))                                // not said: the dash
+        assertEquals(listOf("", "sorulmadı"), m.rows[0].emptyText)
     }
 }

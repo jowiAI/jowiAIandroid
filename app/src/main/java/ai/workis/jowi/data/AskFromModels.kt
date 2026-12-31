@@ -88,13 +88,13 @@ object AskedTolerant : KSerializer<List<Boolean?>?> {
     override fun serialize(encoder: Encoder, value: List<Boolean?>?) = encoder.encodeNull()
 }
 
-/**
- * An empty cell of the comparison, from the server's facts only: `"notAsked"` (the row was not asked of this
- * seller) · `"waiting"` · `"noQuote"` (asked; the seller quoted other rows or declined) · null = not said, the dash.
- */
-fun emptyCellState(asked: Boolean?, sellerState: String?): String? = when {
-    asked == false -> "notAsked"
-    sellerState == "waiting" -> "waiting"
-    sellerState == "quoted" || sellerState == "declined" -> "noQuote"
-    else -> null
+/** `matrix.rows[].emptyText[]` (ledger 303): the empty cell's words in the sellers' order, "" where a price stands;
+ *  anything but text at a place = not said. The app never derives the word from `asked` and `state`. */
+object EmptyTextTolerant : KSerializer<List<String>?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("EmptyText", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): List<String>? {
+        val a = (decoder as? JsonDecoder)?.decodeJsonElement() as? JsonArray ?: return null
+        return a.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content.orEmpty() }
+    }
+    override fun serialize(encoder: Encoder, value: List<String>?) = encoder.encodeNull()
 }

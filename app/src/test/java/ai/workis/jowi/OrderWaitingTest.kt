@@ -17,7 +17,9 @@ class OrderWaitingTest {
          "warranty": [{"lineId": 5, "name": "Pompa", "target": {"kind": "order", "id": "o1", "step": "", "job": "warranty", "lineId": 5}}],
          "inspection": [{"lineId": 6, "name": "Önlük", "target": {"kind": "order", "id": "o1", "step": "accept", "job": "lines", "lineId": 6}}],
          "returnOffer": [{"lineId": 7, "name": "Bone", "po": "WPO-1", "daysLeft": 11, "target": null, "turn": false},
-                         {"lineId": 8, "name": "Galoş", "po": "WPO-9", "target": null}]}
+                         {"lineId": 8, "name": "Galoş", "po": "WPO-9", "target": null},
+                         {"lineId": 9, "name": "Tulum", "po": "WPO-1", "orderId": "o7", "target": null},
+                         {"lineId": 10, "name": "Siperlik", "po": "", "orderId": "o2", "target": null}]}
     """.trimIndent())
 
     @Test
@@ -33,7 +35,9 @@ class OrderWaitingTest {
 
     @Test
     fun nothingForAnotherOrderOrNoInbox() {
-        assertEquals(listOf("returnDecision"), OrderWaiting.rows(inbox, "o2", "WPO-2").filter { it.kind != "overdue" }.map { it.kind })
+        assertEquals(listOf("returnDecision"), OrderWaiting.rows(inbox, "o2", "WPO-2").filter { it.kind != "overdue" && it.kind != "returnOffer" }.map { it.kind })
+        // ledger 303: `orderId` decides when it is sent — the same number under another order is not this order's
+        assertEquals(listOf("Siperlik"), OrderWaiting.rows(inbox, "o2", "WPO-2").filter { it.kind == "returnOffer" }.map { it.line?.name })
         assertEquals(0, OrderWaiting.rows(null, "o1", "WPO-1").size)
         assertEquals(0, OrderWaiting.rows(inbox, "o3", "").size)
     }

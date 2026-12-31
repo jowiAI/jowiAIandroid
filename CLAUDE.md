@@ -441,7 +441,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
 - What waits on an order is answered on the order's page (ledger 301, `data/OrderWaiting.kt`, `ApprovalsScreen.kt`
   `OrderWaitingRows`): the page reads `GET approvals/` beside the stage through the SAME `ApprovalsViewModel` and keeps this order's
   rows — `overdue` by `orderId`; `objection` · `returnDecision` · `warranty` by `target.kind == "order"` + `target.id`; `returnOffer`
-  (no target) by `po`. A row stands inside the step `target.step` names, under its movements and job (a step with only a waiting row
+  (no target) by its `orderId` (ledger 303; `po` only while the field is absent). A row stands inside the step `target.step` names, under its movements and job (a step with only a waiting row
   still gets its card); no step, or one the page does not draw → its own card after the steps, before Yazışma / Sözleşme / Cari. A row
   = muted caption (the Onaylar section's name), the line's name, the other side's words in quotes, the money sentence, the door —
   Onaylar's own forms and questions (`ApFormSheet`, `ApConfirm`); "İade talep et" is quiet. After an answer the server's sentence is
@@ -456,8 +456,8 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   (`channel == "email"`); `canAsk == false` = disabled + `why`; a hand-drawn tick box (empty | ticked). The fill `done` (closed while
   nothing is ticked or nothing changed) posts the FULL list, keys in the server's order, to `lists/items/{id}/ask-from/ {firms}`;
   `own` → `ask_from_reset` → `{reset: true}`. A refusal stays in the sheet; success closes it and the list re-reads. Draft:
-  `sendSummary` as one muted line under "Kimden teklif isteyelim?". Table: an empty cell's word is `emptyCellState` — `cell_not_asked`
-  · `cell_waiting` · `cell_no_quote`, not said = the dash; a column not `quoted` prints its `stateText` under the name in its block.
+  `sendSummary` as one muted line under "Kimden teklif isteyelim?". Table (ledger 303): an empty cell prints `matrix.rows[].emptyText[]`
+  as sent (the sellers' order, "" where a price stands), not sent = the dash — never derived from `asked` / `state`; a column not `quoted` prints its `stateText` under the name in its block.
   Not read: `quoteFrom.limits`, `sendSummary.blockers`, the `nobody` refusal's `itemId`.
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
   JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`

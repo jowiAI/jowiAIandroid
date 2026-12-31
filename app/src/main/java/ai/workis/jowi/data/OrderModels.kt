@@ -794,6 +794,8 @@ data class ApLine(
     val moneyPath: String? = null,
     val moneyWords: String? = null,
     val invoice: String? = null,
+    /** Ledger 303: the line's order — every line kind of `approvals/` carries it now (absent on an older server). */
+    @Serializable(with = FlexString::class) val orderId: String? = null,
     /** Ledger 299: where the move is made, and whether it is the reader's own. */
     @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
     @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
