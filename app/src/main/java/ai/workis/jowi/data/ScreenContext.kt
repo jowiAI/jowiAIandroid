@@ -126,4 +126,22 @@ object JowiDoor {
     val open = kotlinx.coroutines.flow.MutableStateFlow(0)
     val reachable = kotlinx.coroutines.flow.MutableStateFlow(false)
     fun ask() { open.value += 1 }
+
+    /**
+     * "İtiraz et" under a selling suspension (ledger 316): `draft` = the words that stand in Jowi's field (the app never
+     * sends them); `objecting` = the draft's opening while an objection is being written.
+     */
+    var draft: String? = null
+    var objecting: String? = null
+
+    fun object_(words: String) { draft = words; objecting = words; ask() }
+
+    fun takeDraft(): String? = draft.also { draft = null }
+
+    /** The NEXT ask drops the mark either way; it says `ctxObject` only while the question still opens with the draft's words. */
+    fun takeObjection(q: String): Boolean? {
+        val opening = objecting ?: return null
+        objecting = null
+        return if (q.startsWith(opening.trim())) true else null
+    }
 }

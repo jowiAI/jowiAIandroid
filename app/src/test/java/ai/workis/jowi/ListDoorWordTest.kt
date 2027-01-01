@@ -44,6 +44,19 @@ class PhoneCardTest {
 }
 
 /** Ledger 314: `works/` — the envelope, the segments, an odd card skipped. */
+class ObjectionTest {
+    @Test fun markRidesOnlyTheDraftsOwnWords() {
+        val d = ai.workis.jowi.data.JowiDoor
+        assertNull(d.takeObjection("x"))
+        d.draft = "Satış askısına itiraz ediyorum: "; d.objecting = d.draft
+        assertEquals("Satış askısına itiraz ediyorum: ", d.takeDraft()); assertNull(d.takeDraft())
+        assertEquals(true, d.takeObjection("Satış askısına itiraz ediyorum: fiyatlar güncel"))
+        assertNull(d.takeObjection("Satış askısına itiraz ediyorum: yine"))
+        d.objecting = "Satış askısına itiraz ediyorum: "
+        assertNull(d.takeObjection("eldiven var mı")); assertNull(d.objecting)
+    }
+}
+
 class WorksTest {
     @Test fun page() {
         val o = Json.parseToJsonElement("""{"success":true,"side":"buy","segment":"ordered",

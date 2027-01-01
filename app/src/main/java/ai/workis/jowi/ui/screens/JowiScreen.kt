@@ -978,6 +978,8 @@ class JowiViewModel : ViewModel() {
                 // where the user is (2026-09-17): the server resolves "bu ürün" /
                 // "sağ üstteki düğme" against the snapshot the screens wrote
                 val ctx = screenCtx()
+                // ledger 316: an objection's mark rides this one ask, and is dropped whatever is asked
+                val objects = ai.workis.jowi.data.JowiDoor.takeObjection(q)
                 val r = if (photo != null) {
                     // multipart: `image` + the same fields as form values. A photo is a product ask
                     // wherever it is sent from — no list / need context travels with it
@@ -995,7 +997,7 @@ class JowiViewModel : ViewModel() {
                     AskBody(
                         q = q, qOriginal = original?.takeIf { it != q },
                         page = askPage(ctx), ctxList = if (unscoped) null else chipList?.takeIf { it.isNotEmpty() } ?: ctxList(),
-                        ctxNeed = ctxNeed?.takeIf { it.isNotEmpty() },
+                        ctxNeed = ctxNeed?.takeIf { it.isNotEmpty() }, ctxObject = objects,
                         createList = if (createList) true else null,
                         screen = ctx?.screen, state = ctx?.state, visible = ctx?.visible?.takeIf { it.isNotEmpty() },
                         seller = ctx?.seller, hint = hint?.takeIf { it.isNotEmpty() },
@@ -1295,6 +1297,10 @@ fun JowiScreen(photo: Boolean = false, ordersPage: Boolean = false, vm: JowiView
     // so its name is the only sign of what Jowi knows. A newly arrived one starts scoped.
     // a sheet opened ON this tab closed through its Jowi door (ledger 252): the tab does not appear again, so the scope is read here
     val askedFromSheet by ai.workis.jowi.data.JowiDoor.open.collectAsState()
+    // words another page left for the field ("İtiraz et", ledger 316): they stand there, the firm sends them
+    LaunchedEffect(askedFromSheet) {
+        ai.workis.jowi.data.JowiDoor.takeDraft()?.let { question = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)) }
+    }
     val screenTitle = remember(askedFromSheet, openListId, ScreenContext.current) { if (openListId == null) ScreenContext.current?.title else null }
     val scopeKey = openListId ?: screenTitle
     LaunchedEffect(scopeKey) {

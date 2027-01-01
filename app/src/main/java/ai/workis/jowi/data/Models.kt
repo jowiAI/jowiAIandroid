@@ -211,6 +211,8 @@ data class AskBody(
      * never read as a need or a purchase (views.py `_ctx_need`). Only ever from a chip.
      */
     val ctxNeed: String? = null,
+    /** Ledger 316: the firm's objection to its selling suspension — on that ONE ask only. */
+    val ctxObject: Boolean? = null,
     val voice: Boolean? = null,
     /** "Teklif topla": the same question again opens the chat-born list (2026-09-15). */
     val createList: Boolean? = null,

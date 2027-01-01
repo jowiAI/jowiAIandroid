@@ -1709,6 +1709,7 @@
     <string name="sellers_not_quoted">Sellers that have not quoted</string>
     <string name="selling_first_publish">Your first publication</string>
     <string name="selling_load_catalog">Load my catalogue</string>
+    <string name="selling_object_draft">I object to the selling suspension: </string>
     <string name="selling_owed">Your first order waits for what is missing below. Complete it, then sign the order\'s contract.</string>
     <string name="selling_start">I will sell too</string>
     <string name="selling_start_load">I will sell too — load my products</string>

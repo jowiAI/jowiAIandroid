@@ -733,6 +733,17 @@ private fun SellingSideSection(side: CompanySelling, vm: CompanyViewModel) {
     Column {
         FormSection(stringResource(R.string.selling_first_publish).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
             Text(side.note.orEmpty(), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+            // suspended by the desk (ledger 316): the firm answers in its own words, through Jowi — the draft stands
+            // in Jowi's field, nothing is sent here. No Jowi tab, no door
+            val jowi by ai.workis.jowi.data.JowiDoor.reachable.collectAsState()
+            val draft = stringResource(R.string.selling_object_draft)
+            if (side.state == "paused" && jowi) {
+                Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
+                Text(
+                    stringResource(R.string.object_action), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText,
+                    modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { ai.workis.jowi.data.JowiDoor.object_(draft) }.padding(horizontal = 14.dp, vertical = 12.dp),
+                )
+            }
             if (side.opensCatalog) {
                 Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(colors.border))
                 Row(

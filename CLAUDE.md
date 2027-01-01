@@ -541,6 +541,11 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   beige `NoteBand` on top. Bar: the magnifier → the order book (`MarketDest.Orders`, back to this page once, `ordersBack`) and, on
   Alımlar, "+" (`WorksNewMenu`: spec PDF · sample; then Teklifte is shown). Alımlar › Teklifte ends with "Arşivlenen taslaklar" →
   `MarketDest.ArchivedLists` (`ListsScreen(archivedOnly = true)`).
+- "İtiraz et" under a selling suspension (ledger 316, `CompanySections.kt` `SellingSideSection`, `JowiDoor` in `ScreenContext.kt`):
+  `company.selling.state == "paused"` → under `selling.note` a plain accent row `object_action`, only while the bar has a Jowi tab.
+  A press = `JowiDoor.object_(selling_object_draft)`: the Jowi tab opens with the draft standing in its field (`takeDraft`) — the app
+  sends nothing. The NEXT typed ask (`takeObjection`) carries `ctxObject: true` only when the question still opens with the draft's
+  words; the mark is dropped after that ask either way.
 - The door under Jowi's list answer (ledger 313, `JowiScreen.kt` `JowiLine.listWord`): the `ask/` answer and an `ask/history/` row carry
   `targetText` beside `listId` — printed on the door `listId` draws (the plain answer's and the match card's); absent or blank = the
   catalogue's `open_list`. `target` is not read for this door; a list landed by another door (build, collect) keeps the catalogue's word.
