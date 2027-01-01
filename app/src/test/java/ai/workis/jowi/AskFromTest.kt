@@ -32,13 +32,29 @@ class AskFromTest {
         assertTrue(!a.firms[2].canAsk && a.firms[2].carries)                  // not said = nothing to warn about
         assertNull(d.items!![1].askFrom)
         assertNull(d.items!![2].askFrom)
-        assertEquals("2 ürün · 3 firmaya gidecek · 5 istek satırı", d.sendSummary)
+        assertEquals(listOf("2 ürün · 3 firmaya gidecek · 5 istek satırı"), d.sendSummary?.lines)
+        assertEquals(false, d.sendSummary?.blocked)
     }
 
     @Test
     fun olderAnswer() {
         val d = json.decodeFromString(PurchaseListDetail.serializer(), """{"items": [{"id": 1, "name": "x"}], "sendSummary": "yok"}""")
         assertNull(d.sendSummary)
+    }
+
+    /** Ledger 307: while the send is not ready the foot reads the blockers, and the button is closed. */
+    @Test
+    fun blockedSend() {
+        val d = json.decodeFromString(PurchaseListDetail.serializer(), """
+            {"sendSummary": {"text": "2 ürün · 3 firmaya gidecek", "ready": false,
+              "blockers": [{"itemId": "a", "code": "product", "text": "Eldiven için ürünü seçin."}, {"code": "qty"}, "bozuk"]}}
+        """.trimIndent())
+        assertEquals(true, d.sendSummary?.blocked)
+        assertEquals(listOf("Eldiven için ürünü seçin."), d.sendSummary?.lines)
+        val bare = json.decodeFromString(PurchaseListDetail.serializer(), """{"sendSummary": {"text": "1 ürün", "ready": false, "blockers": []}}""")
+        assertEquals(listOf("1 ürün"), bare.sendSummary?.lines)          // blocked, nothing named: the sentence
+        val old = json.decodeFromString(PurchaseListDetail.serializer(), """{"sendSummary": {"text": "1 ürün"}}""")
+        assertEquals(false, old.sendSummary?.blocked)                    // not said = the button stays open
     }
 
     @Test

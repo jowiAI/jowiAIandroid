@@ -1540,6 +1540,7 @@
     <string name="processing">Processing…</string>
     <string name="product_name">Product name</string>
     <string name="product_page">Product page: photo and description</string>
+    <string name="product_pick">Choose the product</string>
     <string name="products_word">products</string>
     <string name="profile_hidden">HIDDEN — turn on name visibility to publish</string>
     <string name="profile_note">Shown with your sectors, the verification badge and the contribution indicators; your affiliation declaration is never shown. You are responsible for its accuracy.</string>
@@ -1632,7 +1633,7 @@
     <string name="reply_placeholder">Reply — the partner sees it on their Jowi screen…</string>
     <string name="reply_placeholder_expert">Reply — the expert sees it on their Jowi screen…</string>
     <string name="request_label">Request</string>
-    <string name="request_quotes">Request quotes</string>
+    <string name="request_quotes">Collect quotes</string>
     <string name="requirements_title">General requirements</string>
     <string name="requote_carry">Carry the valid quotes</string>
     <string name="requote_fresh">Ask for fresh quotes</string>
@@ -1655,6 +1656,7 @@
     <string name="row_choose_variant">choose the variant</string>
     <string name="row_free_text">Workis sources it</string>
     <string name="row_price_in_quote">price comes with the quote</string>
+    <string name="row_you_wrote">You wrote</string>
     <string name="sample_cleanup">Remove the example</string>
     <string name="satisfaction_note">A short note (optional)</string>
     <string name="satisfaction_private">Only you see this</string>
@@ -2246,7 +2248,9 @@
     <string name="variant_ambiguous">State the size</string>
     <string name="variant_change">Change variant</string>
     <string name="variant_choose">Choose variant</string>
+    <string name="variant_label">Variant</string>
     <string name="variant_none">No product in this size</string>
+    <string name="variant_pick">Choose a variant</string>
     <string name="variants_empty">This product has no published variants.</string>
     <string name="variants_title">Rows</string>
     <string name="variants_word">variants</string>

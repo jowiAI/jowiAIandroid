@@ -1540,6 +1540,7 @@
     <string name="processing">İşleniyor…</string>
     <string name="product_name">Ürün adı</string>
     <string name="product_page">Ürün sayfası: fotoğraf ve açıklama</string>
+    <string name="product_pick">Ürünü seçin</string>
     <string name="products_word">ürün</string>
     <string name="profile_hidden">GİZLİ — yayımlamak için ad görünürlüğünü açın</string>
     <string name="profile_note">Sektörleriniz, doğrulama rozeti ve katkı göstergeleriyle gösterilir; bağlantı beyanınız asla gösterilmez. Doğruluğundan siz sorumlusunuz.</string>
@@ -1632,7 +1633,7 @@
     <string name="reply_placeholder">Yanıtla — partner bunu Jowi ekranında görür…</string>
     <string name="reply_placeholder_expert">Yanıtla — uzman bunu Jowi ekranında görür…</string>
     <string name="request_label">Talep</string>
-    <string name="request_quotes">Teklif iste</string>
+    <string name="request_quotes">Teklif topla</string>
     <string name="requirements_title">Genel gereksinimler</string>
     <string name="requote_carry">Geçerli teklifler taşınsın</string>
     <string name="requote_fresh">Yeniden teklif iste</string>
@@ -1655,6 +1656,7 @@
     <string name="row_choose_variant">varyant seçin</string>
     <string name="row_free_text">Workis tedarikçi bulur</string>
     <string name="row_price_in_quote">fiyat teklifle gelir</string>
+    <string name="row_you_wrote">Sizin yazdığınız</string>
     <string name="sample_cleanup">Örneği kaldır</string>
     <string name="satisfaction_note">Kısa bir not (isteğe bağlı)</string>
     <string name="satisfaction_private">Yalnız siz görürsünüz</string>
@@ -2246,7 +2248,9 @@
     <string name="variant_ambiguous">Ölçü belirtin</string>
     <string name="variant_change">Varyantı değiştir</string>
     <string name="variant_choose">Varyant seç</string>
+    <string name="variant_label">Varyant</string>
     <string name="variant_none">Bu ölçüde ürün yok</string>
+    <string name="variant_pick">Varyant seçin</string>
     <string name="variants_empty">Bu ürünün yayında varyantı yok.</string>
     <string name="variants_title">Satırlar</string>
     <string name="variants_word">varyant</string>

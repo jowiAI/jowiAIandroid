@@ -868,22 +868,15 @@ fun ListDetailScreen(
         title = d?.list?.title ?: "",
         onBack = onBack,
         titleContent = { ListTitle(vm.pendingTitle ?: d?.list?.title.orEmpty(), editable = canRename, onRename = vm::rename) { titleCut = it } },
-        trailing = {
-            // one tinted action: request quotes (draft + stage ready + items)
-            if (d != null && d.isDraft && d.isReady && !d.items.isNullOrEmpty()) {
-                Button(
-                    onClick = { showSend = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill),
-                    modifier = Modifier.height(36.dp),
-                ) { Text(stringResource(R.string.request_quotes), fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
-            }
-        },
+        // ledger 307: the page's one tinted action (request quotes) stands at the FOOT of a draft, under the
+        // server's sentence of what the send will do — no longer in the bar
         // a pull re-reads the page — never under a reader who is typing (the watcher's own rule)
         onRefresh = { if (!typing) vm.load() },
     ) {
         // hoisted: Jowi's stage scrolls the page to itself (a badge tap, an add that asks)
         val pageScroll = rememberScrollState()
-        Column(Modifier.fillMaxSize().verticalScroll(pageScroll).imePadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(pageScroll).imePadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             ChangesWatch("lists", "quotes", typing = typing) { vm.load() } // changes/ (2026-10-03)
             when {
                 d != null -> {
@@ -961,6 +954,8 @@ fun ListDetailScreen(
                 else -> Box(Modifier.fillMaxWidth().padding(vertical = 40.dp), contentAlignment = Alignment.Center) { WorkisMark(size = 26, breathing = true) }
             }
             Spacer(Modifier.height(30.dp))
+        }
+        if (d != null && d.isDraft && d.isReady && !d.items.isNullOrEmpty() && (vm.shown ?: ListStage.List) == ListStage.List) SendFoot(d.sendSummary) { showSend = true }
         }
     }
 
@@ -1293,54 +1288,14 @@ private fun ItemsSegment(
     ProvenanceCard(d)
     // Jowi's stage (ledger 66): one row at a time, drafts only — a section, never a sheet
     if (d.isDraft) JowiStage(d, vm.stageItem(d), vm, pageScroll, onNeedsVariant)
-    // the web frames the rows in kiremit while the list is being written (ledger 64): the one
-    // block on the page that asks for the buyer's hand. Sent lists keep the plain card.
-    SurfaceCard(border = if (d.isDraft) Kiremit500 else null) {
-        // rows a seller carries whose product or variant is still unpicked (the web's `#liOpenNote`)
-        if (d.isDraft) {
-            val open = d.items.orEmpty().count { !it.candidates.isNullOrEmpty() && it.complete != true }
-            if (open > 0) Text(
-                // the web's sentence: the count leads in ink, the rest in the muted tone
-                buildAnnotatedString {
-                    withStyle(SpanStyle(color = colors.ink, fontWeight = FontWeight.SemiBold)) { append("$open ") }
-                    withStyle(SpanStyle(color = colors.muted)) { append(stringResource(R.string.list_open_rows)) }
-                },
-                fontSize = 12.sp, lineHeight = 17.sp,
-            )
-            // rows that say no quantity yet (the web's `#liQtyNote`, ledger 83) — the same grammar
-            val noQty = d.items.orEmpty().count { !hasQty(it) }
-            if (noQty > 0) Text(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(color = colors.ink, fontWeight = FontWeight.SemiBold)) { append("$noQty ") }
-                    withStyle(SpanStyle(color = colors.muted)) { append(stringResource(R.string.list_rows_no_qty)) }
-                },
-                fontSize = 12.sp, lineHeight = 17.sp,
-            )
-            // rows that say no unit yet (ledger 84) — the same grammar, under the quantity sentence
-            val noUnit = d.items.orEmpty().count { !hasUnit(it) }
-            if (noUnit > 0) Text(
-                buildAnnotatedString {
-                    withStyle(SpanStyle(color = colors.ink, fontWeight = FontWeight.SemiBold)) { append("$noUnit ") }
-                    withStyle(SpanStyle(color = colors.muted)) { append(stringResource(R.string.list_rows_no_unit)) }
-                },
-                fontSize = 12.sp, lineHeight = 17.sp,
-            )
-        }
+    if (d.isDraft) DraftCards(d, vm, onPick, onAdd, onQty)
+    else SurfaceCard {
         d.items.orEmpty().forEachIndexed { i, item ->
-            // the buyer's "acele" (ledger 79): a leading swipe on a draft's row, never a dismiss;
-            // the trailing swipe opens the row's quantity and unit (ledgers 83/84)
-            UrgentSwipe(urgent = item.urgent == true, enabled = d.isDraft && item.id != null, onToggle = { item.id?.let { vm.setUrgent(it, item.urgent != true) } }, onQty = { onQty(item) }) {
-                ItemRow(
-                    item, draft = d.isDraft, prices = d.showsPrices, onClick = { onPick(item) }, onDelete = { item.id?.let { vm.deleteItem(it) } },
-                    card = vm.cardOf(item), onBadge = { item.id?.let(vm::showStage) },
-                    onQty = { if (item.id != null) onQty(item) }, units = d.list?.units,
-                    vm = vm,
-                )
-            }
+            ItemRow(
+                item, draft = false, prices = d.showsPrices, onClick = { onPick(item) }, onDelete = {},
+                card = vm.cardOf(item), onBadge = { item.id?.let(vm::showStage) }, units = d.list?.units, vm = vm,
+            )
             if (i < d.items.orEmpty().lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
-        }
-        if (d.isDraft) {
-            Text("+ " + stringResource(R.string.add_item), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.clickable(onClick = onAdd).padding(vertical = 6.dp))
         }
     }
     // the section's footer, under the frame
@@ -1363,10 +1318,6 @@ private fun ItemsSegment(
         }
     }
     QuoteFromRow(d, vm)
-    // ledger 302: what the send will do, in the server's sentence ("2 ürün · 3 firmaya gidecek · 5 istek satırı")
-    if (d.isDraft) d.sendSummary?.let {
-        Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = WorkisTheme.colors.muted, modifier = Modifier.padding(horizontal = 4.dp))
-    }
     QuoteCurrencyRow(d, vm)
     if (d.isDraft) NoteLetterSection(d, vm, onTyping)
 }
@@ -1668,6 +1619,179 @@ private fun noteKindWord(kind: String?): String = stringResource(
 )
 
 /** `prices` false = a buyer seat (`list.prices`): no catalogue price, range or placeholder. */
+/**
+ * A draft as drawn (ledger 307, boards "Liste, seçim bekliyor" / "Liste, hazır"): the notes of what is still open
+ * as a group of their own, then ONE card per product — no row number, no dot, no frame around the rows — then
+ * the door to a new row. A sent list keeps its rows (`ItemRow`).
+ */
+@Composable
+private fun DraftCards(d: PurchaseListDetail, vm: ListDetailViewModel, onPick: (PLItem) -> Unit, onAdd: () -> Unit, onQty: (PLItem) -> Unit) {
+    val colors = WorkisTheme.colors
+    val items = d.items.orEmpty()
+    val notes = listOf(
+        items.count { !it.candidates.isNullOrEmpty() && it.complete != true } to stringResource(R.string.list_open_rows),
+        items.count { !hasQty(it) } to stringResource(R.string.list_rows_no_qty),
+        items.count { !hasUnit(it) } to stringResource(R.string.list_rows_no_unit),
+    ).filter { it.first > 0 }
+    if (notes.isNotEmpty()) SurfaceCard {
+        notes.forEach { (n, words) ->
+            // the count leads in ink, the rest in the muted tone
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = colors.ink, fontWeight = FontWeight.SemiBold)) { append("$n ") }
+                    withStyle(SpanStyle(color = colors.muted)) { append(words) }
+                },
+                fontSize = 12.sp, lineHeight = 17.sp,
+            )
+        }
+    }
+    // "Sizde" stands beside ONE word on the page: the first row that waits for a choice
+    val waits = items.firstOrNull { !it.candidates.isNullOrEmpty() && it.complete != true }?.id
+    // "Sizin yazdığınız" only where the reader is the writer — a list born of a phone order or a repeat purchase
+    // keeps the neutral "İstenen"
+    val own = (d.list?.origin?.kind?.takeIf { it.isNotEmpty() } ?: "request") == "request"
+    items.forEach { item ->
+        // the buyer's "acele": a leading swipe, never a dismiss; the trailing swipe opens the amount (ledgers 79 / 83)
+        UrgentSwipe(urgent = item.urgent == true, enabled = item.id != null, onToggle = { item.id?.let { vm.setUrgent(it, item.urgent != true) } }, onQty = { onQty(item) }) {
+            DraftCard(
+                item, own = own, turn = item.id != null && item.id == waits, units = d.list?.units, vm = vm,
+                onPick = { onPick(item) }, onQty = { if (item.id != null) onQty(item) }, onDelete = { item.id?.let { vm.deleteItem(it) } },
+            )
+        }
+    }
+    Text("+ " + stringResource(R.string.add_item), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.clickable(onClick = onAdd).padding(horizontal = 4.dp, vertical = 6.dp))
+}
+
+/** One product's card: the name and its amount; the reader's own words; the variant; the firms it is asked of. */
+@Composable
+private fun DraftCard(
+    item: PLItem, own: Boolean, turn: Boolean, units: List<WorkisUnit>?, vm: ListDetailViewModel,
+    onPick: () -> Unit, onQty: () -> Unit, onDelete: () -> Unit,
+) {
+    val colors = WorkisTheme.colors
+    val sel = item.selected
+    val carried = !item.candidates.isNullOrEmpty()
+    SurfaceCard(Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onPick)) {
+        Row(verticalAlignment = Alignment.Top) {
+            // a product's name only once one is chosen; till then the row's own words
+            Text(
+                (if (item.boundCpid != null) sel?.name?.takeIf { it.isNotEmpty() } else null) ?: item.name ?: "—",
+                fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 21.sp, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (item.urgent == true) { Spacer(Modifier.width(6.dp)); UrgentWord() }
+            Spacer(Modifier.width(8.dp))
+            // the amount is its own door (ledgers 83 / 84): what is written in ink, "adet?" / "birim?" in the accent
+            val unitText = WorkisUnit.text(item.unit, item.unitContent, units)
+            val qtyAsk = stringResource(R.string.qty_ask)
+            val unitAsk = stringResource(R.string.unit_ask)
+            Text(
+                buildAnnotatedString {
+                    if (hasQty(item)) withStyle(SpanStyle(color = colors.ink, fontFamily = WorkisMono)) { append(WorkisMoney.qty(item.qty)) }
+                    else withStyle(SpanStyle(color = colors.accentText)) { append(qtyAsk) }
+                    append(" ")
+                    if (hasUnit(item)) withStyle(SpanStyle(color = colors.ink)) { append(unitText) }
+                    else withStyle(SpanStyle(color = colors.accentText)) { append(unitAsk) }
+                },
+                fontWeight = FontWeight.SemiBold, fontSize = 13.sp, textAlign = TextAlign.End,
+                modifier = Modifier.widthIn(max = 150.dp).clickable(role = Role.Button, onClick = onQty).padding(horizontal = 2.dp, vertical = 2.dp),
+            )
+        }
+        // the words as typed, in quotes, then the requirements
+        val typed = item.name.orEmpty().trim()
+        val said = listOfNotNull(
+            typed.takeIf { it.isNotEmpty() }?.let { stringResource(if (own) R.string.row_you_wrote else R.string.asked_label) + ": “$it”" },
+        ) + item.requirements.orEmpty().filter { it.isNotEmpty() }
+        if (said.isNotEmpty()) Text(said.joinToString(" · "), fontSize = 12.sp, lineHeight = 17.sp, color = colors.faint, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (carried) VariantChip(item, turn, vm, onPick) else SourcedLine()
+        // Jowi's line (ledger 66): the badge — a door to the stage — and "Kullanım: …"
+        JowiRowLine(item, vm.cardOf(item), true) { item.id?.let(vm::showStage) }
+        item.askFrom?.takeIf { it.firms.isNotEmpty() }?.let {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+            AskFromFirms(it, true, item.id, vm)
+        }
+        Text(stringResource(R.string.delete_item), fontSize = 11.sp, color = colors.danger, modifier = Modifier.clickable(onClick = onDelete))
+    }
+}
+
+/**
+ * The row's variant, on the row (ledger 307): a small bordered control in the neutral tint — "Varyant <chosen> ⌄"
+ * once the row is `complete`, else what is still to choose (`variant_pick` with a product bound, `product_pick`
+ * without), with "Sizde" in blue before it on the FIRST waiting row only. A menu when the server sent more than
+ * one of the bound product's `variants` with the row (a choice writes `bind` with the `sku`); else the door to the
+ * candidates. The compliance chip stays at the line's end.
+ */
+@Composable
+private fun VariantChip(item: PLItem, turn: Boolean, vm: ListDetailViewModel, onPick: () -> Unit) {
+    val colors = WorkisTheme.colors
+    val sel = item.selected
+    val done = item.complete == true
+    val word = if (done) sel?.displayName.orEmpty() else stringResource(if (item.boundCpid != null) R.string.variant_pick else R.string.product_pick)
+    val choices = sel?.variants.orEmpty().filter { !it.sku.isNullOrEmpty() }
+    val menu = sel != null && item.boundCpid != null && choices.size > 1
+    var open by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!done && turn) Text(stringResource(R.string.order_who_me), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.blue)
+        Box(Modifier.weight(1f, fill = false)) {
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+                    .clickable(enabled = !busy, role = Role.Button) { if (menu) open = true else onPick() }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (done) Text(stringResource(R.string.variant_label), fontSize = 13.sp, color = colors.muted)
+                Text(word, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f, fill = false))
+                Text("⌄", fontSize = 13.sp, color = colors.muted)
+            }
+            if (menu && sel != null) androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.surface) {
+                choices.forEach { v ->
+                    val chosen = done && v.sku == sel.sku
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text((if (chosen) "✓ " else "") + (v.name?.takeIf { it.isNotEmpty() } ?: v.sku.orEmpty()), fontSize = 14.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, color = colors.ink) },
+                        onClick = {
+                            open = false
+                            val id = item.id
+                            if (id != null && !chosen) {
+                                busy = true
+                                scope.launch {
+                                    val (ok, msg) = vm.bindItem(id, sel.cpid, sku = v.sku)
+                                    busy = false
+                                    if (!ok) vm.note = msg
+                                    vm.load()
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        ComplianceChip(sel?.compliance)
+    }
+}
+
+/**
+ * The foot of a draft (ledger 307): the server's sentence of what the send will do — or, while `ready` is false,
+ * what it still waits for (`blockers`) — above the page's one primary action, closed while not ready.
+ */
+@Composable
+private fun SendFoot(s: ai.workis.jowi.data.SendSummary?, onSend: () -> Unit) {
+    val colors = WorkisTheme.colors
+    val blocked = s?.blocked == true
+    Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        s?.lines.orEmpty().forEach { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, textAlign = TextAlign.Center) }
+        Button(
+            onClick = onSend, enabled = !blocked,
+            colors = ButtonDefaults.buttonColors(containerColor = Kiremit400, contentColor = OnKiremitFill),
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+        ) { Text(stringResource(R.string.request_quotes), fontWeight = FontWeight.SemiBold, fontSize = 16.sp) }
+    }
+}
+
 @Composable
 private fun ItemRow(
     item: PLItem, draft: Boolean, prices: Boolean, onClick: () -> Unit, onDelete: () -> Unit, card: PLUseCard? = null, onBadge: () -> Unit = {}, onQty: () -> Unit = {}, units: List<WorkisUnit>? = null,
@@ -1805,16 +1929,17 @@ private fun AskFromFirms(a: ai.workis.jowi.data.AskFrom, draft: Boolean, itemId:
                             if (!ok) { local = null; vm.note = msg }
                         }
                     } else Modifier,
-                ).padding(vertical = 4.dp),
-                verticalAlignment = Alignment.Top,
+                ).alpha(if (f.canAsk) 1f else 0.5f).padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 // the mark is drawn either way — a ticked circle | a hollow one — never the tick's absence alone
-                if (ticked) Icon(WorkisIcons.CheckCircle, contentDescription = null, tint = if (f.canAsk) colors.accentText else colors.faint, modifier = Modifier.padding(top = 1.dp).size(16.dp))
-                else Box(Modifier.padding(top = 2.dp, start = 1.dp, end = 1.dp).size(14.dp).border(1.2.dp, colors.faint, CircleShape))
+                if (ticked) Icon(WorkisIcons.CheckCircle, contentDescription = null, tint = Kiremit400, modifier = Modifier.size(19.dp))
+                else Box(Modifier.padding(horizontal = 1.5.dp).size(16.dp).border(1.2.dp, colors.faint, CircleShape))
                 Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text(f.name, fontSize = 13.sp, lineHeight = 18.sp, color = if (f.canAsk) colors.ink else colors.faint)
-                    sub.forEach { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted) }
+                Text(f.name, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
+                if (sub.isNotEmpty()) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(sub.joinToString(" · "), fontSize = 12.sp, lineHeight = 16.sp, color = colors.muted, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false))
                 }
             }
         }

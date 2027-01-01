@@ -456,7 +456,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   keys in the server's order, to `lists/items/{id}/ask-from/ {firms}`: the tick moves immediately, the list re-reads; a refusal is
   the page's note and the tick returns. Headings `ask_from_mine` / `ask_from_found` only when BOTH kinds stand on the row; nobody
   ticked → `ask_from_none` in beige with the triangle. No reset control (`askFromLabel` / `askFromReset` are withdrawn). Sent list:
-  each asked firm "name · stateText". Draft: `sendSummary` as one muted line under "Kimden teklif isteyelim?". Table (ledger 303): an empty cell prints `matrix.rows[].emptyText[]`
+  each asked firm "name · stateText". Table (ledger 303): an empty cell prints `matrix.rows[].emptyText[]`
   as sent (the sellers' order, "" where a price stands), not sent = the dash — never derived from `asked` / `state`; a column not `quoted` prints its `stateText` under the name in its block.
   Not read: `quoteFrom.limits`, `sendSummary.blockers`, the `nobody` refusal's `itemId`.
 - Origin is a field (ledger 306, `data/OriginModels.kt`; Django `2026-12-31_koken_ve_kaynak_siparis.md`): `origin {kind, text,
@@ -468,6 +468,18 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   waiting rows — the server's `text`, under it the day and the born orders' numbers, each row a door to that list. "Tekrar al":
   a large button prints `direct.actionText` only when `direct.mode` is ITS state (`BuyAgainDirect.actionWord`: `standing` → order
   now, `ask_last` → send to the seller, `ask_new` → ask a price), else the catalogue's words. "Aday ürünler": one line per `cpid`.
+- A draft list as drawn (ledger 307, `ListDetailScreen.kt` `DraftCards` / `DraftCard` / `VariantChip` / `SendFoot`; boards "Liste,
+  seçim bekliyor" / "Liste, hazır"). DRAFTS ONLY — a sent list keeps `ItemRow`. The open-rows notes are a card of their own, then ONE
+  card per product (no number, no dot, no kiremit frame): name 16 semibold (the bound product's name, till then the row's own words)
+  with the amount door on its right; "`row_you_wrote`: “typed”" + requirements (`asked_label` instead when `list.origin.kind` is not
+  `request`); the variant chip — bordered, neutral: "`variant_label` <chosen> ⌄" when `complete`, else `variant_pick` (a product
+  bound) / `product_pick`, with `order_who_me` in blue before it on the FIRST waiting row only; more than one `selected.variants` →
+  a dropdown that writes `bind` with the `sku`, else the candidates sheet; the compliance chip at the line's end; Jowi's line; a
+  hairline and the firms (305: name left, its words right on the same line, a firm that cannot be asked at half strength); the small
+  delete link. NOT drawn on a draft row any more: the tick + price / "fiyat teklifle gelir", the SKU, the candidate's seller, "+n".
+  The page's one fill left the bar: `SendFoot` under the scroll — `SendSummary.lines` (the `blockers` while `ready == false` and any
+  are named, else `text`) above `request_quotes` ("Teklif topla"), closed while `ready` is false (absent = open). Not built: the
+  − / + stepper, the head's "taslak · n ürün · n firma" line, a folded card, "+ Tedarikçi ekle".
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
   JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`
   noted on that OkHttp thread), `POST workis/client-fault/ {kind: "decode", path (no query), method, hint}` — the hint is the JSON path +

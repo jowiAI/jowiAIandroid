@@ -1051,8 +1051,8 @@ data class PurchaseListDetail(
     val sendPreview: List<PLSendRow>? = null,
     /** Ledger 123: how many quotes and, if the buyer cares, from whom — every word the server's. */
     val quoteFrom: PLQuoteFrom? = null,
-    /** Ledger 302: what the send will do, in the server's sentence (`sendSummary.text`). */
-    @Serializable(with = SendSummaryTextTolerant::class) val sendSummary: String? = null,
+    /** Ledgers 302 / 307: what the send will do — or still waits for — in the server's sentences. */
+    @Serializable(with = SendSummaryTolerant::class) val sendSummary: SendSummary? = null,
     /**
      * Ledger 238: the list goes to ONE member firm whose last quote to this buyer prices every row — the send
      * may be the buyer's signature. Null on most lists; anything but an object reads null.

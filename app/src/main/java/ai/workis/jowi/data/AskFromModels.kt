@@ -68,14 +68,27 @@ object AskFromTolerant : KSerializer<AskFrom?> {
     override fun serialize(encoder: Encoder, value: AskFrom?) = encoder.encodeNull()
 }
 
-/** `sendSummary` → its `text` alone (the server's sentence under the send); `blockers` are not read yet. */
-object SendSummaryTextTolerant : KSerializer<String?> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("SendSummaryText", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): String? {
+/**
+ * `sendSummary` (ledgers 302 / 307): what the send will do in the server's sentence (`text`), whether it can go
+ * (`ready`; absent = not said) and, while it cannot, what it still waits for (`blockers[].text`, as sent).
+ */
+data class SendSummary(val text: String, val ready: Boolean?, val blockers: List<String>) {
+    /** Not ready, as the server says it. Absent = the older fields decide, the button stays open. */
+    val blocked: Boolean get() = ready == false
+    /** The foot's lines: the blockers while blocked and any are named, else the sentence. */
+    val lines: List<String> get() = blockers.takeIf { blocked && it.isNotEmpty() } ?: listOf(text).filter { it.isNotEmpty() }
+}
+
+object SendSummaryTolerant : KSerializer<SendSummary?> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("SendSummary", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): SendSummary? {
         val o = (decoder as? JsonDecoder)?.decodeJsonElement() as? JsonObject ?: return null
-        return (o["text"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() }
+        fun JsonObject.text() = (this["text"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+        val ready = (o["ready"] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
+        val blockers = (o["blockers"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.text()?.takeIf { w -> w.isNotEmpty() } }
+        return SendSummary(o.text(), ready, blockers)
     }
-    override fun serialize(encoder: Encoder, value: String?) = encoder.encodeNull()
+    override fun serialize(encoder: Encoder, value: SendSummary?) = encoder.encodeNull()
 }
 
 /** `matrix.rows[].asked[]`: real bools in the sellers' order; anything else at a place = not said (null). */
