@@ -42,3 +42,33 @@ class PhoneCardTest {
 
     @Test fun none() { assertNull(order("null")); assertNull(order("\"x\"")); assertNull(order("[]")) }
 }
+
+/** Ledger 314: `works/` — the envelope, the segments, an odd card skipped. */
+class WorksTest {
+    @Test fun page() {
+        val o = Json.parseToJsonElement("""{"success":true,"side":"buy","segment":"ordered",
+          "segments":[{"key":"quoting","label":"Teklifte","count":3,"turn":1},{"key":"ordered","label":"Siparişte","count":0},{"label":"x"}],
+          "items":[
+            {"kind":"order","id":17,"title":"WPO-1","subtitle":"Liste · Satıcı · 10,00 TRY","label":"","origin":{"kind":"phone","text":"Telefonla alınan sipariş"},
+             "steps":[{"key":"terms","label":"Koşullar","state":"now"}],
+             "next":{"who":"me","whoLabel":"Sizde","text":"Kabul edin.","turn":true,"target":{"kind":"order","id":17,"step":"terms","job":"transport","lineId":null}},
+             "order":{"id":17,"po":"WPO-1","role":"buyer","phone":{"state":"told","text":"Kontrol edin.","canAccept":true}}},
+            {"kind":"list","id":"9","title":"Eldiven","label":"Taslak","next":{"who":"me","text":"","turn":false,"target":{"kind":"list","id":"9","step":"list"}}},
+            {"kind":"request"}, 5
+          ],"nextOffset":20}""") as kotlinx.serialization.json.JsonObject
+        val p = ai.workis.jowi.data.WorksPage.from(o)
+        assertEquals("ordered", p.segment); assertEquals(20, p.nextOffset)
+        assertEquals(listOf("Teklifte · 3", "Siparişte"), p.segments.map { it.word })
+        assertEquals(2, p.items.size)
+        val a = p.items[0]
+        assertEquals("order:17", a.key); assertEquals("Sizde", a.whoLabel); assertEquals("Telefonla alınan sipariş", a.originText)
+        assertEquals(true, a.next!!.mine); assertEquals("terms", a.nextDoor.step); assertEquals("", a.door.step)
+        assertEquals(true, a.order!!.phone!!.mine); assertEquals("now", a.steps[0].state)
+        assertEquals("Taslak", p.items[1].label); assertEquals(false, p.items[1].next!!.mine)
+    }
+
+    @Test fun lastPage() {
+        val p = ai.workis.jowi.data.WorksPage.from(Json.parseToJsonElement("""{"segment":"done","items":[],"nextOffset":null}""") as kotlinx.serialization.json.JsonObject)
+        assertNull(p.nextOffset); assertEquals(0, p.items.size)
+    }
+}

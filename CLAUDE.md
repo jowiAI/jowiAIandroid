@@ -518,6 +518,19 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `SupplierAddSheet(prefill = name)` (the name stands in its search field); the line goes once that firm was added and at the next
   question. The list's "kimden" dialog draws the same doors from `reading.notInList` under the reading and reads the sentence again
   after an add. History rows carry none.
+- Alımlar / Satışlar (ledger 314, `ui/screens/partner/WorksScreen.kt` + `data/WorksModels.kt`; Django
+  `2027-01-01_alimlar_satislar_api_bicimi.md`, rule `works.py`): `GET works/?side=buy|sell&segment=&offset=&limit=` read by hand
+  (an odd card is skipped, never the page). `MarketDest.Works(side)`; Panel doors `works_buy_title` (buyer, `WorkisIcons.Bag`) and
+  `works_sell_title` (seller, `WorkisIcons.Tag`) ahead of the older doors, which STAY for now. The first read sends NO `segment`;
+  the answer's `segment` is the chosen one (`WorksViewModel`, keyed by side, so the way back lands where it left). Segments: the
+  app's segmented row, `segments[].label` + " · N" above zero. A card prints the envelope and derives nothing: `title` (mono for an
+  order, sans otherwise) + muted `label` + chevron, an order's `origin.text`, `subtitle` — that head opens the job's own page
+  (`Work.door`: order stage · list · Teklif istekleri at that request, back to this page); ledger 310's phone block when
+  `order.phone` stands; `steps` through `OrderWalk`; `next` through `OrderNextLine(whoWord = whoLabel)` — blue only on `turn`, a
+  door to `next.target` (`Work.nextDoor`, the card's page when the target opens none), no band for an empty `text`. `works_more`
+  while `nextOffset` stands (rows joined by `kind:id`); Satışlar ends with "+ `works_phone_order`" while the phone form says `can`
+  (after an order the page shows `ordered`); empty = `works_empty`. Pull to refresh, `RereadOnReturn`, `ChangesWatch("orders")`; a
+  re-read asks for as many rows as stand (20 … 50). No Jowi screen labels yet.
 - The door under Jowi's list answer (ledger 313, `JowiScreen.kt` `JowiLine.listWord`): the `ask/` answer and an `ask/history/` row carry
   `targetText` beside `listId` — printed on the door `listId` draws (the plain answer's and the match card's); absent or blank = the
   catalogue's `open_list`. `target` is not read for this door; a list landed by another door (build, collect) keeps the catalogue's word.

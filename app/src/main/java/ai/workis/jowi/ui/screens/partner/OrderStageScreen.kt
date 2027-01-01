@@ -848,7 +848,7 @@ internal fun StepGlyph(state: String?, size: Dp = 12.dp, cut: Color = WorkisThem
  * read "Sizde: taşıma teklifleri geldi — birini kabul edin" on the card and found nothing to press.
  */
 @Composable
-internal fun OrderNextLine(next: OrderNext, onOpen: (() -> Unit)? = null) {
+internal fun OrderNextLine(next: OrderNext, whoWord: String = "", onOpen: (() -> Unit)? = null) {
     val text = next.text?.takeIf { it.isNotEmpty() } ?: return
     val colors = WorkisTheme.colors
     val mine = next.mine
@@ -869,8 +869,9 @@ internal fun OrderNextLine(next: OrderNext, onOpen: (() -> Unit)? = null) {
             .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        who?.let {
-            Text(stringResource(it), fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
+        // the server's own word when it sends one (`whoLabel`, ledger 314), else the catalogue's
+        (whoWord.takeIf { it.isNotEmpty() } ?: who?.let { stringResource(it) })?.let {
+            Text(it, fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
         }
         Text(text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = if (mine) FontWeight.Medium else FontWeight.Normal, color = colors.ink, modifier = Modifier.weight(1f))
         if (onOpen != null) Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))

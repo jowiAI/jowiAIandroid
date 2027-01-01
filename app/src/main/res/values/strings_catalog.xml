@@ -2338,4 +2338,9 @@
     <string name="withdraw_confirm">The offers are unpublished and the family returns to review. Continue?</string>
     <string name="withdraw_family">Withdraw to review</string>
     <string name="withholding_label">withholding</string>
+    <string name="works_buy_title">Purchases</string>
+    <string name="works_empty">Nothing in this section.</string>
+    <string name="works_more">Show more</string>
+    <string name="works_phone_order">Enter a phone order</string>
+    <string name="works_sell_title">Sales</string>
 </resources>

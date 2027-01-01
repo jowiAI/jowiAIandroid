@@ -68,6 +68,8 @@ sealed interface MarketDest {
     data object Calendar : MarketDest
     /** "Tedarikçilerim" (ledger 308): the buyer's own firms. */
     data object Suppliers : MarketDest
+    /** Alımlar (`buy`) / Satışlar (`sell`) — ledger 314. */
+    data class Works(val side: String) : MarketDest
     /** The carrier seat's board. */
     data object Cargo : MarketDest
     /** Rotalar — the carrier's runs per vehicle and day, off the Kargo toolbar (2026-10-03). */
@@ -126,6 +128,8 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
     val deskVm: PanelDeskViewModel = viewModel()
     // ledger 299: the invitation a `request` target named — Teklif istekleri opens on its pile and card, once
     var quotesFocus by remember { mutableStateOf<String?>(null) }
+    // Teklif istekleri opened from a Satışlar card goes back there, once (ledger 314)
+    var quotesBack by remember { mutableStateOf<MarketDest>(MarketDest.Home) }
     // a tapped push (ledger 45): the first scope's screen, which re-reads on appear
     val openScope by PushService.openScope.collectAsState()
     LaunchedEffect(openScope) {
@@ -162,6 +166,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             MarketDest.CargoRuns -> MarketDest.Cargo
             MarketDest.CargoFleet -> MarketDest.Cargo
             is MarketDest.Crew -> MarketDest.Cargo
+            MarketDest.Quotes -> quotesBack.also { quotesBack = MarketDest.Home }
             else -> MarketDest.Home
         }
     }
@@ -186,6 +191,14 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         is MarketDest.Ledger -> LedgerScreen(ledgerVm, d.firm, onBack = { dest = d.back })
         MarketDest.Calendar -> CalendarScreen(calendarVm, onBack = { dest = MarketDest.Home })
         MarketDest.Suppliers -> SuppliersScreen(onBack = { dest = MarketDest.Home })
+        is MarketDest.Works -> WorksScreen(d.side, quotesVm.phoneForm, onBack = { dest = MarketDest.Home }) { t ->
+            // the job's own page, at the step the server names
+            when (t.kind) {
+                "order" -> dest = MarketDest.Stage(t.id, d, t.step, t.lineId)
+                "list" -> dest = MarketDest.ListDetail(t.id, back = d, step = t.step)
+                "request" -> { quotesFocus = t.id; quotesBack = d; dest = MarketDest.Quotes }
+            }
+        }
         MarketDest.Cargo -> CarrierScreen(
             cargoVm, onBack = { dest = MarketDest.Home }, onRuns = { dest = MarketDest.CargoRuns }, onFleet = { dest = MarketDest.CargoFleet },
             onCrew = { sh -> sh.id?.let { dest = MarketDest.Crew(it, sh.number) } },
@@ -261,7 +274,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             onOpenList = { id -> dest = MarketDest.ListDetail(id, back = d.copy(step = "")) },
             onCari = { dest = MarketDest.Ledger(it, d.copy(step = "")) },
         )
-        MarketDest.Quotes -> ConsoleSub(stringResource(R.string.quotes_title), { dest = MarketDest.Home }, onRefresh = { quotesVm.load() }) {
+        MarketDest.Quotes -> ConsoleSub(stringResource(R.string.quotes_title), { dest = quotesBack; quotesBack = MarketDest.Home }, onRefresh = { quotesVm.load() }) {
             QuotesScreen(
                 quotesVm,
                 focus = quotesFocus, onFocused = { quotesFocus = null },
@@ -400,6 +413,9 @@ private fun MarketHome(
             val doors = buildList {
                 // Onaylar leads — and only when something waits there
                 if (nApprovals > 0) add(DeskDoor(stringResource(R.string.approvals_title), WorkisIcons.Checklist, nApprovals, null, MarketDest.Approvals))
+                // one page per side (ledger 314), ahead of the older doors — which stay for now
+                if (c.isBuyer) add(DeskDoor(stringResource(R.string.works_buy_title), WorkisIcons.Bag, null, null, MarketDest.Works("buy")))
+                if (c.isSeller) add(DeskDoor(stringResource(R.string.works_sell_title), WorkisIcons.Tag, null, null, MarketDest.Works("sell")))
                 if (c.isSeller) add(DeskDoor(stringResource(R.string.quotes_title), WorkisIcons.Sparkle, openInv, quotesBadge, MarketDest.Quotes))
                 if (c.isCarrier) add(DeskDoor(stringResource(R.string.cargo_title), WorkisIcons.Truck, cargoVm.board?.panelCount, newLine(badgesVm.page("kargo")), MarketDest.Cargo))
                 add(DeskDoor(stringResource(R.string.orders_screen_title), WorkisIcons.DocText, ordersVm.orderCount, unread.takeIf { it > 0 }?.let { "$it $unreadWord" }, MarketDest.Orders))

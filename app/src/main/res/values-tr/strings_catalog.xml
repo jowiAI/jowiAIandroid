@@ -2338,4 +2338,9 @@
     <string name="withdraw_confirm">Teklifler yayından kalkar ve aile incelemeye döner. Devam edilsin mi?</string>
     <string name="withdraw_family">İncelemeye geri al</string>
     <string name="withholding_label">stopaj</string>
+    <string name="works_buy_title">Alımlar</string>
+    <string name="works_empty">Bu bölümde iş yok.</string>
+    <string name="works_more">Daha fazla göster</string>
+    <string name="works_phone_order">Telefon siparişi gir</string>
+    <string name="works_sell_title">Satışlar</string>
 </resources>
