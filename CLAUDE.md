@@ -503,6 +503,21 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `listed` closes the save; no reading in the answer = the older multipart save with the file. Invoice: four required fields, JSON.
   A refusal's sentence stays in the sheet; success closes it and `notice` is the page's note. Not read: `limits`, `not_in_list` /
   `action: addSupplier` in Jowi's answer and in `quote-from`.
+- A phone order on its card (ledger 310, `ui/screens/partner/PhoneCardBlock.kt` + `data/PhoneCardModels.kt`; Django
+  `2026-12-31_telefon_siparisi_karti.md`): `order.phone` (`PhoneCardTolerant`; anything but an object = no block) → ONE block under
+  the origin line on the orders card and in the head of the order's page. `phone.text` in ink with a faint tag at its right — the
+  seller `phone_card_record`, a buyer holding a `can…` `phone_card_right` (card) / `phone_card_right_note` (page); a RIGHT, never a
+  turn: no blue, no count (`turn` is not read). Buyer, page only: `phone_card_mine` and up to three neutral bordered buttons
+  (Onayla · Düzelt · Bizim değil), each asked first in a dialog (the last two with a note field; Düzelt waits for its words) → `POST
+  orders/{id}/phone/{accept|dispute|deny}/ {note?}`, the screen re-reads, a refusal's sentence stands under the block. Opening the
+  page while `state == "told"` posts `…/phone/seen/` once. Seller: `readyWarning` (triangle + words, beige), bordered
+  `phone_card_whats_app` (ACTION_VIEW `message.whatsapp` as sent) and `phone_card_share` (ACTION_SEND `message.text`), the message in
+  quotes (two lines on the card, whole on the page). `phone.url` is not opened.
+- A named firm not on the list (ledger 312, `NotInList.names` in `SupplierModels.kt`): `notInList[{name, …}]` on the LIVE `ask/`
+  answer (`JowiLine.notInList`) → under the last answer one accent line per name, "+ `supplier_add`: name", which opens
+  `SupplierAddSheet(prefill = name)` (the name stands in its search field); the line goes once that firm was added and at the next
+  question. The list's "kimden" dialog draws the same doors from `reading.notInList` under the reading and reads the sentence again
+  after an add. History rows carry none.
 - The door under Jowi's list answer (ledger 313, `JowiScreen.kt` `JowiLine.listWord`): the `ask/` answer and an `ask/history/` row carry
   `targetText` beside `listId` — printed on the door `listId` draws (the plain answer's and the match card's); absent or blank = the
   catalogue's `open_list`. `target` is not read for this door; a list landed by another door (build, collect) keeps the catalogue's word.

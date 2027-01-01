@@ -269,7 +269,7 @@ fun OrderStageScreen(
                         error = vm.ticks.error[id],
                     ) { value, note, reason -> vm.satisfaction(id, value, note, reason) }
                 }
-                StageHead(o, onOpenOrder)
+                StageHead(o, onOpenOrder) { vm.load(orderId) }
                 val steps = o.steps.orEmpty()
                 val job = o.job
                 val jobView: @Composable (OrderJob) -> Unit = { j ->
@@ -497,7 +497,7 @@ fun OrderStageScreen(
 // ---------- head: PO, role, parties, money, the walk, the sentence
 
 @Composable
-private fun StageHead(o: PartnerOrder, onSource: (String) -> Unit) {
+private fun StageHead(o: PartnerOrder, onSource: (String) -> Unit, onPhone: () -> Unit) {
     val colors = WorkisTheme.colors
     SurfaceCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -515,6 +515,7 @@ private fun StageHead(o: PartnerOrder, onSource: (String) -> Unit) {
         val names = listOfNotNull(o.buyer?.short, o.seller?.short).filter { it.isNotEmpty() }
         if (names.isNotEmpty()) Text(names.joinToString(" · "), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, maxLines = 2)
         OrderOriginLine(o, onSource)
+        PhoneCardBlock(o, page = true, onChange = onPhone)
         OrderNoteRows(o)
         // §7.1: a carrier moves the goods and never sees the money
         if (o.isCarrier) {

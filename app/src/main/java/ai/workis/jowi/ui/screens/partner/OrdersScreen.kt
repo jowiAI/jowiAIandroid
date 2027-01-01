@@ -620,6 +620,8 @@ private fun OrderCard(
             fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         OrderOriginLine(o)
+        // a phone order: the buyer's right / the seller's record and message (ledger 310)
+        PhoneCardBlock(o) { vm.load() }
         OrderNoteRows(o)
         // one order card, as the web's (2026-09-30): how it ships, how many lines
         val mode = o.deliveryMode?.takeIf { it.isNotEmpty() }

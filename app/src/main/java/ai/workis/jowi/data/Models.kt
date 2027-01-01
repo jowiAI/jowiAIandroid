@@ -549,6 +549,8 @@ data class AskResponse(
     @Serializable(with = FlexString::class) val listId: String? = null,
     /** Ledger 313: the word of the door `listId` draws ("Listeyi aç"), as sent; absent or empty = the catalogue's `open_list`. */
     @Serializable(with = FlexString::class) val targetText: String? = null,
+    /** Ledger 312: the firms the sentence named that are not on the buyer's list (`NotInList.names`), raw. */
+    val notInList: kotlinx.serialization.json.JsonElement? = null,
     // answer policy B: a stamp under the bubble; `kb` present → 👍/👎
     val label: String? = null,
     val kb: String? = null,

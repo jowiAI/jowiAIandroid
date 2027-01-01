@@ -383,6 +383,10 @@ interface WorkisApi {
     @POST("workis/orders/{id}/buy-again/ask/")
     suspend fun buyAgainAsk(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): BuyAgainResult
 
+    /** Ledger 310: the buyer's door on a phone order — `act` = seen | accept | dispute | deny, `{note}` only when written. */
+    @POST("workis/orders/{id}/phone/{act}/")
+    suspend fun orderPhoneAct(@Path("id") id: String, @Path("act") act: String, @Body body: kotlinx.serialization.json.JsonObject): kotlinx.serialization.json.JsonObject
+
     /** The buyer escrows the total — only while the card says `canFund`. */
     @POST("workis/orders/{id}/fund/")
     suspend fun orderFund(@Path("id") id: String): OrderFundResult

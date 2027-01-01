@@ -13,6 +13,16 @@ import kotlinx.serialization.json.booleanOrNull
  * drops a field, never the page.
  */
 
+/**
+ * The firms a sentence named that are not on the buyer's list (ledger 312): `notInList[{name, action {kind:
+ * "addSupplier", name}}]` on Jowi's answer and on a `quote-from` reading — no firm is born of a sentence, each
+ * name is a door to "Tedarikçi ekle". An odd entry is skipped, a name once; any other shape = none.
+ */
+object NotInList {
+    fun names(el: JsonElement?): List<String> =
+        (el as? JsonArray).orEmpty().mapNotNull { ((it as? JsonObject)?.get("name") as? JsonPrimitive)?.takeIf { n -> n.isString }?.content?.trim()?.takeIf { n -> n.isNotEmpty() } }.distinct()
+}
+
 private fun JsonObject.word(k: String): String = (this[k] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
 private fun JsonObject.flag(k: String): Boolean? = (this[k] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
 private fun JsonObject.obj(k: String): JsonObject? = this[k] as? JsonObject

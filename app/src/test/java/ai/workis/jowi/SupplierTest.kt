@@ -68,3 +68,13 @@ class SupplierTest {
         assertEquals("Eklendi", SupplierReply.from(obj("""{"success": true, "notice": "Eklendi", "supplier": {"key": "9", "name": "Z"}}""")).let { it.notice.takeIf { _ -> it.supplier?.key == "9" } })
     }
 }
+
+/** Ledger 312: `notInList` on Jowi's answer and on a quote-from reading. */
+class NotInListTest {
+    @org.junit.Test fun names() {
+        val el = kotlinx.serialization.json.Json.parseToJsonElement("""[{"name":"Ahmet Medikal","action":{"kind":"addSupplier","name":"Ahmet Medikal"}},7,{"name":""},{"x":1},{"name":" Ahmet Medikal "},{"name":"Bora"}]""")
+        org.junit.Assert.assertEquals(listOf("Ahmet Medikal", "Bora"), ai.workis.jowi.data.NotInList.names(el))
+        org.junit.Assert.assertEquals(emptyList<String>(), ai.workis.jowi.data.NotInList.names(null))
+        org.junit.Assert.assertEquals(emptyList<String>(), ai.workis.jowi.data.NotInList.names(kotlinx.serialization.json.JsonPrimitive("x")))
+    }
+}

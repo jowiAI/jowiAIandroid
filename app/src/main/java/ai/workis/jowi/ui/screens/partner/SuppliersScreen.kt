@@ -392,7 +392,7 @@ private fun SupplierPage(supplier: Supplier, onBack: () -> Unit, onChange: () ->
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SupplierAddSheet(onDismiss: () -> Unit, onDone: (String) -> Unit) {
+fun SupplierAddSheet(prefill: String = "", onDismiss: () -> Unit, onDone: (String) -> Unit) {
     val colors = WorkisTheme.colors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -400,7 +400,8 @@ fun SupplierAddSheet(onDismiss: () -> Unit, onDone: (String) -> Unit) {
     var file by remember { mutableStateOf<PlateFile?>(null) }
     var read by remember { mutableStateOf<PlateReading?>(null) }
     var reading by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    // a name the buyer already wrote (ledger 312) stands in the search field
+    var query by remember { mutableStateOf(prefill) }
     var hits by remember { mutableStateOf<List<SupplierHit>?>(null) }
     var company by remember { mutableStateOf("") }
     var taxNumber by remember { mutableStateOf("") }

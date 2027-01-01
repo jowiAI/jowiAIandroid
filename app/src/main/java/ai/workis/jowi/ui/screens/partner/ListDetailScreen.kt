@@ -1,5 +1,6 @@
 package ai.workis.jowi.ui.screens.partner
 
+import androidx.compose.material.icons.filled.Add
 import ai.workis.jowi.data.WorkisClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1419,6 +1420,8 @@ private fun QuoteFromDialog(q: ai.workis.jowi.data.PLQuoteFrom, vm: ListDetailVi
     val choices = shown?.takeIf { it.ask.isNullOrEmpty() }?.let { ai.workis.jowi.data.QuoteFromChoices.of(it.choices) }.orEmpty()
     val record = shown?.takeIf { it.ask.isNullOrEmpty() }?.record
         ?.let { ai.workis.jowi.data.QuoteFromChoices.merged(it, choices, unticked, shown.saidOnly == true) }
+    // ledger 312: a named firm not on the buyer's list is a door to "Tedarikçi ekle"; the sentence is read again after
+    var adding by remember { mutableStateOf<String?>(null) }
     fun read() {
         val sent = text
         if (busy || sent.isBlank()) return
@@ -1448,6 +1451,15 @@ private fun QuoteFromDialog(q: ai.workis.jowi.data.PLQuoteFrom, vm: ListDetailVi
                     if (ask.isNotEmpty()) Text(ask, fontSize = 14.sp, lineHeight = 20.sp, color = colors.ink)
                     else Text(r.summary.orEmpty(), fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, color = colors.ink)
                     r.warning?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint) }
+                    ai.workis.jowi.data.NotInList.names(r.notInList).forEach { name ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(enabled = !busy, role = Role.Button) { adding = name },
+                        ) {
+                            Icon(androidx.compose.material.icons.Icons.Filled.Add, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+                            Text(stringResource(R.string.supplier_add) + ": " + name, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
+                        }
+                    }
                     if (choices.isNotEmpty()) {
                         r.choose?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted) }
                         choices.forEach { c ->
@@ -1480,6 +1492,7 @@ private fun QuoteFromDialog(q: ai.workis.jowi.data.PLQuoteFrom, vm: ListDetailVi
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel), color = colors.muted) } },
     )
+    adding?.let { name -> SupplierAddSheet(prefill = name, onDismiss = { adding = null }) { adding = null; read() } }
 }
 
 /**

@@ -174,6 +174,8 @@ data class OrderContractBadge(val version: Int? = null, val status: String? = nu
 data class PartnerOrder(
     /** Ledger 306: where it came from — a field of its own, never read out of the name. */
     @Serializable(with = OriginTolerant::class) val origin: Origin? = null,
+    /** Ledger 310: a phone order's block — the buyer's right, the seller's record and message; null on any other order. */
+    @Serializable(with = PhoneCardTolerant::class) val phone: PhoneCard? = null,
     /** Ledger 306: the repeat purchases made from this order, newest first (the buyer's seat only). */
     @Serializable(with = ReordersTolerant::class) val reorders: List<Reorder>? = null,
     @Serializable(with = FlexString::class) val id: String? = null,

@@ -24,3 +24,21 @@ class ListDoorWordTest {
         assertNull(h.lines!![1].targetText)
     }
 }
+
+/** Ledger 310: `order.phone`, both seats; anything but an object = no block. */
+class PhoneCardTest {
+    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false; coerceInputValues = true }
+    private fun order(phone: String) = json.decodeFromString<ai.workis.jowi.data.PartnerOrder>("""{"id":5,"po":"WPO-1","role":"buyer","phone":$phone}""").phone
+
+    @Test fun buyer() {
+        val p = order("""{"state":"told","text":"Kontrol edin.","at":"2026-12-26T08:44:58+00:00","canAccept":true,"canDispute":true,"canDeny":true,"turn":false,"url":"https://workis.ai/x/"}""")!!
+        assertEquals("told", p.state); assertEquals(true, p.mine); assertEquals("", p.whatsapp)
+    }
+
+    @Test fun seller() {
+        val p = order("""{"state":"seen","text":"Alıcı: bağlantı açıldı","message":{"text":"m","url":"u","whatsapp":"https://wa.me/90?text=m"},"readyWarning":""}""")!!
+        assertEquals(false, p.mine); assertEquals("m", p.messageText); assertEquals("https://wa.me/90?text=m", p.whatsapp); assertEquals("", p.readyWarning)
+    }
+
+    @Test fun none() { assertNull(order("null")); assertNull(order("\"x\"")); assertNull(order("[]")) }
+}

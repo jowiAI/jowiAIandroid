@@ -1,5 +1,6 @@
 package ai.workis.jowi.ui.screens
 
+import androidx.compose.material.icons.filled.Add
 import ai.workis.jowi.data.WorkisClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -240,6 +241,7 @@ data class JowiLine(
     val kb: String? = null, // session key → thumbs
     val verdict: String? = null, // "thanks" | "already"
     val listId: String? = null, // a chat-born purchase list → "Listeyi aç"
+    val notInList: List<String> = emptyList(), // named firms not on the buyer's list → "Tedarikçi ekle: name" (ledger 312), the live answer only
     val listWord: String? = null, // the server's word for that door (`targetText`, ledger 313); null = the catalogue's
     val next: AskNext? = null, // the step after a technical answer
     val scene: String? = null, // a launch scene answered (2026-09-27)
@@ -320,6 +322,12 @@ class JowiViewModel : ViewModel() {
 
     /** A chat-born list opened from the thread — the native list detail as a cover. */
     var openList by mutableStateOf<String?>(null)
+    /** Ledger 312: the name whose add sheet is open, with its line. */
+    var addSupplier by mutableStateOf<Pair<Long, String>?>(null)
+    fun supplierAdded(lineId: Long, name: String) {
+        val i = lines.indexOfFirst { it.id == lineId }
+        if (i >= 0) lines[i] = lines[i].copy(notInList = lines[i].notInList - name)
+    }
 
     /** "Tekrar al" on an order card (ledger 172): the sheet over the thread; "Listeyi aç" → [openList]. */
     var buyAgain by mutableStateOf<ai.workis.jowi.ui.screens.partner.BuyAgainTarget?>(null)
@@ -1020,6 +1028,7 @@ class JowiViewModel : ViewModel() {
                     source = r.source, surface = r.surface, match = match, label = r.label, kb = r.kb,
                     handedOff = r.handedOff == true || r.source == "handoff",
                     listId = r.listId?.takeIf { it.isNotEmpty() }, listWord = r.targetText?.takeIf { it.isNotBlank() }, next = r.next,
+                    notInList = ai.workis.jowi.data.NotInList.names(r.notInList),
                     scene = r.scene, nextScene = r.nextScene?.takeIf { it.isNotEmpty() },
                     // a match's chips belong to its card (AskMatch.options), not the clarify set
                     options = asked ?: r.options?.takeIf { it.isNotEmpty() && r.kind != "match" },
@@ -1231,6 +1240,9 @@ fun JowiScreen(photo: Boolean = false, ordersPage: Boolean = false, vm: JowiView
         val ledgerVm: ai.workis.jowi.ui.screens.partner.LedgerViewModel = viewModel()
         ai.workis.jowi.ui.screens.partner.LedgerScreen(ledgerVm, firm, onBack = { cariFirm = null })
         return
+    }
+    vm.addSupplier?.let { (lineId, name) ->
+        ai.workis.jowi.ui.screens.partner.SupplierAddSheet(prefill = name, onDismiss = { vm.addSupplier = null }) { vm.addSupplier = null; vm.supplierAdded(lineId, name) }
     }
     vm.openList?.let { id ->
         // Android's back closes the list, back to the thread (not out of the tab)
@@ -1760,6 +1772,18 @@ private fun ReplyBubble(line: JowiLine, vm: JowiViewModel, onFocusAsk: () -> Uni
                                 stringResource(if (onCard) R.string.jowi_source_to_list else R.string.add_to_list),
                                 fontSize = 13.sp, lineHeight = 18.sp, fontWeight = if (onCard) FontWeight.Medium else FontWeight.SemiBold, color = tint,
                             )
+                        }
+                    }
+                    // the last answer named firms that are not on the buyer's list: each is a door to
+                    // "Tedarikçi ekle" (ledger 312) — gone once added, and at the next question
+                    if (vm.isLastReply(line)) line.notInList.forEach { name ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable { vm.addSupplier = line.id to name }.padding(vertical = 4.dp),
+                        ) {
+                            Icon(androidx.compose.material.icons.Icons.Filled.Add, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.supplier_add) + ": " + name, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
                         }
                     }
                     // the chat-born list opens natively; else the step after a technical answer
