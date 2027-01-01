@@ -28,6 +28,8 @@ data class Work(
     val whoLabel: String,
     /** The order's own card (an `order` kind only) — the phone block reads it. */
     val order: PartnerOrder?,
+    /** The `lists/` row as it is (a `list` kind only, ledger 315) — its swipes and copy row are drawn from `can…`. */
+    val list: PurchaseListRow? = null,
 ) {
     val key: String get() = "$kind:$id"
 
@@ -51,6 +53,7 @@ data class Work(
                 nextEl?.let { runCatching { WorkisJson.decodeFromJsonElement(OrderNext.serializer(), it) }.getOrNull() },
                 nextEl?.word("whoLabel").orEmpty(),
                 (o["order"] as? JsonObject)?.let { runCatching { WorkisJson.decodeFromJsonElement(PartnerOrder.serializer(), it) }.getOrNull() },
+                (o["list"] as? JsonObject)?.let { runCatching { WorkisJson.decodeFromJsonElement(PurchaseListRow.serializer(), it) }.getOrNull() },
             )
         }
     }
@@ -62,6 +65,10 @@ data class WorksSegment(val key: String, val label: String, val count: Int) {
 }
 
 data class WorksPage(val segment: String, val segments: List<WorksSegment>, val items: List<Work>, val nextOffset: Int?) {
+    /** The Panel door's words (ledger 315): the two OPEN segments in the server's labels, "Teklifte 8 · Siparişte 11"; a segment at 0 is left out, nothing open = null. */
+    val doorLine: String?
+        get() = segments.filter { it.key != "done" && it.count > 0 }.joinToString(" · ") { it.label.ifEmpty { it.key } + " " + it.count }.ifEmpty { null }
+
     companion object {
         fun from(o: JsonObject): WorksPage = WorksPage(
             o.word("segment"),

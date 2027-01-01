@@ -67,6 +67,18 @@ class WorksTest {
         assertEquals("Taslak", p.items[1].label); assertEquals(false, p.items[1].next!!.mine)
     }
 
+    @Test fun doorLineAndListRow() {
+        val p = ai.workis.jowi.data.WorksPage.from(Json.parseToJsonElement("""{"segment":"quoting",
+          "segments":[{"key":"quoting","label":"Teklifte","count":8},{"key":"ordered","label":"Siparişte","count":11},{"key":"done","label":"Biten","count":40}],
+          "items":[{"kind":"list","id":9,"title":"Eldiven","list":{"id":9,"title":"Eldiven","status":"draft","canArchive":true,"canCopy":false}},
+                   {"kind":"list","id":10,"title":"x","list":"odd"}]}""") as kotlinx.serialization.json.JsonObject)
+        assertEquals("Teklifte 8 · Siparişte 11", p.doorLine)
+        assertEquals(true, p.items[0].list!!.canArchive); assertEquals("9", p.items[0].list!!.id)
+        assertNull(p.items[1].list)
+        val q = ai.workis.jowi.data.WorksPage.from(Json.parseToJsonElement("""{"segments":[{"key":"quoting","label":"Teklifte","count":0},{"key":"done","label":"Biten","count":3}]}""") as kotlinx.serialization.json.JsonObject)
+        assertNull(q.doorLine)
+    }
+
     @Test fun lastPage() {
         val p = ai.workis.jowi.data.WorksPage.from(Json.parseToJsonElement("""{"segment":"done","items":[],"nextOffset":null}""") as kotlinx.serialization.json.JsonObject)
         assertNull(p.nextOffset); assertEquals(0, p.items.size)

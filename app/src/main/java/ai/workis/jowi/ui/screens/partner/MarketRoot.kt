@@ -70,6 +70,8 @@ sealed interface MarketDest {
     data object Suppliers : MarketDest
     /** Alımlar (`buy`) / Satışlar (`sell`) — ledger 314. */
     data class Works(val side: String) : MarketDest
+    /** "Arşivlenen taslaklar" off Alımlar (ledger 315). */
+    data object ArchivedLists : MarketDest
     /** The carrier seat's board. */
     data object Cargo : MarketDest
     /** Rotalar — the carrier's runs per vehicle and day, off the Kargo toolbar (2026-10-03). */
@@ -130,6 +132,8 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
     var quotesFocus by remember { mutableStateOf<String?>(null) }
     // Teklif istekleri opened from a Satışlar card goes back there, once (ledger 314)
     var quotesBack by remember { mutableStateOf<MarketDest>(MarketDest.Home) }
+    // the order book opened by a works page's magnifier goes back there (ledger 315)
+    var ordersBack by remember { mutableStateOf<MarketDest>(MarketDest.Home) }
     // a tapped push (ledger 45): the first scope's screen, which re-reads on appear
     val openScope by PushService.openScope.collectAsState()
     LaunchedEffect(openScope) {
@@ -167,15 +171,19 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
             MarketDest.CargoFleet -> MarketDest.Cargo
             is MarketDest.Crew -> MarketDest.Cargo
             MarketDest.Quotes -> quotesBack.also { quotesBack = MarketDest.Home }
+            MarketDest.Orders -> ordersBack.also { ordersBack = MarketDest.Home }
+            MarketDest.ArchivedLists -> MarketDest.Works("buy")
             else -> MarketDest.Home
         }
     }
     // ledger 223: entering a door's page reads its notices (the server's page names)
     LaunchedEffect(dest) {
         badgesVm.seen(
-            when (dest) {
+            when (val d = dest) {
                 MarketDest.Quotes -> "quotes"
                 MarketDest.Lists -> "lists"
+                // ledger 315: Alımlar reads the lists page's notices, Satışlar the quotes page's
+                is MarketDest.Works -> if (d.side == "sell") "quotes" else "lists"
                 MarketDest.Cargo -> "kargo"
                 MarketDest.Catalog -> "products"
                 else -> null
@@ -191,7 +199,15 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         is MarketDest.Ledger -> LedgerScreen(ledgerVm, d.firm, onBack = { dest = d.back })
         MarketDest.Calendar -> CalendarScreen(calendarVm, onBack = { dest = MarketDest.Home })
         MarketDest.Suppliers -> SuppliersScreen(onBack = { dest = MarketDest.Home })
-        is MarketDest.Works -> WorksScreen(d.side, quotesVm.phoneForm, onBack = { dest = MarketDest.Home }) { t ->
+        MarketDest.ArchivedLists -> ConsoleSub(stringResource(R.string.lists_archived_title), { dest = MarketDest.Works("buy") }) {
+            ListsScreen(listsVm, archivedOnly = true) { dest = MarketDest.ListDetail(it, back = MarketDest.ArchivedLists) }
+        }
+        is MarketDest.Works -> WorksScreen(
+            d.side, quotesVm.phoneForm, onBack = { dest = MarketDest.Home },
+            // the order book: every order, searched and filtered (the old Siparişler page)
+            onSearch = { ordersVm.fresh(); ordersBack = d; dest = MarketDest.Orders },
+            onArchived = { dest = MarketDest.ArchivedLists },
+        ) { t ->
             // the job's own page, at the step the server names
             when (t.kind) {
                 "order" -> dest = MarketDest.Stage(t.id, d, t.step, t.lineId)
@@ -210,7 +226,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         MarketDest.CargoFleet -> CarrierFleetScreen(onBack = { dest = MarketDest.Cargo })
         MarketDest.Orders -> OrdersScreen(
             ordersVm,
-            onBack = { dest = MarketDest.Home },
+            onBack = { dest = ordersBack; ordersBack = MarketDest.Home },
             onThread = { o -> o.id?.let { dest = MarketDest.Thread(ThreadDoor.Order(it), MarketDest.Orders) } },
             onContract = { o -> o.id?.let { dest = MarketDest.Contract(it, MarketDest.Orders, o.role) } },
             // the card's band opens the page at the step the server names (ledger 299)
@@ -324,6 +340,9 @@ private fun MarketHome(
         scope.launch { deskVm.loadHistory(); onHistory() }
         // Jowi speaks first (ledger 54): the buyer's due-now nudges — a failed read draws nothing
         scope.launch { deskVm.loadNudges(company.isBuyer) }
+        // ledger 315: the two doors' words
+        if (company.isBuyer) scope.launch { deskVm.loadWorks("buy") }
+        if (company.isSeller) scope.launch { deskVm.loadWorks("sell") }
     }
     LaunchedEffect(c?.isBuyer, c?.isSeller, c?.isCarrier) { if (c != null) load(c) }
     if (phoneOrder) quotesVm.phoneForm?.let { f -> PhoneOrderSheet(f, onOpened = { c?.let { load(it) } }) { phoneOrder = false } }
@@ -410,19 +429,23 @@ private fun MarketHome(
             // the quotes door says what it counts: the invitations' unread messages, then the page's own notices
             val (quoteMsgs, quoteRest) = (badgesVm.badges ?: ai.workis.jowi.data.PartnerBadges()).quotesSplit(quotesVm.invitations.orEmpty().map { it.id })
             val quotesBadge = listOfNotNull(quoteMsgs.takeIf { it > 0 }?.let { "$it $unreadWord" }, newLine(quoteRest)).joinToString(" · ").ifEmpty { null }
+            // unread yazışma on the orders of each side (the cards' own counts say whose they are)
+            fun msgs(role: String): String? = orders.orEmpty().filter { it.role == role }.sumOf { it.unread ?: 0 }.takeIf { it > 0 }?.let { "$it $unreadWord" }
             val doors = buildList {
                 // Onaylar leads — and only when something waits there
                 if (nApprovals > 0) add(DeskDoor(stringResource(R.string.approvals_title), WorkisIcons.Checklist, nApprovals, null, MarketDest.Approvals))
-                // one page per side (ledger 314), ahead of the older doors — which stay for now
-                if (c.isBuyer) add(DeskDoor(stringResource(R.string.works_buy_title), WorkisIcons.Bag, null, null, MarketDest.Works("buy")))
-                if (c.isSeller) add(DeskDoor(stringResource(R.string.works_sell_title), WorkisIcons.Tag, null, null, MarketDest.Works("sell")))
-                if (c.isSeller) add(DeskDoor(stringResource(R.string.quotes_title), WorkisIcons.Sparkle, openInv, quotesBadge, MarketDest.Quotes))
+                // one page per side (ledgers 314 / 315): lists, orders and quote requests are its cards. The door says
+                // the two open segments as the server counts them; the old doors' unread words only until that is read
+                if (c.isBuyer) add(DeskDoor(stringResource(R.string.works_buy_title), WorkisIcons.Bag, null,
+                    deskVm.worksBuy?.doorLine ?: listOfNotNull(newLine(badgesVm.page("lists")), msgs("buyer")).joinToString(" · ").ifEmpty { null }, MarketDest.Works("buy")))
+                if (c.isSeller) add(DeskDoor(stringResource(R.string.works_sell_title), WorkisIcons.Tag, null,
+                    deskVm.worksSell?.doorLine ?: listOfNotNull(quotesBadge, msgs("seller")).joinToString(" · ").ifEmpty { null }, MarketDest.Works("sell")))
                 if (c.isCarrier) add(DeskDoor(stringResource(R.string.cargo_title), WorkisIcons.Truck, cargoVm.board?.panelCount, newLine(badgesVm.page("kargo")), MarketDest.Cargo))
-                add(DeskDoor(stringResource(R.string.orders_screen_title), WorkisIcons.DocText, ordersVm.orderCount, unread.takeIf { it > 0 }?.let { "$it $unreadWord" }, MarketDest.Orders))
+                // the carrier is not in `works/`: its orders keep their own door
+                if (c.isCarrier) add(DeskDoor(stringResource(R.string.orders_screen_title), WorkisIcons.DocText, ordersVm.orderCount, unread.takeIf { it > 0 }?.let { "$it $unreadWord" }, MarketDest.Orders))
                 // ledger 262: the seller's own start (a customer on the line) — a door of the Panel, only while the
                 // server says `can`; it opens the sheet, not a page
                 if (c.isSeller && quotesVm.phoneForm?.can == true) add(DeskDoor(stringResource(R.string.phone_order_title), WorkisIcons.Phone, null, null, MarketDest.Home) { phoneOrder = true })
-                if (c.isBuyer) add(DeskDoor(stringResource(R.string.panel_lists_door), WorkisIcons.Tray, lists?.size, newLine(badgesVm.page("lists")), MarketDest.Lists))
                 // the buyer's own firms (ledger 308): always listed when a request is written
                 if (c.isBuyer) add(DeskDoor(stringResource(R.string.suppliers_title), WorkisIcons.Building, null, null, MarketDest.Suppliers))
                 // Ürünler for every firm that buys or sells (ledger 207): the catalogue for a seller, where selling

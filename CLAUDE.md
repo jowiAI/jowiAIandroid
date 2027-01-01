@@ -531,6 +531,16 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   while `nextOffset` stands (rows joined by `kind:id`); Satışlar ends with "+ `works_phone_order`" while the phone form says `can`
   (after an order the page shows `ordered`); empty = `works_empty`. Pull to refresh, `RereadOnReturn`, `ChangesWatch("orders")`; a
   re-read asks for as many rows as stand (20 … 50). No Jowi screen labels yet.
+  Ledger 315: the two pages TOOK OVER — the Panel draws no "Siparişler" / "Listeler" / "Teklif istekleri" door for a buyer or a seller
+  (a CARRIER keeps Siparişler; "Telefon siparişi" stays; the old pages still stand behind targets and pushes). The door's words are
+  `WorksPage.doorLine` — the two open segments, server's label + count, a 0 left out (`PanelDeskViewModel.loadWorks`, `works/?limit=1`
+  per side at the Panel's load); until read, the old doors' unread words ("N yeni", "N mesaj" per role). Entering Alımlar posts
+  `badges/seen/` for `lists`, Satışlar for `quotes`; the page also watches that scope. A `list` card carries `list` (the `lists/` row,
+  `Work.list`): ONE trailing swipe (`SwipeRow`) — Arşivle (`canArchive`) | Yeniden dene (`canRetry`) | Talebi geri çek (`canWithdraw`:
+  the swipe arms, `WithdrawButton` under the card posts), `CopyAsDraftButton` on `canCopy` (opens the new draft); a refusal is the
+  beige `NoteBand` on top. Bar: the magnifier → the order book (`MarketDest.Orders`, back to this page once, `ordersBack`) and, on
+  Alımlar, "+" (`WorksNewMenu`: spec PDF · sample; then Teklifte is shown). Alımlar › Teklifte ends with "Arşivlenen taslaklar" →
+  `MarketDest.ArchivedLists` (`ListsScreen(archivedOnly = true)`).
 - The door under Jowi's list answer (ledger 313, `JowiScreen.kt` `JowiLine.listWord`): the `ask/` answer and an `ask/history/` row carry
   `targetText` beside `listId` — printed on the door `listId` draws (the plain answer's and the match card's); absent or blank = the
   catalogue's `open_list`. `target` is not read for this door; a list landed by another door (build, collect) keeps the catalogue's word.

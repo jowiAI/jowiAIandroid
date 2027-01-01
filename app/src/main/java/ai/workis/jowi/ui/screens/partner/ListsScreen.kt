@@ -186,7 +186,7 @@ fun ListsMenu(vm: ListsViewModel) {
 
 /** Listeler — rows; lists still in the pipeline re-fetch every 4 s (the web polls the same way). */
 @Composable
-fun ListsScreen(vm: ListsViewModel, onOpen: (String) -> Unit) {
+fun ListsScreen(vm: ListsViewModel, archivedOnly: Boolean = false, onOpen: (String) -> Unit) {
     val colors = WorkisTheme.colors
     val jowiCtx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
@@ -208,15 +208,16 @@ fun ListsScreen(vm: ListsViewModel, onOpen: (String) -> Unit) {
         while (lists?.any { it.isWorking && it.stuck != true } == true) { delay(4_000); vm.load() }
     }
     // "Arşivlenen taslaklar" is the same screen over the archived drafts
-    var showArchived by remember { mutableStateOf(false) }
+    // `archivedOnly` (ledger 315): opened from Alımlar — the page's own bar is the way back
+    var showArchived by remember { mutableStateOf(archivedOnly) }
     // the row whose "Talebi geri çek" was pressed once (the swipe) — waits for the second press
     var armedWithdraw by remember { mutableStateOf<String?>(null) }
-    BackHandler(enabled = showArchived) { showArchived = false }
+    BackHandler(enabled = showArchived && !archivedOnly) { showArchived = false }
     if (showArchived) {
         LaunchedEffect(Unit) { vm.loadArchived() }
         val archived = vm.archived
         LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item {
+            if (!archivedOnly) item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { showArchived = false }.padding(vertical = 2.dp)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
@@ -307,7 +308,7 @@ fun ListsScreen(vm: ListsViewModel, onOpen: (String) -> Unit) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SwipeRow(
+internal fun SwipeRow(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tint: androidx.compose.ui.graphics.Color,

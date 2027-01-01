@@ -95,6 +95,18 @@ import java.util.Locale
  * notification for Jowi's line, the newest movement for the empty day.
  */
 class PanelDeskViewModel : ViewModel() {
+    /** Ledger 315: the doors' words — one card asked per side, the segments' counts come with it. */
+    var worksBuy by mutableStateOf<ai.workis.jowi.data.WorksPage?>(null)
+        private set
+    var worksSell by mutableStateOf<ai.workis.jowi.data.WorksPage?>(null)
+        private set
+
+    suspend fun loadWorks(side: String) {
+        val (r, _) = ai.workis.jowi.data.partnerCall(Graph.language.value) { Graph.api.works(side, null, null, 1) }
+        val p = r?.let(ai.workis.jowi.data.WorksPage::from) ?: return
+        if (side == "sell") worksSell = p else worksBuy = p
+    }
+
     var history by mutableStateOf<List<AskLine>?>(null)
         private set
 
