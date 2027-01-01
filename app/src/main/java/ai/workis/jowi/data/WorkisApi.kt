@@ -970,6 +970,49 @@ interface WorkisApi {
     @POST("workis/lists/{id}/items/")
     suspend fun listAddProduct(@Path("id") id: String, @Body body: kotlinx.serialization.json.JsonObject): ListItemAdded
 
+    // "Tedarikçilerim" (ledgers 308 / 309): every door answers a raw object, read by hand in SupplierModels.kt.
+    // A key may hold a colon ("vp:…"); it is written into the path as it is.
+    @GET("workis/suppliers/")
+    suspend fun suppliers(): kotlinx.serialization.json.JsonObject
+
+    /** `{invoice{…}, email?, phone?, note?}` | `{reading, …}` → `{success, supplier, created, joined, already, notice}`. */
+    @POST("workis/suppliers/")
+    suspend fun supplierSave(@Body body: kotlinx.serialization.json.JsonObject): kotlinx.serialization.json.JsonObject
+
+    /** The older road: the plate itself (PDF / JPG / PNG, ≤ 5 MB) with the buyer's own words. */
+    @Multipart
+    @POST("workis/suppliers/")
+    suspend fun supplierSavePlate(
+        @Part plate: okhttp3.MultipartBody.Part,
+        @PartMap fields: Map<String, @JvmSuppressWildcards okhttp3.RequestBody>,
+    ): kotlinx.serialization.json.JsonObject
+
+    @Multipart
+    @POST("workis/suppliers/read-plate/")
+    suspend fun supplierReadPlate(@Part plate: okhttp3.MultipartBody.Part): kotlinx.serialization.json.JsonObject
+
+    /** `{taxNumber}` | `{name}` → `{firms[{key, name, listed, canAdd}]}`. */
+    @POST("workis/suppliers/lookup/")
+    suspend fun supplierLookup(@Body body: kotlinx.serialization.json.JsonObject): kotlinx.serialization.json.JsonObject
+
+    @POST("workis/suppliers/add/")
+    suspend fun supplierJoin(@Body body: kotlinx.serialization.json.JsonObject): kotlinx.serialization.json.JsonObject
+
+    /** `{only}`; only the seat that binds the firm may write it (403 `seat`). */
+    @POST("workis/suppliers/default/")
+    suspend fun supplierDefault(@Body body: kotlinx.serialization.json.JsonObject): kotlinx.serialization.json.JsonObject
+
+    @POST("workis/suppliers/{key}/")
+    suspend fun supplierEdit(@Path("key") key: String, @Body body: kotlinx.serialization.json.JsonObject): kotlinx.serialization.json.JsonObject
+
+    @Multipart
+    @POST("workis/suppliers/{key}/plate/")
+    suspend fun supplierPlate(@Path("key") key: String, @Part plate: okhttp3.MultipartBody.Part): kotlinx.serialization.json.JsonObject
+
+    /** Closes the bond; the record, the past requests and the orders stay. */
+    @POST("workis/suppliers/{key}/remove/")
+    suspend fun supplierRemove(@Path("key") key: String): kotlinx.serialization.json.JsonObject
+
     @GET("workis/lists/items/{id}/variants/")
     suspend fun listItemVariants(@Path("id") id: String, @Query("cpid") cpid: String): PLVariantList
 

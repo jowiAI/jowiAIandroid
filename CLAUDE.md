@@ -473,13 +473,36 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   card per product (no number, no dot, no kiremit frame): name 16 semibold (the bound product's name, till then the row's own words)
   with the amount door on its right; "`row_you_wrote`: “typed”" + requirements (`asked_label` instead when `list.origin.kind` is not
   `request`); the variant chip — bordered, neutral: "`variant_label` <chosen> ⌄" when `complete`, else `variant_pick` (a product
-  bound) / `product_pick`, with `order_who_me` in blue before it on the FIRST waiting row only; more than one `selected.variants` →
-  a dropdown that writes `bind` with the `sku`, else the candidates sheet; the compliance chip at the line's end; Jowi's line; a
-  hairline and the firms (305: name left, its words right on the same line, a firm that cannot be asked at half strength); the small
-  delete link. NOT drawn on a draft row any more: the tick + price / "fiyat teklifle gelir", the SKU, the candidate's seller, "+n".
+  bound) / `product_pick`, with `order_who_me` in blue before it on the FIRST waiting row only; a dropdown that writes `bind` with the
+  `sku` when the row's FULL variant list holds more than one (ledger 308: `ListDetailViewModel.variantLists`, `GET
+  lists/items/{id}/variants/?cpid=` read once per bound row with `canChooseVariant` and `nVariants > 1` — `candidates[].variants` are
+  only the ones fitting the asked size and are never the menu), else the candidates sheet; the compliance chip at the line's end; Jowi's line; a
+  hairline and the firms (305: name left, its words right on the same line, a firm that cannot be asked at half strength; the ticked
+  circle is FILLED kiremit-400 with the tick inside), then "+ `supplier_add`" (the add sheet; the list re-reads). No "Sil" on the
+  card (ledger 309): the leading swipe is "acele", the trailing one deletes — asked first (`ConfirmDialog`), never a dismiss.
+  Beside the amount's words (still the door to the amount form, where the unit changes) `QtyStepper` on a row that has an amount:
+  ±1 in 1 … 99 999, shown at once (`qtySteps`), ONE `edit/ {qty}` after 0.7 s of rest, then the list re-reads. NOT drawn on a draft row any more: the tick + price / "fiyat teklifle gelir", the SKU, the candidate's seller, "+n".
   The page's one fill left the bar: `SendFoot` under the scroll — `SendSummary.lines` (the `blockers` while `ready == false` and any
   are named, else `text`) above `request_quotes` ("Teklif topla"), closed while `ready` is false (absent = open). Not built: the
-  − / + stepper, the head's "taslak · n ürün · n firma" line, a folded card, "+ Tedarikçi ekle".
+  head's "taslak · n ürün · n firma" line, a folded card.
+- "Tedarikçilerim" (ledgers 308 / 309, `ui/screens/partner/SuppliersScreen.kt` + `data/SupplierModels.kt`; Django
+  `2026-12-31_tedarikcilerim_api_bicimi.md`): the buyer's own firms — the record is shared, the BOND (list, e-mail, phone, note) is
+  the buyer's; nothing deletes a record. Every `suppliers/…` door answers a raw `JsonObject` read by hand (`supplierCall`: a 2xx with
+  `success: false` is a refusal). Panel door `suppliers_title` (`WorkisIcons.Building`) for a buyer after Listeler →
+  `MarketDest.Suppliers`. The page: `suppliers_intro`, one row per firm in the server's order — name, under it ONE line
+  (`Supplier.under`: `orders.text`, else `last.text`, else `doc.text`; + `why` when `canAsk` is false), at the right the short label
+  (`doc.short`, else `last.short`) — a door to the firm's page; last row and the bar's "+" = `supplier_add`. "Teklifler kimden
+  toplansın": two radio rows on `default.only`, a tap writes `suppliers/default/ {only}` at once; a refusal puts the choice back and
+  prints the sentence. Membership is never a label (`doc.state` only decides what is drawn). The firm's page: legal name, tax number,
+  tax office, every sentence; e-mail (not for `member`), phone, note + "Kaydet" (that page's fill, `suppliers/{key}/`); `invoice` /
+  `missing` → `supplier_plate_add` (multipart `plate`); `message.whatsapp` → ACTION_VIEW as sent; `supplier_remove` behind a
+  confirmation. `SupplierAddSheet` (also opened from a draft card): the search field (from 3 characters, 450 ms rest, `lookup/` with
+  `{taxNumber}` for 10 / 11 digits else `{name}`; a hit joins by `add/ {key}` only when `canAdd` and not `listed`), then Vergi levhası
+  | Fatura. Plate: the picked file (PDF / JPG / PNG ≤ 5 MB) goes at once to `read-plate/`; "Belgeden okunan" prints what the server
+  read and one of `supplier_read_new` / `_held` / `_listed`; the save sends `{reading, email?, phone?, note?}` — never the file again;
+  `listed` closes the save; no reading in the answer = the older multipart save with the file. Invoice: four required fields, JSON.
+  A refusal's sentence stays in the sheet; success closes it and `notice` is the page's note. Not read: `limits`, `not_in_list` /
+  `action: addSupplier` in Jowi's answer and in `quote-from`.
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
   JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`
   noted on that OkHttp thread), `POST workis/client-fault/ {kind: "decode", path (no query), method, hint}` — the hint is the JSON path +

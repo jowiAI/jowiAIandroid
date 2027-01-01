@@ -66,6 +66,8 @@ sealed interface MarketDest {
     /** `firm` = a `cariFirm` key (ledger 112): that one firm's accounts, back to the door that opened it. */
     data class Ledger(val firm: String? = null, val back: MarketDest = Home) : MarketDest
     data object Calendar : MarketDest
+    /** "Tedarikçilerim" (ledger 308): the buyer's own firms. */
+    data object Suppliers : MarketDest
     /** The carrier seat's board. */
     data object Cargo : MarketDest
     /** Rotalar — the carrier's runs per vehicle and day, off the Kargo toolbar (2026-10-03). */
@@ -183,6 +185,7 @@ fun MarketRoot(onAskJowi: () -> Unit = {}) {
         }
         is MarketDest.Ledger -> LedgerScreen(ledgerVm, d.firm, onBack = { dest = d.back })
         MarketDest.Calendar -> CalendarScreen(calendarVm, onBack = { dest = MarketDest.Home })
+        MarketDest.Suppliers -> SuppliersScreen(onBack = { dest = MarketDest.Home })
         MarketDest.Cargo -> CarrierScreen(
             cargoVm, onBack = { dest = MarketDest.Home }, onRuns = { dest = MarketDest.CargoRuns }, onFleet = { dest = MarketDest.CargoFleet },
             onCrew = { sh -> sh.id?.let { dest = MarketDest.Crew(it, sh.number) } },
@@ -404,6 +407,8 @@ private fun MarketHome(
                 // server says `can`; it opens the sheet, not a page
                 if (c.isSeller && quotesVm.phoneForm?.can == true) add(DeskDoor(stringResource(R.string.phone_order_title), WorkisIcons.Phone, null, null, MarketDest.Home) { phoneOrder = true })
                 if (c.isBuyer) add(DeskDoor(stringResource(R.string.panel_lists_door), WorkisIcons.Tray, lists?.size, newLine(badgesVm.page("lists")), MarketDest.Lists))
+                // the buyer's own firms (ledger 308): always listed when a request is written
+                if (c.isBuyer) add(DeskDoor(stringResource(R.string.suppliers_title), WorkisIcons.Building, null, null, MarketDest.Suppliers))
                 // Ürünler for every firm that buys or sells (ledger 207): the catalogue for a seller, where selling
                 // starts for a firm that only buys. The number is the PUBLISHED products, what waits in review is
                 // the badge (ledger 209); a firm that does not sell gets neither

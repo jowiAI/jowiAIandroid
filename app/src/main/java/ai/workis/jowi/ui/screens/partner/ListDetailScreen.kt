@@ -346,6 +346,52 @@ class ListDetailViewModel : ViewModel() {
         private set
 
     /** Every answered read lands here: a moved stage or status forgets the walk and the picks. */
+    /**
+     * Ledger 308: a bound draft row's FULL variant list (`GET lists/items/{id}/variants/?cpid=`), keyed "itemId/cpid"
+     * — the row's chip is a menu of it. `candidates[].variants` are only the variants fitting the asked size, so they
+     * are never the menu. Read once per row with the page, for rows with `canChooseVariant` and `nVariants > 1`.
+     */
+    var variantLists by mutableStateOf<Map<String, List<PLVariant>>>(emptyMap())
+        private set
+    private val variantsAsked = mutableSetOf<String>()
+
+    private fun readVariants(d: PurchaseListDetail) {
+        if (!d.isDraft) return
+        d.items.orEmpty().forEach { item ->
+            val itemId = item.id ?: return@forEach
+            val sel = item.selected ?: return@forEach
+            val cpid = sel.cpid ?: return@forEach
+            if (item.boundCpid == null || sel.canChooseVariant != true || (sel.nVariants ?: 0) <= 1) return@forEach
+            val k = "$itemId/$cpid"
+            if (!variantsAsked.add(k)) return@forEach
+            viewModelScope.launch {
+                val (r, _) = partnerCall(lang) { Graph.api.listItemVariants(itemId, cpid) }
+                val rows = r?.variants
+                if (rows != null) variantLists = variantLists + (k to rows) else variantsAsked.remove(k)
+            }
+        }
+    }
+
+    /** Ledger 309: amounts stepped on the cards and not yet answered by the server — shown at once. */
+    var qtySteps by mutableStateOf<Map<String, Double>>(emptyMap())
+        private set
+    private val qtyWrites = mutableMapOf<String, Job>()
+
+    /** A step shows at once; ONE write (`edit/ {qty}`) once the stepping has rested 0.7 s, then the list is read again. */
+    fun stepQty(itemId: String, v: Double) {
+        qtySteps = qtySteps + (itemId to v)
+        qtyWrites[itemId]?.cancel()
+        qtyWrites[itemId] = viewModelScope.launch {
+            delay(700)
+            val (r, err) = partnerCall(lang) { Graph.api.listItemEdit(itemId, jsonBody("qty" to WorkisMoney.qty(v))) }
+            if (r == null || !r.success) note = r?.error ?: r?.message ?: err
+            // the step stands until the fresh page is in — the old amount never flashes back
+            val read = id?.let { listId -> partnerCall(lang) { Graph.api.listDetail(listId) }.first }
+            qtySteps = qtySteps - itemId
+            if (read != null) landed(read)
+        }
+    }
+
     private fun landed(r: PurchaseListDetail) {
         val cur = currentStage(r)
         val status = r.list?.status
@@ -355,6 +401,7 @@ class ListDetailViewModel : ViewModel() {
         }
         lastCurrent = cur; lastStatus = status
         detail = r; error = null
+        readVariants(r)
         afterStep?.let { step ->
             afterStep = null
             listStageOf(step)?.takeIf { exists(it, r) }?.let { shown = it }
@@ -1650,14 +1697,29 @@ private fun DraftCards(d: PurchaseListDetail, vm: ListDetailViewModel, onPick: (
     // "Sizin yazdığınız" only where the reader is the writer — a list born of a phone order or a repeat purchase
     // keeps the neutral "İstenen"
     val own = (d.list?.origin?.kind?.takeIf { it.isNotEmpty() } ?: "request") == "request"
+    var deleting by remember { mutableStateOf<PLItem?>(null) }
+    var addingSupplier by remember { mutableStateOf(false) }
     items.forEach { item ->
-        // the buyer's "acele": a leading swipe, never a dismiss; the trailing swipe opens the amount (ledgers 79 / 83)
-        UrgentSwipe(urgent = item.urgent == true, enabled = item.id != null, onToggle = { item.id?.let { vm.setUrgent(it, item.urgent != true) } }, onQty = { onQty(item) }) {
+        // the buyer's "acele" is the leading swipe, deleting the trailing one (ledger 309: no "Sil" on the card);
+        // neither dismisses — the card settles back, deleting asks first
+        UrgentSwipe(urgent = item.urgent == true, enabled = item.id != null, onToggle = { item.id?.let { vm.setUrgent(it, item.urgent != true) } }, onDelete = { deleting = item }) {
             DraftCard(
                 item, own = own, turn = item.id != null && item.id == waits, units = d.list?.units, vm = vm,
-                onPick = { onPick(item) }, onQty = { if (item.id != null) onQty(item) }, onDelete = { item.id?.let { vm.deleteItem(it) } },
+                onPick = { onPick(item) }, onQty = { if (item.id != null) onQty(item) }, onAddSupplier = { addingSupplier = true },
             )
         }
+    }
+    deleting?.let { item ->
+        ConfirmDialog(
+            title = stringResource(R.string.delete_item), message = item.selected?.name?.takeIf { it.isNotEmpty() } ?: item.name.orEmpty(), destructive = true,
+            onDismiss = { deleting = null },
+        ) { deleting = null; item.id?.let { vm.deleteItem(it) } }
+    }
+    // the board "Listede tedarikçiler": a firm not on the list enters from a card; the list is read again
+    if (addingSupplier) SupplierAddSheet(onDismiss = { addingSupplier = false }) { notice ->
+        addingSupplier = false
+        vm.note = notice.takeIf { it.isNotEmpty() }
+        vm.load()
     }
     Text("+ " + stringResource(R.string.add_item), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText, modifier = Modifier.clickable(onClick = onAdd).padding(horizontal = 4.dp, vertical = 6.dp))
 }
@@ -1666,13 +1728,14 @@ private fun DraftCards(d: PurchaseListDetail, vm: ListDetailViewModel, onPick: (
 @Composable
 private fun DraftCard(
     item: PLItem, own: Boolean, turn: Boolean, units: List<WorkisUnit>?, vm: ListDetailViewModel,
-    onPick: () -> Unit, onQty: () -> Unit, onDelete: () -> Unit,
+    onPick: () -> Unit, onQty: () -> Unit, onAddSupplier: () -> Unit,
 ) {
     val colors = WorkisTheme.colors
     val sel = item.selected
     val carried = !item.candidates.isNullOrEmpty()
+    val stepped = item.id?.let { vm.qtySteps[it] }
     SurfaceCard(Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onPick)) {
-        Row(verticalAlignment = Alignment.Top) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             // a product's name only once one is chosen; till then the row's own words
             Text(
                 (if (item.boundCpid != null) sel?.name?.takeIf { it.isNotEmpty() } else null) ?: item.name ?: "—",
@@ -1687,15 +1750,25 @@ private fun DraftCard(
             val unitAsk = stringResource(R.string.unit_ask)
             Text(
                 buildAnnotatedString {
-                    if (hasQty(item)) withStyle(SpanStyle(color = colors.ink, fontFamily = WorkisMono)) { append(WorkisMoney.qty(item.qty)) }
+                    if (hasQty(item)) withStyle(SpanStyle(color = colors.ink, fontFamily = WorkisMono)) { append(WorkisMoney.qty(stepped ?: item.qty)) }
                     else withStyle(SpanStyle(color = colors.accentText)) { append(qtyAsk) }
                     append(" ")
                     if (hasUnit(item)) withStyle(SpanStyle(color = colors.ink)) { append(unitText) }
                     else withStyle(SpanStyle(color = colors.accentText)) { append(unitAsk) }
                 },
                 fontWeight = FontWeight.SemiBold, fontSize = 13.sp, textAlign = TextAlign.End,
-                modifier = Modifier.widthIn(max = 150.dp).clickable(role = Role.Button, onClick = onQty).padding(horizontal = 2.dp, vertical = 2.dp),
+                modifier = Modifier.widthIn(max = 130.dp).clickable(role = Role.Button, onClick = onQty).padding(horizontal = 2.dp, vertical = 2.dp),
             )
+            // the amount's own − / + (ledger 309): it changes the number — the unit is changed in the form the
+            // words open. Only on a row that has an amount.
+            val itemId = item.id
+            if (itemId != null && hasQty(item)) {
+                Spacer(Modifier.width(6.dp))
+                QtyStepper(
+                    name = (if (item.boundCpid != null) sel?.name?.takeIf { it.isNotEmpty() } else null) ?: item.name.orEmpty(),
+                    value = stepped ?: item.qty ?: 1.0,
+                ) { vm.stepQty(itemId, it) }
+            }
         }
         // the words as typed, in quotes, then the requirements
         val typed = item.name.orEmpty().trim()
@@ -1709,8 +1782,36 @@ private fun DraftCard(
         item.askFrom?.takeIf { it.firms.isNotEmpty() }?.let {
             Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
             AskFromFirms(it, true, item.id, vm)
+            Text(
+                "+ " + stringResource(R.string.supplier_add), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText,
+                modifier = Modifier.clickable(role = Role.Button, onClick = onAddSupplier).padding(vertical = 4.dp),
+            )
         }
-        Text(stringResource(R.string.delete_item), fontSize = 11.sp, color = colors.danger, modifier = Modifier.clickable(onClick = onDelete))
+    }
+}
+
+/**
+ * The amount's small − / + on a draft card (ledger 309; iOS draws the system stepper): one bordered capsule, two
+ * keys, ±1 between 1 and 99 999. Read "<product>, Miktar ±1".
+ */
+@Composable
+private fun QtyStepper(name: String, value: Double, onStep: (Double) -> Unit) {
+    val colors = WorkisTheme.colors
+    val word = stringResource(R.string.qty_field)
+    val shape = RoundedCornerShape(8.dp)
+    @Composable
+    fun key(sign: String, next: Double, enabled: Boolean) {
+        Box(
+            Modifier.size(width = 32.dp, height = 30.dp)
+                .clickable(enabled = enabled, role = Role.Button) { onStep(next) }
+                .semantics { contentDescription = "$name, $word ${sign}1" },
+            contentAlignment = Alignment.Center,
+        ) { Text(sign, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = if (enabled) colors.ink else colors.faint) }
+    }
+    Row(Modifier.clip(shape).border(1.dp, colors.border, shape), verticalAlignment = Alignment.CenterVertically) {
+        key("−", value - 1, value - 1 >= 1)
+        Box(Modifier.width(1.dp).height(18.dp).background(colors.border))
+        key("+", value + 1, value + 1 <= 99_999)
     }
 }
 
@@ -1727,8 +1828,9 @@ private fun VariantChip(item: PLItem, turn: Boolean, vm: ListDetailViewModel, on
     val sel = item.selected
     val done = item.complete == true
     val word = if (done) sel?.displayName.orEmpty() else stringResource(if (item.boundCpid != null) R.string.variant_pick else R.string.product_pick)
-    val choices = sel?.variants.orEmpty().filter { !it.sku.isNullOrEmpty() }
-    val menu = sel != null && item.boundCpid != null && choices.size > 1
+    // the candidate's own `variants` are only those fitting the asked size: the menu is the row's FULL list (ledger 308)
+    val choices = vm.variantLists["${item.id}/${sel?.cpid}"].orEmpty().filter { !it.sku.isNullOrEmpty() }
+    val menu = sel != null && item.boundCpid != null && sel.canChooseVariant == true && choices.size > 1
     var open by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -1933,7 +2035,9 @@ private fun AskFromFirms(a: ai.workis.jowi.data.AskFrom, draft: Boolean, itemId:
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // the mark is drawn either way — a ticked circle | a hollow one — never the tick's absence alone
-                if (ticked) Icon(WorkisIcons.CheckCircle, contentDescription = null, tint = Kiremit400, modifier = Modifier.size(19.dp))
+                if (ticked) Box(Modifier.size(19.dp).background(Kiremit400, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(WorkisIcons.Check, contentDescription = null, tint = OnKiremitFill, modifier = Modifier.size(11.dp))
+                }
                 else Box(Modifier.padding(horizontal = 1.5.dp).size(16.dp).border(1.2.dp, colors.faint, CircleShape))
                 Spacer(Modifier.width(8.dp))
                 Text(f.name, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, color = colors.ink, modifier = Modifier.weight(1f))
@@ -1972,19 +2076,21 @@ private fun UrgentWord() {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun UrgentSwipe(urgent: Boolean, enabled: Boolean, onToggle: () -> Unit, onQty: (() -> Unit)? = null, content: @Composable () -> Unit) {
+private fun UrgentSwipe(urgent: Boolean, enabled: Boolean, onToggle: () -> Unit, onQty: (() -> Unit)? = null, onDelete: (() -> Unit)? = null, content: @Composable () -> Unit) {
     if (!enabled) { content(); return }
     val colors = WorkisTheme.colors
     val toggle by rememberUpdatedState(onToggle)
-    val qty by rememberUpdatedState(onQty)
+    // the trailing side: deleting where given (a draft card, ledger 309), else the amount
+    val qty by rememberUpdatedState(onDelete ?: onQty)
+    val deletes = onDelete != null
     val label = stringResource(if (urgent) R.string.not_urgent_action else R.string.urgent_action)
-    val qtyLabel = stringResource(R.string.qty_field)
+    val qtyLabel = stringResource(if (deletes) R.string.delete_item else R.string.qty_field)
     val state = rememberSwipeToDismissBoxState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     SwipeToDismissBox(
         state = state,
         // the trailing swipe = "Miktar" (ledger 83), beside "Acele" as on iOS's swipe
-        enableDismissFromEndToStart = onQty != null,
+        enableDismissFromEndToStart = onQty != null || onDelete != null,
         // never a dismiss: the row settles back, the server's re-read draws the word
         onDismiss = { v ->
             when (v) {
@@ -2006,9 +2112,11 @@ private fun UrgentSwipe(urgent: Boolean, enabled: Boolean, onToggle: () -> Unit,
                     Modifier.fillMaxSize().background(colors.ink.copy(alpha = 0.06f), RoundedCornerShape(10.dp)).padding(end = 14.dp),
                     horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(qtyLabel, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.ink)
-                    Spacer(Modifier.width(8.dp))
-                    Icon(WorkisIcons.Pencil, contentDescription = null, tint = colors.muted, modifier = Modifier.size(16.dp))
+                    Text(qtyLabel, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = if (deletes) colors.danger else colors.ink)
+                    if (!deletes) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(WorkisIcons.Pencil, contentDescription = null, tint = colors.muted, modifier = Modifier.size(16.dp))
+                    }
                 }
             } else {
                 Row(
