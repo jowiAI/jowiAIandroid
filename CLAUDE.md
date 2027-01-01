@@ -503,6 +503,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `listed` closes the save; no reading in the answer = the older multipart save with the file. Invoice: four required fields, JSON.
   A refusal's sentence stays in the sheet; success closes it and `notice` is the page's note. Not read: `limits`, `not_in_list` /
   `action: addSupplier` in Jowi's answer and in `quote-from`.
+- The door under Jowi's list answer (ledger 313, `JowiScreen.kt` `JowiLine.listWord`): the `ask/` answer and an `ask/history/` row carry
+  `targetText` beside `listId` — printed on the door `listId` draws (the plain answer's and the match card's); absent or blank = the
+  catalogue's `open_list`. `target` is not read for this door; a list landed by another door (build, collect) keeps the catalogue's word.
 - The unread answer is reported (ledger 283, `data/ClientFaults.kt`; Django `2026-12-30_kirik_kapi_alarmi.md`): when the shared client's
   JSON converter cannot decode an answer (`ClientFaults.Factory` around the kotlinx factory; the door is the one `ClientFaults.marker`
   noted on that OkHttp thread), `POST workis/client-fault/ {kind: "decode", path (no query), method, hint}` — the hint is the JSON path +

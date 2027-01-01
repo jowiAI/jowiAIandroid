@@ -240,6 +240,7 @@ data class JowiLine(
     val kb: String? = null, // session key → thumbs
     val verdict: String? = null, // "thanks" | "already"
     val listId: String? = null, // a chat-born purchase list → "Listeyi aç"
+    val listWord: String? = null, // the server's word for that door (`targetText`, ledger 313); null = the catalogue's
     val next: AskNext? = null, // the step after a technical answer
     val scene: String? = null, // a launch scene answered (2026-09-27)
     val nextScene: String? = null, // the one after it — "Bir örnek daha"
@@ -474,7 +475,7 @@ class JowiViewModel : ViewModel() {
                 original = l.qOriginal, href = l.href?.takeIf { it.isNotEmpty() },
                 match = match, source = l.source, surface = l.surface, label = l.label, kb = l.kb,
                 handedOff = l.handedOff == true || l.source == "handoff",
-                listId = l.listId?.takeIf { it.isNotEmpty() }, next = l.next,
+                listId = l.listId?.takeIf { it.isNotEmpty() }, listWord = l.targetText?.takeIf { it.isNotBlank() }, next = l.next,
                 scene = l.scene, nextScene = l.nextScene?.takeIf { it.isNotEmpty() }, accent = l.accent,
                 question = if (isUser) null else lastQ,
                 at = l.at, serverId = l.id, canHide = l.canHide == true,
@@ -1018,7 +1019,7 @@ class JowiViewModel : ViewModel() {
                     pending = false, text = r.answer.orEmpty(), error = guidance,
                     source = r.source, surface = r.surface, match = match, label = r.label, kb = r.kb,
                     handedOff = r.handedOff == true || r.source == "handoff",
-                    listId = r.listId?.takeIf { it.isNotEmpty() }, next = r.next,
+                    listId = r.listId?.takeIf { it.isNotEmpty() }, listWord = r.targetText?.takeIf { it.isNotBlank() }, next = r.next,
                     scene = r.scene, nextScene = r.nextScene?.takeIf { it.isNotEmpty() },
                     // a match's chips belong to its card (AskMatch.options), not the clarify set
                     options = asked ?: r.options?.takeIf { it.isNotEmpty() && r.kind != "match" },
@@ -1770,7 +1771,7 @@ private fun ReplyBubble(line: JowiLine, vm: JowiViewModel, onFocusAsk: () -> Uni
                         ) {
                             Icon(WorkisIcons.Checklist, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.open_list), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
+                            Text(line.listWord ?: stringResource(R.string.open_list), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
                         }
                     } else if (!line.next?.text.isNullOrEmpty()) {
                         NextCard(line.next!!, line, vm)
@@ -2263,7 +2264,7 @@ private fun MatchCard(m: AskMatch, line: JowiLine, vm: JowiViewModel) {
             ) {
                 Icon(WorkisIcons.Checklist, contentDescription = null, tint = colors.accentText, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.open_list), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
+                Text(line.listWord ?: stringResource(R.string.open_list), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.accentText)
             }
             line.collecting -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = Kiremit500)

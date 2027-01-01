@@ -547,6 +547,8 @@ data class AskResponse(
     val listStage: String? = null,
     val sellers: List<AskSeller>? = null,
     @Serializable(with = FlexString::class) val listId: String? = null,
+    /** Ledger 313: the word of the door `listId` draws ("Listeyi aç"), as sent; absent or empty = the catalogue's `open_list`. */
+    @Serializable(with = FlexString::class) val targetText: String? = null,
     // answer policy B: a stamp under the bubble; `kb` present → 👍/👎
     val label: String? = null,
     val kb: String? = null,
@@ -751,6 +753,8 @@ data class AskLine(
     val listStage: String? = null,
     val sellers: List<AskSeller>? = null,
     @Serializable(with = FlexString::class) val listId: String? = null,
+    /** Ledger 313: the word of the door `listId` draws ("Listeyi aç"), as sent; absent or empty = the catalogue's `open_list`. */
+    @Serializable(with = FlexString::class) val targetText: String? = null,
     val label: String? = null,
     val kb: String? = null,
     val source: String? = null,
