@@ -68,6 +68,20 @@ class ApDoorTest {
     }
 }
 
+class QuoteCountTest {
+    private fun q(j: String) = ai.workis.jowi.data.WorkisJson.decodeFromString(ai.workis.jowi.data.PLQuoteFrom.serializer(), j)
+    @Test fun drawnOnlyWithEverything() {
+        val full = q("""{"summary":"3 teklif","canChange":true,"n":3,"only":true,"firms":[{"key":12,"name":"A"},{"name":"x"},{"key":"v:b","name":null}],"limits":{"nMin":1,"nMax":5,"nDefault":3}}""")
+        assertEquals(ai.workis.jowi.data.QuoteCount(3, 1, 5), ai.workis.jowi.data.QuoteCount.of(full))
+        assertEquals("""{"n":4,"firms":[{"key":"12","name":"A"},{"key":"v:b","name":""}],"only":true}""", ai.workis.jowi.data.QuoteCount.record(full, 4).toString())
+        assertNull(ai.workis.jowi.data.QuoteCount.of(q("""{"canChange":false,"n":3,"limits":{"nMin":1,"nMax":5}}""")))
+        assertNull(ai.workis.jowi.data.QuoteCount.of(q("""{"canChange":true,"n":3}""")))
+        assertNull(ai.workis.jowi.data.QuoteCount.of(q("""{"canChange":true,"n":3,"limits":{"nMin":3,"nMax":3}}""")))
+        assertNull(ai.workis.jowi.data.QuoteCount.of(q("""{"canChange":true,"limits":{"nMin":1,"nMax":5}}""")))
+        assertEquals("""{"n":2,"firms":[],"only":false}""", ai.workis.jowi.data.QuoteCount.record(q("""{"canChange":true}"""), 2).toString())
+    }
+}
+
 class WorksTest {
     @Test fun page() {
         val o = Json.parseToJsonElement("""{"success":true,"side":"buy","segment":"ordered",

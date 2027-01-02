@@ -60,6 +60,7 @@
     <string name="ap_confirm_delivery_confirm">Bu kalemin ödemesi satıcıya serbest bırakılır.</string>
     <string name="ap_confirm_delivery_open_account">Teslimat kabul edilmiş sayılır; fatura vadesinde ödenir.</string>
     <string name="ap_days_left">gün kaldı</string>
+    <string name="ap_doors_head">Bir işin adımını açar</string>
     <string name="ap_fund">Bloke edilecek ödemeler</string>
     <string name="ap_inspection">İncelemedeki teslimler</string>
     <string name="ap_note">Not</string>
@@ -1576,6 +1577,7 @@
     <string name="question_unit">soru</string>
     <string name="questions_title">Sorular</string>
     <string name="quote_awaited_from">Teklifi beklenen</string>
+    <string name="quote_count_label">Teklif sayısı</string>
     <string name="quote_currency_hint">Bütün satıcılar bu para biriminde teklif verir; teklifler karşılaştırılabilir. “Satıcı serbest” seçilirse bir teklif birden çok para biriminde gelebilir; her biri ayrı sipariş olur.</string>
     <string name="quote_currency_label">Teklif para birimi</string>
     <string name="quote_doc">Teklif (PDF)</string>

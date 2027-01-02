@@ -492,6 +492,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   The page's one fill left the bar: `SendFoot` under the scroll — `SendSummary.lines` (the `blockers` while `ready == false` and any
   are named, else `text`) above `request_quotes` ("Teklif topla"), closed while `ready` is false (absent = open). Not built: the
   head's "taslak · n ürün · n firma" line, a folded card.
+- The quote count on a draft (ledger 318, `QuoteCount` in `QuoteFromChoices.kt`, `ListDetailScreen.kt` `QuoteFromRow`): under the
+  "Kimden teklif" summary a card `quote_count_label` · N · − / + (`QtyStepper` with the server's bounds), drawn only while
+  `quoteFrom.canChange` and `quoteFrom.n` and `limits {nMin, nMax}` (nMin < nMax) all stand — no bound is a constant. A step shows at
+  once (`ListDetailViewModel.quoteN`); after 0.7 s of rest the record goes back WHOLE (`POST lists/{id}/quote-from/ {n, firms[{key,
+  name}], only}`, keys as text), then the list re-reads; a refusal is the page's note and the number returns. `n` / `only` / `firms` /
+  `limits` are kept RAW on `PLQuoteFrom`.
 - "Tedarikçilerim" (ledgers 308 / 309, `ui/screens/partner/SuppliersScreen.kt` + `data/SupplierModels.kt`; Django
   `2026-12-31_tedarikcilerim_api_bicimi.md`): the buyer's own firms — the record is shared, the BOND (list, e-mail, phone, note) is
   the buyer's; nothing deletes a record. Every `suppliers/…` door answers a raw `JsonObject` read by hand (`supplierCall`: a 2xx with

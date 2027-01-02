@@ -60,6 +60,7 @@
     <string name="ap_confirm_delivery_confirm">The payment for this item is released to the seller.</string>
     <string name="ap_confirm_delivery_open_account">The delivery counts as accepted; the invoice is paid at its due date.</string>
     <string name="ap_days_left">days left</string>
+    <string name="ap_doors_head">Opens a step of a job</string>
     <string name="ap_fund">Payments to hold</string>
     <string name="ap_inspection">Deliveries under inspection</string>
     <string name="ap_note">Note</string>
@@ -1576,6 +1577,7 @@
     <string name="question_unit">questions</string>
     <string name="questions_title">Questions</string>
     <string name="quote_awaited_from">Quote awaited from</string>
+    <string name="quote_count_label">Number of quotes</string>
     <string name="quote_currency_hint">Every seller quotes in this currency, so the quotes compare. With “seller free” a quote may come in several currencies — each becomes its own order.</string>
     <string name="quote_currency_label">Quote currency</string>
     <string name="quote_doc">Quote (PDF)</string>

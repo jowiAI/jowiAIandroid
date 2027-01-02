@@ -47,3 +47,38 @@ object QuoteFromChoices {
         return JsonObject(record + ("firms" to JsonArray(firms)) + if (saidOnly && added > 0) mapOf("only" to JsonPrimitive(true)) else emptyMap())
     }
 }
+
+/**
+ * Ledger 318: how many quotes a draft's request aims at — the stepper's number and its bounds, all the server's
+ * (`quoteFrom.n`, `limits {nMin, nMax}`; no constant here). Null = not drawn: the list cannot be changed, a field
+ * is missing or the bounds leave no room. `record` is what goes back, WHOLE: the new number with the firms and
+ * "only them" as they came.
+ */
+data class QuoteCount(val n: Int, val min: Int, val max: Int) {
+    companion object {
+        private fun int(e: kotlinx.serialization.json.JsonElement?): Int? =
+            (e as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.content?.toIntOrNull()
+
+        fun of(q: PLQuoteFrom?): QuoteCount? {
+            if (q?.canChange != true) return null
+            val lim = q.limits as? kotlinx.serialization.json.JsonObject ?: return null
+            val lo = int(lim["nMin"]) ?: return null
+            val hi = int(lim["nMax"]) ?: return null
+            val n = int(q.n) ?: return null
+            return if (lo < hi) QuoteCount(n, lo, hi) else null
+        }
+
+        fun record(q: PLQuoteFrom, n: Int): kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.buildJsonObject {
+            put("n", kotlinx.serialization.json.JsonPrimitive(n))
+            put("firms", kotlinx.serialization.json.JsonArray((q.firms as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { f ->
+                val o = f as? kotlinx.serialization.json.JsonObject ?: return@mapNotNull null
+                val key = (o["key"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it !is kotlinx.serialization.json.JsonNull } ?: return@mapNotNull null
+                kotlinx.serialization.json.buildJsonObject {
+                    put("key", kotlinx.serialization.json.JsonPrimitive(key.content)) // as text, as iOS sends it
+                    put("name", kotlinx.serialization.json.JsonPrimitive((o["name"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.content.orEmpty()))
+                }
+            }))
+            put("only", kotlinx.serialization.json.JsonPrimitive((q.only as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"))
+        }
+    }
+}

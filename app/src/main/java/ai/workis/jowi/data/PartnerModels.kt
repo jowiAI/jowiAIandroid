@@ -989,7 +989,7 @@ data class PLProject(@Serializable(with = FlexString::class) val id: String? = n
 /**
  * "Kimden teklif isteyelim?" (ledger 123, Django `docs/ios_notes/2026-11-24_kimden_teklif.md`):
  * `summary` is the list's line, `sentence` opens the field, `warning` only says, `canChange` only
- * on a draft. The record (`n`, `firms`, `only`) is never read here.
+ * on a draft. The record (`n`, `firms`, `only`) and `limits` are kept RAW and read only by `QuoteCount` (ledger 318).
  */
 @Serializable
 data class PLQuoteFrom(
@@ -997,6 +997,10 @@ data class PLQuoteFrom(
     val summary: String? = null,
     val warning: String? = null,
     @Serializable(with = FlexBool::class) val canChange: Boolean? = null,
+    val n: kotlinx.serialization.json.JsonElement? = null,
+    val only: kotlinx.serialization.json.JsonElement? = null,
+    val firms: kotlinx.serialization.json.JsonElement? = null,
+    val limits: kotlinx.serialization.json.JsonElement? = null,
 )
 
 /** Jowi's reading of the buyer's sentence: `record` goes back AS IT CAME; a filled `ask` leaves nothing to confirm. */

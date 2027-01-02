@@ -393,6 +393,26 @@ class ListDetailViewModel : ViewModel() {
         }
     }
 
+    /** Ledger 318: the quote count while the stepper is pressed (null = the server's). */
+    var quoteN by mutableStateOf<Int?>(null)
+        private set
+    private var quoteWrite: Job? = null
+
+    /** A step shows at once; after 0.7 s of rest the record goes back WHOLE, then the list is read again. A refusal is the note and the number returns. */
+    fun stepQuotes(n: Int, q: ai.workis.jowi.data.PLQuoteFrom) {
+        val listId = id ?: return
+        quoteN = n
+        quoteWrite?.cancel()
+        quoteWrite = viewModelScope.launch {
+            delay(700)
+            val (r, err) = partnerCall(lang) { Graph.api.listQuoteFrom(listId, ai.workis.jowi.data.QuoteCount.record(q, n)) }
+            if (r == null || r.success == false) note = r?.error ?: r?.message ?: err ?: ai.workis.jowi.data.statusMessage(-1, lang)
+            val read = partnerCall(lang) { Graph.api.listDetail(listId) }.first
+            quoteN = null
+            if (read != null) landed(read)
+        }
+    }
+
     private fun landed(r: PurchaseListDetail) {
         val cur = currentStage(r)
         val status = r.list?.status
@@ -1393,6 +1413,18 @@ private fun QuoteFromRow(d: PurchaseListDetail, vm: ListDetailViewModel) {
                 if (door) { Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.quote_from_change), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = colors.accentText) }
             }
         }
+        // ledger 318: how many quotes the request aims at, between the server's bounds; the summary above is the server's answer
+        ai.workis.jowi.data.QuoteCount.of(q)?.let { c ->
+            val n = vm.quoteN ?: c.n
+            val label = stringResource(R.string.quote_count_label)
+            SurfaceCard {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(label, fontSize = 14.sp, color = colors.ink, modifier = Modifier.weight(1f))
+                    Text("$n", fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = colors.ink)
+                    QtyStepper(label, n.toDouble(), min = c.min.toDouble(), max = c.max.toDouble(), word = "") { vm.stepQuotes(it.toInt(), q) }
+                }
+            }
+        }
         q.warning?.takeIf { it.isNotEmpty() }?.let {
             Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = colors.faint, modifier = Modifier.padding(horizontal = 4.dp))
         }
@@ -1808,23 +1840,23 @@ private fun DraftCard(
  * keys, ±1 between 1 and 99 999. Read "<product>, Miktar ±1".
  */
 @Composable
-private fun QtyStepper(name: String, value: Double, onStep: (Double) -> Unit) {
+private fun QtyStepper(name: String, value: Double, min: Double = 1.0, max: Double = 99_999.0, word: String? = null, onStep: (Double) -> Unit) {
     val colors = WorkisTheme.colors
-    val word = stringResource(R.string.qty_field)
+    val word = word ?: stringResource(R.string.qty_field)
     val shape = RoundedCornerShape(8.dp)
     @Composable
     fun key(sign: String, next: Double, enabled: Boolean) {
         Box(
             Modifier.size(width = 32.dp, height = 30.dp)
                 .clickable(enabled = enabled, role = Role.Button) { onStep(next) }
-                .semantics { contentDescription = "$name, $word ${sign}1" },
+                .semantics { contentDescription = listOf(name, word).filter { it.isNotEmpty() }.joinToString(", ") + " ${sign}1" },
             contentAlignment = Alignment.Center,
         ) { Text(sign, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = if (enabled) colors.ink else colors.faint) }
     }
     Row(Modifier.clip(shape).border(1.dp, colors.border, shape), verticalAlignment = Alignment.CenterVertically) {
-        key("−", value - 1, value - 1 >= 1)
+        key("−", value - 1, value - 1 >= min)
         Box(Modifier.width(1.dp).height(18.dp).background(colors.border))
-        key("+", value + 1, value + 1 <= 99_999)
+        key("+", value + 1, value + 1 <= max)
     }
 }
 
