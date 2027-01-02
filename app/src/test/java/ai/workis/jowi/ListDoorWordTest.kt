@@ -114,6 +114,18 @@ class ConsoleSellingTest {
     }
 }
 
+class AppDetailSidesTest {
+    private fun d(j: String) = ai.workis.jowi.data.WorkisJson.decodeFromString(ai.workis.jowi.data.ApplicationDetail.serializer(), j)
+    @Test fun sidesAndLabels() {
+        val a = d("""{"id":5,"role":"buyer","status":"active","selling":{"sells":true,"text":"Satış tarafı açık"},"roleLabel":"Alıcı","statusLabel":"Aktif"}""")
+        assertEquals(true, ai.workis.jowi.data.ConsoleSelling.from(a.selling)!!.sells); assertEquals("Aktif", a.statusLabel)
+        val b = d("""{"id":6,"role":"carrier","selling":null,"roleLabel":"Kargocu"}""")
+        assertNull(ai.workis.jowi.data.ConsoleSelling.from(b.selling)); assertEquals("Kargocu", b.roleLabel)
+        val c = d("""{"id":7,"role":"buyer","status":"new"}""")
+        assertNull(ai.workis.jowi.data.ConsoleSelling.from(c.selling)); assertNull(c.roleLabel); assertNull(c.statusLabel)
+    }
+}
+
 class WhyNoQuoteTest {
     private fun inv(j: String) = ai.workis.jowi.data.WorkisJson.decodeFromString(ai.workis.jowi.data.SellerInvitation.serializer(), j)
     @Test fun aSuspendedSellerIsNotAsked() {

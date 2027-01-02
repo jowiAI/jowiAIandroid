@@ -1,5 +1,6 @@
 package ai.workis.jowi.ui.screens.console
 
+import ai.workis.jowi.ui.theme.capitals
 import ai.workis.jowi.data.WorkisClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -453,11 +454,17 @@ private fun PrimaryAction(console: ConsoleViewModel, vm: AppDetailViewModel, row
 @Composable
 private fun Header(row: ApplicationRow, detail: ApplicationDetail?) {
     val colors = WorkisTheme.colors
+    val selling = ai.workis.jowi.data.ConsoleSelling.from(detail?.selling)
+    val buyerOnly = stringResource(R.string.console_selling_buyer_only)
+    val both = stringResource(R.string.console_selling_both)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(row.company ?: detail?.company ?: "—", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = colors.ink)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (detail?.role ?: row.role)?.takeIf { it.isNotEmpty() }?.let { Chip(it.uppercase(), colors.accentText) }
-            detail?.status?.takeIf { it.isNotEmpty() }?.let { Chip(it.uppercase(), Beige) }
+            // ledger 333: an opened firm's sides stand where the application's role stood; no chip from the list row
+            if (selling != null) Chip((if (selling.sells) both else buyerOnly).capitals(), colors.accentText)
+            else if (detail != null) (detail.roleLabel?.takeIf { it.isNotBlank() }?.capitals() ?: detail.role?.takeIf { it.isNotEmpty() }?.uppercase())
+                ?.let { Chip(it, colors.accentText) }
+            (detail?.statusLabel?.takeIf { it.isNotBlank() }?.capitals() ?: detail?.status?.takeIf { it.isNotEmpty() }?.uppercase())?.let { Chip(it, Beige) }
             (detail?.resolvedAppliedAt ?: row.appliedAt)?.let {
                 Text(WorkisClock.day(it), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
             }
@@ -465,6 +472,9 @@ private fun Header(row: ApplicationRow, detail: ApplicationDetail?) {
             (detail?.confidence ?: row.confidence)?.let {
                 Text("AI " + "%.2f".format(java.util.Locale.ROOT, it), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
             }
+        }
+        selling?.text?.takeIf { it.isNotEmpty() && it != buyerOnly }?.let {
+            Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted)
         }
     }
 }

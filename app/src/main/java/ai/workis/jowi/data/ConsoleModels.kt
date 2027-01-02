@@ -303,6 +303,10 @@ data class ApplicationDetail(
     val hasTaxFile: Boolean? = null,
     val agreement: AgreementAcceptance? = null,
     val priorQuestions: List<PriorQuestion>? = null,
+    /** ledger 333: the firm's sides today (the Partnerler row's object, kept raw) and the server's words for role / status */
+    val selling: JsonElement? = null,
+    @Serializable(with = SpecText::class) val roleLabel: String? = null,
+    @Serializable(with = SpecText::class) val statusLabel: String? = null,
     @Serializable(with = AppReviewTolerant::class) val review: AppReview? = null,
     /** Ledger 192: the address change that waits for the new address's yes; null / absent = none. */
     @Serializable(with = AddressPendingTolerant::class) val addressChange: AddressPending? = null,

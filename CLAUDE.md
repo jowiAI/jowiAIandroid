@@ -355,6 +355,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   Ledger 331: the switch is a two-value segmented row `console_selling_buyer_only` | `console_selling_both`, selected = `selling.sells`;
   pressing the OTHER value only opens the dialog, the control stays where the server has it (closed while a write is on its way).
   `selling.text` is the note under it (12 muted), not printed when empty or equal to `console_selling_buyer_only`.
+  Ledger 333 (`ApplicationDetailScreen.kt` `Header`): `console/applications/{id}/` › `selling` (the same object, raw) → the first chip is
+  the sides word (`capitals()`), `selling.text` under the chip row by the same rule; no `selling` → `roleLabel`, the raw `role` only
+  without it; the status chip `statusLabel`, raw `status` only without it. No role chip from the list row before the detail arrives.
 - "Kargo N" on the Panel (ledger 233, `CargoBoard.panelCount`): `cargo/` › `openCount` as sent — the door's number and the summary
   word; absent → `jobs.size`. Never derived from `jobs` / `shipments`; transport requests awaiting a quote are `badges.pages.kargo`'s.
 - A seller-delivered order's ready step (ledger 234, `OrdersScreen.kt` `ReadySheet(sellerDelivers)`): stage `job.sellerDelivers == true`,
