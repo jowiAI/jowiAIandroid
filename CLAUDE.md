@@ -344,6 +344,14 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   `ConsoleModels.kt`): on the console's Ortaklar and Başvurular rows the heading is `shortName` (17 semibold, two lines at most) and the
   official `name` stands under it (12, muted, ONE line cut at the end) — not drawn when the two are equal with Turkish case folded; an
   empty `shortName` → the official name is the heading. Official places (the application's page, contract, invoice) keep the full name.
+- The desk's selling switch (ledger 321, `ConsolePartners.kt`, `ConsoleSelling` in `ConsoleModels.kt`; Django
+  `2027-01-01_firmanin_taraflari_surgu.md`): an Ortaklar row whose `selling` is an object (kept RAW) and that has an `id` draws, above
+  the "Firma" door, `selling.text` as sent with a switch at `selling.sells`. Turning it writes NOTHING: `SellingAskDialog` asks once
+  more (title and button = the act's word, the firm's name under it) — on `console_selling_on`; off `console_selling_off` in danger
+  ink with the field `console_selling_reason` → `POST console/partners/{id}/selling/ {on: true}` | `{on: false, reason}` (the reason
+  always sent, no length checked here). `selling.objection {text, at}` with a text → "`console_objection_head` · day — text" and the
+  plain `console_objection_keep` → the same dialog with `console_objection_answer` → `POST …/selling/objection/ {answer}`. After
+  either the server's `message` (a refusal's sentence) is the beige `NoteBand` on top and the list is read again.
 - "Kargo N" on the Panel (ledger 233, `CargoBoard.panelCount`): `cargo/` › `openCount` as sent — the door's number and the summary
   word; absent → `jobs.size`. Never derived from `jobs` / `shipments`; transport requests awaiting a quote are `badges.pages.kargo`'s.
 - A seller-delivered order's ready step (ledger 234, `OrdersScreen.kt` `ReadySheet(sellerDelivers)`): stage `job.sellerDelivers == true`,

@@ -529,10 +529,16 @@
     <string name="console_market_title">Market</string>
     <string name="console_next_steps">NEXT STEPS</string>
     <string name="console_no_pages">The coordinator has not opened a page yet.</string>
+    <string name="console_objection_answer">Answer to the firm</string>
+    <string name="console_objection_head">The firm objected</string>
+    <string name="console_objection_keep">Keep the suspension, send the answer</string>
     <string name="console_open">Open the console</string>
     <string name="console_pages_on_web">The pages opened to you have no screen in this app yet; use them in the web console.</string>
     <string name="console_pnl_title">Region P&amp;L</string>
     <string name="console_questions">UNANSWERED QUESTIONS</string>
+    <string name="console_selling_off">Suspend selling</string>
+    <string name="console_selling_on">Make a seller</string>
+    <string name="console_selling_reason">Reason (the firm reads it in its e-mail)</string>
     <string name="console_sourcing_title">Sourcing</string>
     <string name="console_subs_title">Subscriptions</string>
     <string name="console_system_title">System</string>

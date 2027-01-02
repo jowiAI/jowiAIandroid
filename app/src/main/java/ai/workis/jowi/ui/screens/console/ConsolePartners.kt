@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +61,11 @@ fun ConsolePartnersScreen(
     ai.workis.jowi.ui.components.RereadOnReturn { vm.loadPartners() }
 
     var seat by remember { mutableStateOf(initialSeat) }
+    // ledger 321: the selling switch, turned — asked once more before anything is written
+    var sellingAsk by remember { mutableStateOf<SellingAsk?>(null) }
+    var sellingNote by remember { mutableStateOf<String?>(null) }
+    var sellingBusy by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
 
     val all = vm.partners?.partners.orEmpty()
@@ -108,6 +115,8 @@ fun ConsolePartnersScreen(
         Spacer(Modifier.height(12.dp))
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // the server's sentence after a switch or an answer
+            if (!sellingNote.isNullOrEmpty()) item { ai.workis.jowi.ui.screens.expert.NoteBand(sellingNote) }
             items(rows) { p ->
                 Column(
                     modifier = Modifier
@@ -163,6 +172,36 @@ fun ConsolePartnersScreen(
                             fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint, maxLines = 2,
                         )
                     }
+                    // ledger 321: the firm's selling — the switch beside the server's sentence, a pending objection under it
+                    val selling = ai.workis.jowi.data.ConsoleSelling.from(p.selling)
+                    val pid = p.id?.takeIf { it.isNotEmpty() }
+                    if (selling != null && pid != null) {
+                        val firm = p.shortName?.takeIf { it.isNotEmpty() } ?: p.name.orEmpty()
+                        Spacer(Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(selling.text, fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, modifier = Modifier.weight(1f))
+                            Spacer(Modifier.width(10.dp))
+                            androidx.compose.material3.Switch(
+                                checked = selling.sells, enabled = !sellingBusy,
+                                onCheckedChange = { on -> sellingNote = null; sellingAsk = SellingAsk(pid, firm, if (on) "on" else "off") },
+                                colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = SuccessGreen, checkedThumbColor = colors.surface),
+                            )
+                        }
+                        if (selling.objectionText.isNotEmpty()) {
+                            val day = WorkisClock.day(selling.objectionAt).takeIf { selling.objectionAt.isNotEmpty() && it.isNotEmpty() }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                stringResource(R.string.console_objection_head) + (day?.let { " · $it" } ?: "") + " — " + selling.objectionText,
+                                fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                stringResource(R.string.console_objection_keep), fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                                color = if (sellingBusy) colors.faint else colors.accentText,
+                                modifier = Modifier.clickable(enabled = !sellingBusy, role = androidx.compose.ui.semantics.Role.Button) { sellingNote = null; sellingAsk = SellingAsk(pid, firm, "answer") }.padding(vertical = 4.dp),
+                            )
+                        }
+                    }
                     // ledger 190: the firm's own screen (fields, agreement, the account's address) —
                     // only when the row carries both its application and its partner
                     p.applicationRow?.let { app ->
@@ -188,6 +227,60 @@ fun ConsolePartnersScreen(
             }
         }
     }
+    sellingAsk?.let { a ->
+        SellingAskDialog(a, onDismiss = { sellingAsk = null }) { words ->
+            sellingAsk = null; sellingBusy = true
+            scope.launch {
+                val lang = ai.workis.jowi.Graph.language.value
+                val (r, err) = ai.workis.jowi.data.partnerCall(lang) {
+                    when (a.kind) {
+                        "on" -> ai.workis.jowi.Graph.api.partnerSelling(a.partnerId, ai.workis.jowi.data.jsonBody("on" to true))
+                        "off" -> ai.workis.jowi.Graph.api.partnerSelling(a.partnerId, ai.workis.jowi.data.jsonBody("on" to false, "reason" to words))
+                        else -> ai.workis.jowi.Graph.api.partnerSellingObjection(a.partnerId, ai.workis.jowi.data.jsonBody("answer" to words))
+                    }
+                }
+                sellingBusy = false
+                sellingNote = r?.message ?: r?.error ?: err
+                vm.loadPartners()
+            }
+        }
+    }
+}
+
+/** Ledger 321: what the turned switch (or "keep the suspension") asks once more. `kind`: on · off · answer. */
+private data class SellingAsk(val partnerId: String, val name: String, val kind: String)
+
+/**
+ * The question before the write: the title is the act's own word, the firm's name under it; suspending asks for the
+ * reason, keeping a suspension for the answer. No length is checked here — the server's refusal is printed.
+ */
+@Composable
+private fun SellingAskDialog(a: SellingAsk, onDismiss: () -> Unit, onRun: (String) -> Unit) {
+    val colors = WorkisTheme.colors
+    var words by remember { mutableStateOf("") }
+    val title = stringResource(when (a.kind) { "on" -> R.string.console_selling_on; "off" -> R.string.console_selling_off; else -> R.string.console_objection_keep })
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = { Text(title, color = colors.ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (a.name.isNotBlank()) Text(a.name, fontSize = 13.sp, color = colors.muted)
+                if (a.kind != "on") OutlinedTextField(
+                    value = words, onValueChange = { words = it },
+                    placeholder = { Text(stringResource(if (a.kind == "off") R.string.console_selling_reason else R.string.console_objection_answer), color = colors.faint, fontSize = 13.sp) },
+                    minLines = 2, maxLines = 5,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Kiremit500, unfocusedBorderColor = colors.border,
+                        focusedTextColor = colors.ink, unfocusedTextColor = colors.ink, cursorColor = colors.blue,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onRun(words.trim()) }) { Text(title, color = if (a.kind == "off") colors.danger else colors.accentText, fontWeight = FontWeight.SemiBold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = colors.muted) } },
+    )
 }
 
 /** Ledgers 227 / 228: the firm's short name as the heading (17 semibold, two lines at most), the official

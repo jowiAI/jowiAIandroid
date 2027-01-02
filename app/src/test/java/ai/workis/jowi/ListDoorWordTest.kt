@@ -101,6 +101,19 @@ class ApDoorRowTest {
     }
 }
 
+class ConsoleSellingTest {
+    @Test fun row() {
+        val rows = ai.workis.jowi.data.WorkisJson.decodeFromString(ai.workis.jowi.data.ConsolePartners.serializer(),
+            """{"partners":[{"id":7,"name":"A","selling":{"state":"paused","sells":false,"text":"Satış askıda","waits":false,"objection":{"text":"Fiyatlar güncel","at":"2027-01-02T08:00:00Z"}}},
+               {"id":8,"selling":{"sells":true,"text":"Satıyor","objection":null}},{"id":9,"selling":null},{"id":10,"selling":"x"}]}""").partners!!
+        val a = ai.workis.jowi.data.ConsoleSelling.from(rows[0].selling)!!
+        assertEquals(false, a.sells); assertEquals("Satış askıda", a.text); assertEquals("Fiyatlar güncel", a.objectionText)
+        val b = ai.workis.jowi.data.ConsoleSelling.from(rows[1].selling)!!
+        assertEquals(true, b.sells); assertEquals("", b.objectionText)
+        assertNull(ai.workis.jowi.data.ConsoleSelling.from(rows[2].selling)); assertNull(ai.workis.jowi.data.ConsoleSelling.from(rows[3].selling))
+    }
+}
+
 class WorksTest {
     @Test fun page() {
         val o = Json.parseToJsonElement("""{"success":true,"side":"buy","segment":"ordered",

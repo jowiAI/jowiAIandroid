@@ -388,6 +388,8 @@ data class PartnerRow(
     val catalogHelper: PartnerCatalogHelper? = null,
     /** The firm's application (ledger 190, an int on the wire): the door to its detail screen. Absent on a virtual seller / an expert row. */
     @Serializable(with = FlexString::class) val applicationId: String? = null,
+    /** Ledger 321: where the firm's selling stands, kept RAW and read by `ConsoleSelling.from` (null = no switch). */
+    val selling: kotlinx.serialization.json.JsonElement? = null,
 ) {
     /**
      * The application row the detail screen opens with (ledger 190): what the Ortaklar row already
@@ -675,4 +677,22 @@ fun firmNameLines(short: String?, name: String?): Pair<String, String?> {
     val t = n.trim()
     val same = s.lowercase(tr) == t.lowercase(tr) || s.uppercase(tr) == t.uppercase(tr)
     return s to (if (same || t.isEmpty()) null else n)
+}
+
+/**
+ * Ledger 321 (Django `2027-01-01_firmanin_taraflari_surgu.md`): a firm's selling as the desk sees it on its Ortaklar
+ * row — `sells` is the switch's position, `text` the row's sentence (as sent, never taken apart), `objection` the
+ * firm's pending objection to a suspension. Anything but an object = no switch.
+ */
+data class ConsoleSelling(val sells: Boolean, val text: String, val objectionText: String, val objectionAt: String) {
+    companion object {
+        private fun word(o: kotlinx.serialization.json.JsonObject, k: String): String =
+            (o[k] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.content.orEmpty()
+
+        fun from(el: kotlinx.serialization.json.JsonElement?): ConsoleSelling? {
+            val o = el as? kotlinx.serialization.json.JsonObject ?: return null
+            val ob = o["objection"] as? kotlinx.serialization.json.JsonObject
+            return ConsoleSelling(word(o, "sells") == "true", word(o, "text"), ob?.let { word(it, "text") }.orEmpty(), ob?.let { word(it, "at") }.orEmpty())
+        }
+    }
 }

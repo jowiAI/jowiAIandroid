@@ -226,6 +226,14 @@ interface WorkisApi {
     @POST("workis/console/conversations/{id}/reply/")
     suspend fun conversationReply(@Path("id") id: String, @Body body: ReplyBody): SimpleResult
 
+    /** Ledger 321: the desk's switch on a firm's selling — `{on: true}` | `{on: false, reason}`. */
+    @POST("workis/console/partners/{partnerId}/selling/")
+    suspend fun partnerSelling(@Path("partnerId") partnerId: String, @Body body: kotlinx.serialization.json.JsonObject): SimpleResult
+
+    /** Ledger 321: the suspension stays, `{answer}` goes to the firm and its objection closes. */
+    @POST("workis/console/partners/{partnerId}/selling/objection/")
+    suspend fun partnerSellingObjection(@Path("partnerId") partnerId: String, @Body body: kotlinx.serialization.json.JsonObject): SimpleResult
+
     @POST("workis/console/partners/{partnerId}/conversation/")
     suspend fun startConversation(@Path("partnerId") partnerId: String, @Body body: StartConvBody): SimpleResult
 

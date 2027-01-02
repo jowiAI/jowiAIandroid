@@ -529,10 +529,16 @@
     <string name="console_market_title">Pazar</string>
     <string name="console_next_steps">SONRAKI ADIMLAR</string>
     <string name="console_no_pages">Koordinatör henüz bir sayfa açmadı.</string>
+    <string name="console_objection_answer">Firmaya cevap</string>
+    <string name="console_objection_head">Firma itiraz etti</string>
+    <string name="console_objection_keep">Askı sürsün, cevabı gönder</string>
     <string name="console_open">Konsolu aç</string>
     <string name="console_pages_on_web">Size açılan sayfaların bu uygulamada henüz ekranı yok; web konsolunda kullanabilirsiniz.</string>
     <string name="console_pnl_title">Bölge K/Z</string>
     <string name="console_questions">CEVAPSIZ SORULAR</string>
+    <string name="console_selling_off">Satışı askıya al</string>
+    <string name="console_selling_on">Satıcı yap</string>
+    <string name="console_selling_reason">Neden (firma e-postasında okur)</string>
     <string name="console_sourcing_title">Tedarik</string>
     <string name="console_subs_title">Abonelikler</string>
     <string name="console_system_title">Sistem</string>
