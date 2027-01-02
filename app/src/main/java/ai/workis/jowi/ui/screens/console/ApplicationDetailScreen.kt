@@ -464,7 +464,9 @@ private fun Header(row: ApplicationRow, detail: ApplicationDetail?) {
             if (selling != null) Chip((if (selling.sells) both else buyerOnly).capitals(), colors.accentText)
             else if (detail != null) (detail.roleLabel?.takeIf { it.isNotBlank() }?.capitals() ?: detail.role?.takeIf { it.isNotEmpty() }?.uppercase())
                 ?.let { Chip(it, colors.accentText) }
-            (detail?.statusLabel?.takeIf { it.isNotBlank() }?.capitals() ?: detail?.status?.takeIf { it.isNotEmpty() }?.uppercase())?.let { Chip(it, Beige) }
+            // ledger 335: an opened account says so in the pre-check line — no status chip beside it
+            if (detail?.review?.state != "active")
+                (detail?.statusLabel?.takeIf { it.isNotBlank() }?.capitals() ?: detail?.status?.takeIf { it.isNotEmpty() }?.uppercase())?.let { Chip(it, Beige) }
             (detail?.resolvedAppliedAt ?: row.appliedAt)?.let {
                 Text(WorkisClock.day(it), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = colors.faint)
             }

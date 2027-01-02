@@ -358,6 +358,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   Ledger 333 (`ApplicationDetailScreen.kt` `Header`): `console/applications/{id}/` › `selling` (the same object, raw) → the first chip is
   the sides word (`capitals()`), `selling.text` under the chip row by the same rule; no `selling` → `roleLabel`, the raw `role` only
   without it; the status chip `statusLabel`, raw `status` only without it. No role chip from the list row before the detail arrives.
+  Ledger 335: no status chip while `review.state == "active"` (the pre-check card says it).
 - "Kargo N" on the Panel (ledger 233, `CargoBoard.panelCount`): `cargo/` › `openCount` as sent — the door's number and the summary
   word; absent → `jobs.size`. Never derived from `jobs` / `shipments`; transport requests awaiting a quote are `badges.pages.kargo`'s.
 - A seller-delivered order's ready step (ledger 234, `OrdersScreen.kt` `ReadySheet(sellerDelivers)`): stage `job.sellerDelivers == true`,
