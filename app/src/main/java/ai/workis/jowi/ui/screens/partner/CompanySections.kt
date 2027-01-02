@@ -731,7 +731,8 @@ fun ProductsStartScreen(onBack: () -> Unit, vm: CompanyViewModel = viewModel()) 
 private fun SellingSideSection(side: CompanySelling, vm: CompanyViewModel) {
     val colors = WorkisTheme.colors
     Column {
-        FormSection(stringResource(R.string.selling_first_publish).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
+        // ledger 323: a suspension says so in the heading
+        FormSection(stringResource(if (side.state == "paused") R.string.selling_paused_title else R.string.selling_first_publish).uppercase(java.util.Locale.forLanguageTag(Graph.language.value))) {
             Text(side.note.orEmpty(), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
             // suspended by the desk (ledger 316): the firm answers in its own words, through Jowi — the draft stands
             // in Jowi's field, nothing is sent here. No Jowi tab, no door

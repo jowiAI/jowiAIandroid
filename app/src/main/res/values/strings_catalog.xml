@@ -1719,6 +1719,7 @@
     <string name="selling_load_catalog">Load my catalogue</string>
     <string name="selling_object_draft">I object to the selling suspension: </string>
     <string name="selling_owed">Your first order waits for what is missing below. Complete it, then sign the order\'s contract.</string>
+    <string name="selling_paused_title">Your selling is suspended</string>
     <string name="selling_start">I will sell too</string>
     <string name="selling_start_load">I will sell too — load my products</string>
     <string name="selling_title">Selling on Workis</string>

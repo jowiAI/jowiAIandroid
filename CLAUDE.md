@@ -569,7 +569,7 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   Alımlar, "+" (`WorksNewMenu`: spec PDF · sample; then Teklifte is shown). Alımlar › Teklifte ends with "Arşivlenen taslaklar" →
   `MarketDest.ArchivedLists` (`ListsScreen(archivedOnly = true)`).
 - "İtiraz et" under a selling suspension (ledger 316, `CompanySections.kt` `SellingSideSection`, `JowiDoor` in `ScreenContext.kt`):
-  `company.selling.state == "paused"` → under `selling.note` a plain accent row `object_action`, only while the bar has a Jowi tab.
+  `company.selling.state == "paused"` → the card's heading is `selling_paused_title` (ledger 323) and under `selling.note` a plain accent row `object_action`, only while the bar has a Jowi tab.
   A press = `JowiDoor.object_(selling_object_draft)`: the Jowi tab opens with the draft standing in its field (`takeDraft`) — the app
   sends nothing. The NEXT typed ask (`takeObjection`) carries `ctxObject: true` only when the question still opens with the draft's
   words; the mark is dropped after that ask either way.

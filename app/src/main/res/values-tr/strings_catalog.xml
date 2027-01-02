@@ -1719,6 +1719,7 @@
     <string name="selling_load_catalog">Kataloğumu yükle</string>
     <string name="selling_object_draft">Satış askısına itiraz ediyorum: </string>
     <string name="selling_owed">İlk siparişiniz aşağıdaki eksikleri bekliyor. Tamamlayın, ardından siparişin sözleşmesini imzalayın.</string>
+    <string name="selling_paused_title">Satışınız askıda</string>
     <string name="selling_start">Satış da yapacağım</string>
     <string name="selling_start_load">Satış da yapacağım: ürünlerimi yükleyeceğim</string>
     <string name="selling_title">Workis\'te satış</string>
