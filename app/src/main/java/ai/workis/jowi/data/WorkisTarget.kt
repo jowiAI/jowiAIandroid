@@ -64,3 +64,9 @@ object TurnTolerant : KSerializer<Boolean?> {
     }
     override fun serialize(encoder: Encoder, value: Boolean?) = encoder.encodeNull()
 }
+
+/** Ledger 317: where an Onaylar row leads — its `target` when that opens a page, else the order itself from the row's `orderId`; neither = no door. */
+object ApDoor {
+    fun place(target: WorkisTarget?, orderId: String?): WorkisTarget? =
+        target?.takeIf { it.opens } ?: orderId?.takeIf { it.isNotEmpty() }?.let { WorkisTarget(kind = "order", id = it) }
+}

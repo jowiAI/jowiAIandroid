@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -49,6 +50,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ai.workis.jowi.Graph
 import ai.workis.jowi.R
+import ai.workis.jowi.data.ApDoor
 import ai.workis.jowi.data.ApLine
 import ai.workis.jowi.data.Approvals
 import ai.workis.jowi.data.SatisfactionAsk
@@ -229,10 +231,6 @@ fun ApprovalsScreen(
     val colors = WorkisTheme.colors
     // the seat row whose decline asks for its (optional) reason
     var declining by remember { mutableStateOf<SeatApprovalRow?>(null) }
-    var form by remember { mutableStateOf<ApForm?>(null) }
-    // whether the tap destroys something is the caller's word, not a guess from
-    // its title: "Teslimatı onayla" and "yeni tarihi kabul et" build something
-    var confirm by remember { mutableStateOf<ApConfirm?>(null) }
     LaunchedEffect(Unit) { vm.load() }
     // ledger 250: the page's own labels for Jowi; the scope reads the page's name
     val jowiCtx = androidx.compose.ui.platform.LocalContext.current
@@ -257,9 +255,7 @@ fun ApprovalsScreen(
                 NoteBand(vm.note)
                 // changes/ (ledger 86): the page's scope is `orders`; an open answer form holds the
                 // re-read back and the pill is drawn here
-                ai.workis.jowi.ui.components.ChangesWatch("orders", typing = form != null) { vm.load() }
-                // ledger 299: a row whose target opens a page of this app has its head as the door
-                val door: (ai.workis.jowi.data.WorkisTarget?) -> (() -> Unit)? = { t -> t?.takeIf { it.opens }?.let { { onTarget(it) } } }
+                ai.workis.jowi.ui.components.ChangesWatch("orders") { vm.load() }
                 val privateLine = stringResource(R.string.satisfaction_private)
                 val tick: @Composable (SatisfactionAsk, Boolean) -> Unit = { a, showQuestion ->
                     val id = a.lineId.orEmpty()
@@ -309,111 +305,51 @@ fun ApprovalsScreen(
                         }
                     }
                 }
-                // 3 · payments to hold — money moves, so it asks first. A settled
-                // deferred term closes the door: the server leaves those rows out,
-                // and a `canFund: false` that slips through is not drawn either.
-                val fundTitle = stringResource(R.string.order_fund)
+                // One job, one page (ledger 317): what waits on an order is ANSWERED on that order's page, at the step
+                // the server names. Here each is a door — no button, form, question or payment page.
+                // 3 · payments to hold (a `canFund: false` that slips through is not drawn)
                 val fundable = d.fund.orEmpty().filter { it.canFund != false }
                 Section(stringResource(R.string.ap_fund), fundable.size) {
                     fundable.forEach { f ->
-                        // PO and the blocked total on one line; the VAT and cargo sentences each
-                        // on a line of its own, never summed; the question is the server's
-                        val fundBody = fundQuestion(f.question, f.vatWords, f.cargoWords)
-                        ApCard(
-                            listOfNotNull(f.po?.takeIf { it.isNotEmpty() }, f.total?.let { WorkisMoney.text(it, f.currency) }).joinToString(" · "),
-                            "",
-                            words = listOfNotNull(f.vatWords, f.cargoWords).filter { it.isNotEmpty() }.joinToString("\n"),
-                            onDoor = door(f.target),
-                        ) {
-                            Action(fundTitle) {
-                                confirm = ApConfirm(fundTitle, fundBody, destructive = false) { f.orderId?.let { vm.fund(it) } }
-                            }
+                        ApDoorCard(f.po, null, ApDoor.place(f.target, f.orderId), turn = true, onTarget) {
+                            f.total?.let { Text(WorkisMoney.text(it, f.currency), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.ink) }
+                            // the server's two sentences, each on its own line — never summed
+                            listOfNotNull(f.vatWords, f.cargoWords).filter { it.isNotEmpty() }.forEach { Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted) }
                         }
                     }
                 }
-                // 4 · late deliveries: accept the new date, or cancel for delay
-                val cancelTitle = stringResource(R.string.ap_overdue_cancel)
-                val cancelBody = payWords(R.string.ap_overdue_cancel_confirm, R.string.ap_overdue_cancel_confirm_open)
-                val acceptTitle = stringResource(R.string.ap_overdue_accept)
-                val amendBody = stringResource(R.string.term_confirm_amend_body)
+                // 4 · late deliveries: the proposed date
                 Section(stringResource(R.string.ap_overdue), d.overdue.orEmpty().size) {
                     d.overdue.orEmpty().forEach { o ->
-                        ApCard(
-                            o.po.orEmpty(),
-                            listOfNotNull(o.proposal?.display, o.proposal?.prev?.let { stringResource(R.string.term_previous) + ": $it" }).joinToString(" · "),
-                            onDoor = door(o.target),
-                        ) {
-                            // the same second signature as "Onayla" on an amended term
-                            // card — it writes the next version of a signed contract,
-                            // so it asks first, with that card's sentence
+                        ApDoorCard(o.po, null, ApDoor.place(o.target, o.orderId), o.turn, onTarget) {
                             o.proposal?.display?.takeIf { it.isNotEmpty() }?.let { shown ->
-                                val change = o.proposal?.prev?.takeIf { it.isNotEmpty() }?.let { "$it → $shown" } ?: shown
-                                Action(acceptTitle) {
-                                    confirm = ApConfirm(acceptTitle, "$change\n\n$amendBody", destructive = false) {
-                                        o.orderId?.let { vm.acceptNewDate(it) }
-                                    }
+                                Text(shown + (o.proposal?.prev?.takeIf { it.isNotEmpty() }?.let { " · " + stringResource(R.string.term_previous) + ": $it" } ?: ""), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink)
+                            }
+                        }
+                    }
+                }
+                // 5–9 · inspection, objections, return decisions, warranty, and the return right (a right, not a task —
+                // it sits last and says so)
+                listOf(
+                    Triple(R.string.ap_inspection, d.inspection.orEmpty(), true),
+                    Triple(R.string.ap_objection, d.objection.orEmpty(), true),
+                    Triple(R.string.ap_return_decision, d.returnDecision.orEmpty(), false),
+                    Triple(R.string.ap_warranty, d.warranty.orEmpty(), false),
+                    Triple(R.string.ap_return_offer, d.returnOffer.orEmpty(), false),
+                ).forEach { (title, rows, status) ->
+                    Section(stringResource(title), rows.size) {
+                        rows.forEach { l ->
+                            ApDoorCard(l.po, l.name, ApDoor.place(l.target, l.orderId), l.turn, onTarget) {
+                                l.reason?.takeIf { it.isNotEmpty() }?.let { Text("“$it”", fontSize = 13.sp, lineHeight = 18.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = colors.ink) }
+                                l.description?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink) }
+                                l.discoveredOn?.takeIf { it.isNotEmpty() }?.let { Text(WorkisClock.day(it), fontFamily = WorkisMono, fontSize = 10.sp, color = colors.faint) }
+                                if (status) {
+                                    statusLine(l).takeIf { it.isNotEmpty() }?.let { Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint) }
+                                    // whether the money is held or the invoice runs is the server's sentence
+                                    moneyLine(l)?.let { Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted) }
                                 }
+                                l.daysLeft?.let { Text("$it " + stringResource(R.string.ap_days_left), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint) }
                             }
-                            Action(cancelTitle, destructive = true) {
-                                confirm = ApConfirm(cancelTitle, cancelBody, destructive = true) { o.orderId?.let { vm.delayCancel(it) } }
-                            }
-                        }
-                    }
-                }
-                // 5 · deliveries under inspection. What happens to the money is
-                // the server's sentence (`moneyWords`) — on open account nothing
-                // is released, the invoice simply runs to its due date.
-                val releaseTitle = stringResource(R.string.ap_confirm_delivery)
-                val releaseBody = payWords(R.string.ap_confirm_delivery_confirm, R.string.ap_confirm_delivery_open_account)
-                val releaseBodyOpen = stringResource(R.string.ap_confirm_delivery_open_account)
-                val objectTitle = stringResource(R.string.ap_object)
-                Section(stringResource(R.string.ap_inspection), d.inspection.orEmpty().size) {
-                    d.inspection.orEmpty().forEach { l ->
-                        ApCard(l.name.orEmpty(), lineSub(l), words = moneyLine(l), onDoor = door(l.target)) {
-                            if (l.status == "objected") {
-                                Action(stringResource(R.string.ap_object_withdraw)) { l.lineId?.let { vm.objectionWithdraw(it) } }
-                            } else {
-                                val body = if (l.moneyPath == "open_account") releaseBodyOpen else releaseBody
-                                Action(releaseTitle) {
-                                    confirm = ApConfirm(releaseTitle, body, destructive = false) { l.lineId?.let { vm.confirmDelivery(it) } }
-                                }
-                                Action(objectTitle, destructive = true) { l.lineId?.let { form = ApForm(objectTitle, it, "objection") } }
-                            }
-                        }
-                    }
-                }
-                // 6 · objections to answer
-                val resolveTitle = stringResource(R.string.ap_resolve)
-                Section(stringResource(R.string.ap_objection), d.objection.orEmpty().size) {
-                    d.objection.orEmpty().forEach { l ->
-                        ApCard(l.name.orEmpty(), lineSub(l), words = moneyLine(l), onDoor = door(l.target)) {
-                            Action(resolveTitle) { l.lineId?.let { form = ApForm(resolveTitle, it, "objectionResolve") } }
-                        }
-                    }
-                }
-                // 7 · return requests to decide
-                val decideTitle = stringResource(R.string.ap_resolve)
-                Section(stringResource(R.string.ap_return_decision), d.returnDecision.orEmpty().size) {
-                    d.returnDecision.orEmpty().forEach { l ->
-                        ApCard(l.name.orEmpty(), lineSub(l), onDoor = door(l.target)) {
-                            Action(decideTitle) { l.lineId?.let { form = ApForm(decideTitle, it, "returnDecision") } }
-                        }
-                    }
-                }
-                // 8 · warranty claims
-                Section(stringResource(R.string.ap_warranty), d.warranty.orEmpty().size) {
-                    d.warranty.orEmpty().forEach { l ->
-                        ApCard(l.name.orEmpty(), listOfNotNull(l.po, l.description, l.discoveredOn?.let(WorkisClock::day)).joinToString(" · "), onDoor = door(l.target)) {
-                            Action(resolveTitle) { l.lineId?.let { form = ApForm(resolveTitle, it, "warranty") } }
-                        }
-                    }
-                }
-                // 9 · the return right — a right, not a task, so it sits last
-                val returnTitle = stringResource(R.string.ap_return_request)
-                Section(stringResource(R.string.ap_return_offer), d.returnOffer.orEmpty().size) {
-                    d.returnOffer.orEmpty().forEach { l ->
-                        ApCard(l.name.orEmpty(), lineSub(l), onDoor = door(l.target)) {
-                            Action(returnTitle) { l.lineId?.let { form = ApForm(returnTitle, it, "returnRequest") } }
                         }
                     }
                 }
@@ -426,17 +362,12 @@ fun ApprovalsScreen(
             }
         }
     }
-    confirm?.let { c ->
-        ConfirmDialog(c.title, c.body, c.destructive, onDismiss = { confirm = null }) { c.run() }
-    }
-    form?.let { f -> ApFormSheet(f, vm) { form = null } }
     declining?.let { r ->
         SeatDeclineDialog(r.label.orEmpty(), onDismiss = { declining = null }) { why ->
             declining = null
             r.id?.let { vm.decideSeat(it, "decline", why) }
         }
     }
-    vm.payPage?.let { u -> PaymentWebView(u) { vm.payPage = null; vm.load() } }
 }
 
 /**
@@ -535,11 +466,8 @@ private fun SeatDeclineDialog(label: String, onDismiss: () -> Unit, onDecline: (
 }
 
 @Composable
-private fun lineSub(l: ApLine): String = listOfNotNull(
-    l.po,
-    l.reason,
+private fun statusLine(l: ApLine): String = listOfNotNull(
     l.status,
-    l.daysLeft?.let { "$it " + stringResource(R.string.ap_days_left) },
     // "serbest kalır" is an escrow word: on open account no money is held and
     // what the clock ends is the right to object
     l.releaseDue?.let(WorkisClock::stamp)?.takeIf { it.isNotEmpty() }?.let {
@@ -600,6 +528,39 @@ private fun ApCard(title: String, sub: String, words: String? = null, onDoor: ((
             Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { actions() }
+    }
+}
+
+/**
+ * Ledger 317: one waiting thing as a door — the PO whole on its own line, the line's name, what the server said about
+ * it, a chevron. No place = no chevron, not pressable. `turn == false` says it is a right, not a turn.
+ */
+@Composable
+private fun ApDoorCard(
+    po: String?, name: String?, place: ai.workis.jowi.data.WorkisTarget?, turn: Boolean?,
+    onOpen: (ai.workis.jowi.data.WorkisTarget) -> Unit, detail: @Composable () -> Unit,
+) {
+    val colors = WorkisTheme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, colors.border, RoundedCornerShape(16.dp))
+            .then(if (place != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpen(place) } else Modifier)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (!po.isNullOrEmpty()) Text(po, fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.ink)
+            if (!name.isNullOrEmpty()) Text(name, fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            detail()
+            if (turn == false) Text(stringResource(R.string.phone_card_right_note), fontSize = 12.sp, color = colors.faint)
+        }
+        if (place != null) Icon(
+            androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+            tint = colors.faint, modifier = Modifier.size(18.dp),
+        )
     }
 }
 

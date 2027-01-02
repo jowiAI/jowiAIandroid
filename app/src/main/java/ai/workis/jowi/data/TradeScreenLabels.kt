@@ -69,17 +69,10 @@ object TradeScreenLabels {
         vis(s(R.string.approvals_title)), vis(s(R.string.ap_seat_mine)), vis(s(R.string.ap_seat_approve), VisStyle.SECONDARY),
         vis(s(R.string.ap_seat_decline), VisStyle.SECONDARY), vis(s(R.string.ap_seat_withdraw), VisStyle.SECONDARY),
         vis(s(R.string.ap_seat_open), VisStyle.SECONDARY), vis(s(R.string.ap_award)), vis(s(R.string.ap_outward)),
-        vis(s(R.string.ap_outward_send), VisStyle.SECONDARY), vis(s(R.string.ap_fund)), vis(s(R.string.order_fund), VisStyle.SECONDARY),
-        vis(s(R.string.ap_overdue)), vis(s(R.string.ap_overdue_accept), VisStyle.SECONDARY),
-        vis(s(R.string.ap_overdue_cancel), VisStyle.SECONDARY), vis(s(R.string.ap_inspection)),
-        vis(s(R.string.ap_confirm_delivery), VisStyle.SECONDARY), vis(s(R.string.ap_object), VisStyle.SECONDARY),
-        vis(s(R.string.ap_object_withdraw), VisStyle.SECONDARY), vis(s(R.string.ap_objection)),
-        vis(s(R.string.ap_resolve), VisStyle.SECONDARY), vis(s(R.string.ap_reduction)), vis(s(R.string.ap_return), VisStyle.SECONDARY),
-        vis(s(R.string.ap_reject), VisStyle.SECONDARY), vis(s(R.string.ap_return_decision)), vis(s(R.string.ap_approve), VisStyle.SECONDARY),
-        vis(s(R.string.ap_call_cargo), VisStyle.SECONDARY), vis(s(R.string.ap_warranty)), vis(s(R.string.ap_repair)),
-        vis(s(R.string.ap_replace)), vis(s(R.string.ap_return_offer)), vis(s(R.string.ap_return_request), VisStyle.SECONDARY),
-        vis(s(R.string.inspection_open)), vis(s(R.string.ap_window_ends)), vis(s(R.string.ap_release_due)), vis(s(R.string.ap_objected)),
-        vis(s(R.string.ap_with_coordinator)), vis(s(R.string.satisfaction_title)),
+        // ledger 317: the order-bound sections are doors here — their buttons and forms live on the order's page
+        vis(s(R.string.ap_outward_send), VisStyle.SECONDARY), vis(s(R.string.ap_fund)), vis(s(R.string.ap_overdue)),
+        vis(s(R.string.ap_inspection)), vis(s(R.string.ap_objection)), vis(s(R.string.ap_return_decision)), vis(s(R.string.ap_warranty)),
+        vis(s(R.string.ap_return_offer)), vis(s(R.string.phone_card_right_note)), vis(s(R.string.satisfaction_title)),
     )
 
     /** Cari (`page: "ledger"`): the accounts, an invoice's words and its two declarations. */

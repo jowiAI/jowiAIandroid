@@ -57,6 +57,17 @@ class ObjectionTest {
     }
 }
 
+class ApDoorTest {
+    @Test fun place() {
+        val T = ai.workis.jowi.data.WorkisTarget
+        val d = ai.workis.jowi.data.ApDoor
+        assertEquals("terms", d.place(ai.workis.jowi.data.WorkisTarget(kind = "order", id = "7", step = "terms"), "9")!!.step)
+        assertEquals("order:9", d.place(ai.workis.jowi.data.WorkisTarget(kind = "jowi", id = "3"), "9")!!.let { it.kind + ":" + it.id })
+        assertEquals("9", d.place(null, "9")!!.id)
+        assertNull(d.place(null, "")); assertNull(d.place(null, null))
+    }
+}
+
 class WorksTest {
     @Test fun page() {
         val o = Json.parseToJsonElement("""{"success":true,"side":"buy","segment":"ordered",

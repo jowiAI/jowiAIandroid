@@ -447,6 +447,13 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   Onaylar's own forms and questions (`ApFormSheet`, `ApConfirm`); "İade talep et" is quiet. After an answer the server's sentence is
   the page's note and the stage reads again. `MarketDest.Stage(line)` = `target.lineId`: the page scrolls once to that line's waiting
   row when the inbox has it. `inspection` and `fund` are not repeated; Onaylar keeps its copies.
+- Onaylar's order-bound rows are plain doors (ledger 317, `ApprovalsScreen.kt` `ApDoorCard`, rule `ApDoor.place` in `WorkisTarget.kt`):
+  Ödeme bekleyen · Gecikme · Teslim incelemesi · İtiraz · İade kararı · Garanti · İade hakkı keep their titles and rows and carry NO
+  button, form, question or payment page — those stand only on the order's page (ledger 301 and the stage's own doors). A row = the
+  PO (mono) on its own line, the name under it, what the row already said (the amount and the two money sentences · the proposed
+  date · the reason in quotes · the status line and `moneyWords` · "N gün kaldı"), a chevron; `turn == false` adds the faint
+  `phone_card_right_note`. It opens `target` when that opens, else the order from the row's `orderId`; neither = no chevron, not
+  pressable. Unchanged: the seat section, the award rows, "Jowi dışarıya yazsın mı?" (its two actions stay), the satisfaction tick.
 - Firms per product (ledger 302, `data/AskFromModels.kt`; Django `2026-12-31_urun_basina_firma_api_bicimi.md` — the server side was
   NOT live when this was written): `items[].askFrom {own, firms[…]}` (`AskFromTolerant`: a firm without a key is dropped, absent
   `carries` / `canAsk` read true), `sendSummary` → its `text` alone, `matrix.sellers[].state / stateText`, `matrix.rows[].asked[]`.
