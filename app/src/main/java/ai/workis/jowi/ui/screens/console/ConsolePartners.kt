@@ -1,5 +1,6 @@
 package ai.workis.jowi.ui.screens.console
 
+import androidx.compose.material3.SegmentedButton
 import ai.workis.jowi.data.ApplicationRow
 import ai.workis.jowi.data.WorkisClock
 import androidx.compose.foundation.layout.PaddingValues
@@ -172,20 +173,33 @@ fun ConsolePartnersScreen(
                             fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint, maxLines = 2,
                         )
                     }
-                    // ledger 321: the firm's selling — the switch beside the server's sentence, a pending objection under it
+                    // ledger 321: the firm's selling — the control over the server's sentence, a pending objection under it
                     val selling = ai.workis.jowi.data.ConsoleSelling.from(p.selling)
                     val pid = p.id?.takeIf { it.isNotEmpty() }
                     if (selling != null && pid != null) {
                         val firm = p.shortName?.takeIf { it.isNotEmpty() } ?: p.name.orEmpty()
                         Spacer(Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(selling.text, fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink, modifier = Modifier.weight(1f))
-                            Spacer(Modifier.width(10.dp))
-                            androidx.compose.material3.Switch(
-                                checked = selling.sells, enabled = !sellingBusy,
-                                onCheckedChange = { on -> sellingNote = null; sellingAsk = SellingAsk(pid, firm, if (on) "on" else "off") },
-                                colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = SuccessGreen, checkedThumbColor = colors.surface),
-                            )
+                        // ledger 331: the two states by name; the server's sentence is the note under the control
+                        val buyerOnly = stringResource(R.string.console_selling_buyer_only)
+                        androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            listOf(false to buyerOnly, true to stringResource(R.string.console_selling_both)).forEachIndexed { i, (on, label) ->
+                                SegmentedButton(
+                                    selected = selling.sells == on, enabled = !sellingBusy,
+                                    // the other value only asks; the control stays where the server has it
+                                    onClick = { if (on != selling.sells) { sellingNote = null; sellingAsk = SellingAsk(pid, firm, if (on) "on" else "off") } },
+                                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(index = i, count = 2),
+                                    colors = androidx.compose.material3.SegmentedButtonDefaults.colors(
+                                        activeContainerColor = colors.ink.copy(alpha = 0.08f), activeContentColor = colors.ink,
+                                        inactiveContainerColor = colors.surface, inactiveContentColor = colors.muted,
+                                        activeBorderColor = colors.border, inactiveBorderColor = colors.border,
+                                    ),
+                                    icon = {},
+                                ) { Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+                            }
+                        }
+                        if (selling.text.isNotEmpty() && selling.text != buyerOnly) {
+                            Spacer(Modifier.height(6.dp))
+                            Text(selling.text, fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted)
                         }
                         if (selling.objectionText.isNotEmpty()) {
                             val day = WorkisClock.day(selling.objectionAt).takeIf { selling.objectionAt.isNotEmpty() && it.isNotEmpty() }

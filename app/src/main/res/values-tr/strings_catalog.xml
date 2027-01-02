@@ -536,6 +536,8 @@
     <string name="console_pages_on_web">Size açılan sayfaların bu uygulamada henüz ekranı yok; web konsolunda kullanabilirsiniz.</string>
     <string name="console_pnl_title">Bölge K/Z</string>
     <string name="console_questions">CEVAPSIZ SORULAR</string>
+    <string name="console_selling_both">Alıcı ve satıcı</string>
+    <string name="console_selling_buyer_only">Yalnız alıcı</string>
     <string name="console_selling_off">Satışı askıya al</string>
     <string name="console_selling_on">Satıcı yap</string>
     <string name="console_selling_reason">Neden (firma e-postasında okur)</string>

@@ -352,6 +352,9 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   always sent, no length checked here). `selling.objection {text, at}` with a text → "`console_objection_head` · day — text" and the
   plain `console_objection_keep` → the same dialog with `console_objection_answer` → `POST …/selling/objection/ {answer}`. After
   either the server's `message` (a refusal's sentence) is the beige `NoteBand` on top and the list is read again.
+  Ledger 331: the switch is a two-value segmented row `console_selling_buyer_only` | `console_selling_both`, selected = `selling.sells`;
+  pressing the OTHER value only opens the dialog, the control stays where the server has it (closed while a write is on its way).
+  `selling.text` is the note under it (12 muted), not printed when empty or equal to `console_selling_buyer_only`.
 - "Kargo N" on the Panel (ledger 233, `CargoBoard.panelCount`): `cargo/` › `openCount` as sent — the door's number and the summary
   word; absent → `jobs.size`. Never derived from `jobs` / `shipments`; transport requests awaiting a quote are `badges.pages.kargo`'s.
 - A seller-delivered order's ready step (ledger 234, `OrdersScreen.kt` `ReadySheet(sellerDelivers)`): stage `job.sellerDelivers == true`,
