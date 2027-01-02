@@ -1427,6 +1427,8 @@ data class SellerInvitation(
     /** Ledger 204: the unsent form as the page carries it, kept RAW — read only through [standardSeed]. */
     val draft: kotlinx.serialization.json.JsonElement? = null,
     val reorderNote: String? = null,
+    /** Ledger 327: why this seller may not quote now (its selling is suspended) — the server's sentence; empty or absent = it may. */
+    @Serializable(with = SpecText::class) val whyNoQuote: String? = null,
     val currencyNote: String? = null,
     /** Ledger 109: the rates an `askVat` line picks from — `[{value, label}]`; no fixed list in the app. */
     @Serializable(with = WorkisUnitsTolerant::class) val vatRates: List<WorkisUnit>? = null,
@@ -1435,6 +1437,8 @@ data class SellerInvitation(
      *  back — closed, no quote form; a quote already given stays on the record. */
     val isWithdrawn get() = status == "withdrawn"
     val isOpen get() = !isWithdrawn && (status == "invited" || status == "viewed")
+    /** Ledger 327: open AND the seller may answer it (`whyNoQuote` empty) — the only state that is the seller's move. */
+    val mayQuote get() = isOpen && whyNoQuote.isNullOrBlank()
 }
 
 @Serializable

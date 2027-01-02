@@ -350,7 +350,7 @@ fun QuotesScreen(
 }
 
 /** Ledger 258: the waiting pile — no quote yet and the invitation still open. Everything else is the other pile. */
-internal fun awaitsQuote(inv: SellerInvitation): Boolean = inv.quote == null && inv.isOpen
+internal fun awaitsQuote(inv: SellerInvitation): Boolean = inv.quote == null && inv.mayQuote
 
 // ---------- one card, one stage (ledgers 75/76, 2026-10-28) ----------
 
@@ -591,7 +591,11 @@ private fun RequestPage(inv: SellerInvitation) {
 private fun InvitationActions(inv: SellerInvitation, unread: Int, onCompose: () -> Unit, onRevise: () -> Unit, onPdf: (String, String) -> Unit, onThread: () -> Unit, onCari: (String) -> Unit) {
     val colors = WorkisTheme.colors
     Column(Modifier.padding(top = 2.dp)) {
-        if (inv.quote == null && inv.isOpen) {
+        // ledger 327: the server says why no quote can be sent now — its sentence, no door
+        if (inv.quote == null && inv.isOpen && !inv.whyNoQuote.isNullOrBlank()) {
+            Text(inv.whyNoQuote, fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted, modifier = Modifier.padding(vertical = 6.dp))
+        }
+        if (inv.quote == null && inv.mayQuote) {
             // a DOOR to the form, not the sending itself (ledger 258): the word says what opens, the chevron says
             // "next page"; the paper plane and the fill live on the form
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onCompose)) {

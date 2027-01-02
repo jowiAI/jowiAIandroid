@@ -114,6 +114,17 @@ class ConsoleSellingTest {
     }
 }
 
+class WhyNoQuoteTest {
+    private fun inv(j: String) = ai.workis.jowi.data.WorkisJson.decodeFromString(ai.workis.jowi.data.SellerInvitation.serializer(), j)
+    @Test fun aSuspendedSellerIsNotAsked() {
+        val a = inv("""{"id":1,"status":"invited","whyNoQuote":"Satışınız askıda: şu an teklif gönderemezsiniz."}""")
+        assertEquals(true, a.isOpen); assertEquals(false, a.mayQuote)
+        assertEquals(true, inv("""{"id":2,"status":"viewed","whyNoQuote":""}""").mayQuote)
+        assertEquals(true, inv("""{"id":3,"status":"invited"}""").mayQuote)
+        assertEquals(false, inv("""{"id":4,"status":"withdrawn"}""").mayQuote)
+    }
+}
+
 class WorksTest {
     @Test fun page() {
         val o = Json.parseToJsonElement("""{"success":true,"side":"buy","segment":"ordered",

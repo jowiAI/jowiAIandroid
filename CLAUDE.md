@@ -568,6 +568,11 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   beige `NoteBand` on top. Bar: the magnifier → the order book (`MarketDest.Orders`, back to this page once, `ordersBack`) and, on
   Alımlar, "+" (`WorksNewMenu`: spec PDF · sample; then Teklifte is shown). Alımlar › Teklifte ends with "Arşivlenen taslaklar" →
   `MarketDest.ArchivedLists` (`ListsScreen(archivedOnly = true)`).
+- A suspended seller is not asked to move (ledger 327, `SellerInvitation.mayQuote`): a `seller/invitations/` row's `whyNoQuote`
+  (a sentence; empty or absent = it may quote) takes the invitation out of the Panel's "Sizde" rows and its "N teklif isteği" count
+  and out of Teklif istekleri's waiting pile; on the card the sentence is printed muted where `prepare_quote` would stand. An
+  `ask/history/` row with `kind: "desk_notice"` is the desk's own line (`JowiLine.who == "desk"`): drawn under the plain word
+  "Workis" (11 semibold, muted — not the expert badge) and never tied to the question above it.
 - "İtiraz et" under a selling suspension (ledger 316, `CompanySections.kt` `SellingSideSection`, `JowiDoor` in `ScreenContext.kt`):
   `company.selling.state == "paused"` → the card's heading is `selling_paused_title` (ledger 323) and under `selling.note` a plain accent row `object_action`, only while the bar has a Jowi tab.
   A press = `JowiDoor.object_(selling_object_draft)`: the Jowi tab opens with the draft standing in its field (`takeDraft`) — the app

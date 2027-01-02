@@ -478,14 +478,16 @@ class JowiViewModel : ViewModel() {
                 refreshedWords = l.refreshedWords?.takeIf { it.isNotBlank() }, unitLabel = l.unitLabel,
             ) else null
             val isUser = l.who == "user"
+            // the management's own line (`kind: "desk_notice"`, ledger 327): not an answer to the question above it
+            val desk = l.kind == "desk_notice"
             var line = JowiLine(
-                id = newId(), who = l.who ?: "jowi", text = l.text.orEmpty(),
+                id = newId(), who = if (desk) "desk" else l.who ?: "jowi", text = l.text.orEmpty(),
                 original = l.qOriginal, href = l.href?.takeIf { it.isNotEmpty() },
                 match = match, source = l.source, surface = l.surface, label = l.label, kb = l.kb,
                 handedOff = l.handedOff == true || l.source == "handoff",
                 listId = l.listId?.takeIf { it.isNotEmpty() }, listWord = l.targetText?.takeIf { it.isNotBlank() }, next = l.next,
                 scene = l.scene, nextScene = l.nextScene?.takeIf { it.isNotEmpty() }, accent = l.accent,
-                question = if (isUser) null else lastQ,
+                question = if (isUser || desk) null else lastQ,
                 at = l.at, serverId = l.id, canHide = l.canHide == true,
                 canRematch = match != null && l.canRematch == true,
                 imageKey = l.imageKey?.takeIf { isUser && it.isNotEmpty() },
@@ -1701,6 +1703,8 @@ private fun ReplyBubble(line: JowiLine, vm: JowiViewModel, onFocusAsk: () -> Uni
                     color = colors.accentText,
                 )
             }
+            // ledger 327: the desk's line stands alone under the word "Workis" — muted, not the expert badge
+            if (line.who == "desk") Text("Workis", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colors.muted)
             if (line.who == "expert" || line.who == "lead") {
                 // a human answered in the thread — the badge follows the seat
                 Text(

@@ -277,7 +277,7 @@ fun mineRows(
         .sortedByDescending { it.at.orEmpty() }
         .map { MineRow.Order(it) }
     val q = if (isBuyer) quoting.filter { it.listId != null }.map { MineRow.Quoting(it) } else emptyList()
-    val inv = if (isSeller) invitations.orEmpty().filter { it.isOpen }.map { MineRow.Invite(it) } else emptyList()
+    val inv = if (isSeller) invitations.orEmpty().filter { it.mayQuote }.map { MineRow.Invite(it) } else emptyList()
     val fixes = if (isSeller) phoneFixes.map { MineRow.PhoneFix(it) } else emptyList()
     return mine + q + inv + transportOwed(transport).map { MineRow.Transport(it) } + fixes
 }

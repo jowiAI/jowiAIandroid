@@ -388,7 +388,8 @@ private fun MarketHome(
 
             val lists = listsVm.lists
             val orders = ordersVm.orders
-            val openInv = quotesVm.invitations?.count { it.isOpen }
+            // ledger 327: a request the seller may not answer now is not counted as waiting on it
+            val openInv = quotesVm.invitations?.count { it.mayQuote }
             // ledger 188: a preparing seat's own sends are not in `counts` — the board's rows keep the door
             val nApprovals = approvalsVm.doorCount
             val rows = mineRows(orders, ordersVm.quoting, quotesVm.invitations, c.isBuyer, c.isSeller,
