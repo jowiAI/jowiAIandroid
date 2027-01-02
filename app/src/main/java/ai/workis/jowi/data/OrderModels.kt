@@ -768,6 +768,9 @@ data class ApFund(
     /** Ledger 299: where the move is made, and whether it is the reader's own. */
     @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
     @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
+    /** Ledger 319: the row's sentence and the name of the step it opens, as sent. */
+    @Serializable(with = SpecText::class) val text: String? = null,
+    @Serializable(with = SpecText::class) val stepLabel: String? = null,
 )
 
 @Serializable
@@ -781,6 +784,8 @@ data class ApOverdue(
     /** Ledger 299: where the move is made, and whether it is the reader's own. */
     @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
     @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
+    @Serializable(with = SpecText::class) val text: String? = null,
+    @Serializable(with = SpecText::class) val stepLabel: String? = null,
 )
 
 @Serializable
@@ -805,6 +810,8 @@ data class ApLine(
     /** Ledger 299: where the move is made, and whether it is the reader's own. */
     @Serializable(with = WorkisTargetTolerant::class) val target: WorkisTarget? = null,
     @Serializable(with = TurnTolerant::class) val turn: Boolean? = null,
+    @Serializable(with = SpecText::class) val text: String? = null,
+    @Serializable(with = SpecText::class) val stepLabel: String? = null,
 )
 
 @Serializable

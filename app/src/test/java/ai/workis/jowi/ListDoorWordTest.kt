@@ -82,6 +82,25 @@ class QuoteCountTest {
     }
 }
 
+class ApDoorRowTest {
+    private fun inbox(j: String) = ai.workis.jowi.data.WorkisJson.decodeFromString(ai.workis.jowi.data.Approvals.serializer(), j)
+    @Test fun oneGroupOnlyWhenEveryRowSpeaks() {
+        val d = inbox("""{"fund":[{"orderId":7,"po":"WPO-7","text":"Ödemeyi bloke edin.","stepLabel":"Ödeme","turn":true,"target":{"kind":"order","id":7,"step":"payment"}},
+            {"orderId":8,"canFund":false,"text":"x"}],
+          "returnOffer":[{"lineId":3,"orderId":"9","po":"WPO-9","name":"Eldiven","text":"İade hakkınız sürüyor: 12 gün kaldı.","stepLabel":"İade hakkı","turn":false}],
+          "inspection":[{"lineId":2,"orderId":"9","text":"Teslim alındı."}]}""")
+        val rows = ai.workis.jowi.data.ApDoorRow.sentences(d)!!
+        assertEquals(listOf("fund.7", "inspection.2", "returnOffer.3"), rows.map { it.id })
+        assertEquals("payment", rows[0].place!!.step); assertEquals("9", rows[2].place!!.id); assertEquals(false, rows[2].turn)
+        assertNull(ai.workis.jowi.data.ApDoorRow.sentences(inbox("""{"fund":[{"orderId":7,"text":"a"}],"overdue":[{"orderId":8}]}""")))
+        assertNull(ai.workis.jowi.data.ApDoorRow.sentences(inbox("""{"award":[{"title":"x"}]}""")))
+    }
+    @Test fun headText() {
+        val l = ai.workis.jowi.data.WorkisJson.decodeFromString(ai.workis.jowi.data.PurchaseListDetail.serializer(), """{"list":{"id":1,"headText":"taslak · 2 ürün · 3 firma"}}""")
+        assertEquals("taslak · 2 ürün · 3 firma", l.list!!.headText)
+    }
+}
+
 class WorksTest {
     @Test fun page() {
         val o = Json.parseToJsonElement("""{"success":true,"side":"buy","segment":"ordered",

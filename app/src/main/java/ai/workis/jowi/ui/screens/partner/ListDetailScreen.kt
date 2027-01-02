@@ -1236,6 +1236,8 @@ private fun Header(d: PurchaseListDetail, fullTitle: String? = null) {
         fullTitle?.takeIf { it.isNotEmpty() }?.let {
             Text(it, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, color = colors.ink, modifier = Modifier.padding(bottom = 2.dp).semantics { heading() })
         }
+        // ledger 320: where the list stands in one line, the server's own count — the app counts nothing
+        d.list?.headText?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.muted) }
         // the strip says the status (2026-10-29): up here the tags, the web's meta line
         // ("19.10.2026 01:55 · Jowi") and, on the right, whose move it is — blue only when
         // it is the buyer's own (the rule on `WorkisColors.blue`)

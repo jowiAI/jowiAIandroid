@@ -70,7 +70,7 @@ object TradeScreenLabels {
         vis(s(R.string.ap_seat_decline), VisStyle.SECONDARY), vis(s(R.string.ap_seat_withdraw), VisStyle.SECONDARY),
         vis(s(R.string.ap_seat_open), VisStyle.SECONDARY), vis(s(R.string.ap_award)), vis(s(R.string.ap_outward)),
         // ledger 317: the order-bound sections are doors here — their buttons and forms live on the order's page
-        vis(s(R.string.ap_outward_send), VisStyle.SECONDARY), vis(s(R.string.ap_fund)), vis(s(R.string.ap_overdue)),
+        vis(s(R.string.ap_outward_send), VisStyle.SECONDARY), vis(s(R.string.ap_doors_head)), vis(s(R.string.ap_fund)), vis(s(R.string.ap_overdue)),
         vis(s(R.string.ap_inspection)), vis(s(R.string.ap_objection)), vis(s(R.string.ap_return_decision)), vis(s(R.string.ap_warranty)),
         vis(s(R.string.ap_return_offer)), vis(s(R.string.phone_card_right_note)), vis(s(R.string.satisfaction_title)),
     )

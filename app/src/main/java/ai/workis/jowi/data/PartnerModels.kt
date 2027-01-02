@@ -284,6 +284,8 @@ data class PLInfo(
     /** Ledger 206: where the list came from in the SERVER's word ("Jowi", "vitrin"…; REQUESTED of Django) —
      *  printed as sent; the `source` code is never printed. Any other shape reads null. */
     @Serializable(with = SpecText::class) val sourceLabel: String? = null,
+    /** Ledger 320: the line under the title ("taslak · 2 ürün · 3 firma") — the server's count and words, printed as sent. */
+    @Serializable(with = SpecText::class) val headText: String? = null,
     @Serializable(with = FlexString::class) val projectId: String? = null,
     val createdAt: String? = null,
     val demo: Boolean? = null,

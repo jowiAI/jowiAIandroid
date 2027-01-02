@@ -305,50 +305,64 @@ fun ApprovalsScreen(
                         }
                     }
                 }
-                // One job, one page (ledger 317): what waits on an order is ANSWERED on that order's page, at the step
-                // the server names. Here each is a door — no button, form, question or payment page.
-                // 3 · payments to hold (a `canFund: false` that slips through is not drawn)
-                val fundable = d.fund.orEmpty().filter { it.canFund != false }
-                Section(stringResource(R.string.ap_fund), fundable.size) {
-                    fundable.forEach { f ->
-                        ApDoorCard(f.po, null, ApDoor.place(f.target, f.orderId), turn = true, onTarget) {
-                            f.total?.let { Text(WorkisMoney.text(it, f.currency), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.ink) }
-                            // the server's two sentences, each on its own line — never summed
-                            listOfNotNull(f.vatWords, f.cargoWords).filter { it.isNotEmpty() }.forEach { Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted) }
+                // ledger 319: when every order-bound row carries the server's sentence they are ONE group — the sentence,
+                // the PO, the line's name, the step's name (a right says so in its place); else the sections by kind
+                val sentences = ai.workis.jowi.data.ApDoorRow.sentences(d)
+                if (sentences != null) Section(stringResource(R.string.ap_doors_head), sentences.size) {
+                    sentences.forEach { r ->
+                        ApDoorCard(null, null, r.place, turn = null, onTarget) {
+                            Text(r.text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = if (r.turn == false) FontWeight.Normal else FontWeight.Medium, color = colors.ink)
+                            if (r.po.isNotEmpty()) Text(r.po, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = colors.muted)
+                            if (r.name.isNotEmpty()) Text(r.name, fontSize = 12.sp, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            (if (r.turn == false) stringResource(R.string.phone_card_right_note) else r.stepLabel).takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 12.sp, color = colors.faint) }
                         }
                     }
-                }
-                // 4 · late deliveries: the proposed date
-                Section(stringResource(R.string.ap_overdue), d.overdue.orEmpty().size) {
-                    d.overdue.orEmpty().forEach { o ->
-                        ApDoorCard(o.po, null, ApDoor.place(o.target, o.orderId), o.turn, onTarget) {
-                            o.proposal?.display?.takeIf { it.isNotEmpty() }?.let { shown ->
-                                Text(shown + (o.proposal?.prev?.takeIf { it.isNotEmpty() }?.let { " · " + stringResource(R.string.term_previous) + ": $it" } ?: ""), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink)
+                } else {
+                    // One job, one page (ledger 317): what waits on an order is ANSWERED on that order's page, at the step
+                    // the server names. Here each is a door — no button, form, question or payment page.
+                    // 3 · payments to hold (a `canFund: false` that slips through is not drawn)
+                    val fundable = d.fund.orEmpty().filter { it.canFund != false }
+                    Section(stringResource(R.string.ap_fund), fundable.size) {
+                        fundable.forEach { f ->
+                            ApDoorCard(f.po, null, ApDoor.place(f.target, f.orderId), turn = true, onTarget) {
+                                f.total?.let { Text(WorkisMoney.text(it, f.currency), fontFamily = WorkisMono, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = colors.ink) }
+                                // the server's two sentences, each on its own line — never summed
+                                listOfNotNull(f.vatWords, f.cargoWords).filter { it.isNotEmpty() }.forEach { Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted) }
                             }
                         }
                     }
-                }
-                // 5–9 · inspection, objections, return decisions, warranty, and the return right (a right, not a task —
-                // it sits last and says so)
-                listOf(
-                    Triple(R.string.ap_inspection, d.inspection.orEmpty(), true),
-                    Triple(R.string.ap_objection, d.objection.orEmpty(), true),
-                    Triple(R.string.ap_return_decision, d.returnDecision.orEmpty(), false),
-                    Triple(R.string.ap_warranty, d.warranty.orEmpty(), false),
-                    Triple(R.string.ap_return_offer, d.returnOffer.orEmpty(), false),
-                ).forEach { (title, rows, status) ->
-                    Section(stringResource(title), rows.size) {
-                        rows.forEach { l ->
-                            ApDoorCard(l.po, l.name, ApDoor.place(l.target, l.orderId), l.turn, onTarget) {
-                                l.reason?.takeIf { it.isNotEmpty() }?.let { Text("“$it”", fontSize = 13.sp, lineHeight = 18.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = colors.ink) }
-                                l.description?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink) }
-                                l.discoveredOn?.takeIf { it.isNotEmpty() }?.let { Text(WorkisClock.day(it), fontFamily = WorkisMono, fontSize = 10.sp, color = colors.faint) }
-                                if (status) {
-                                    statusLine(l).takeIf { it.isNotEmpty() }?.let { Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint) }
-                                    // whether the money is held or the invoice runs is the server's sentence
-                                    moneyLine(l)?.let { Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted) }
+                    // 4 · late deliveries: the proposed date
+                    Section(stringResource(R.string.ap_overdue), d.overdue.orEmpty().size) {
+                        d.overdue.orEmpty().forEach { o ->
+                            ApDoorCard(o.po, null, ApDoor.place(o.target, o.orderId), o.turn, onTarget) {
+                                o.proposal?.display?.takeIf { it.isNotEmpty() }?.let { shown ->
+                                    Text(shown + (o.proposal?.prev?.takeIf { it.isNotEmpty() }?.let { " · " + stringResource(R.string.term_previous) + ": $it" } ?: ""), fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink)
                                 }
-                                l.daysLeft?.let { Text("$it " + stringResource(R.string.ap_days_left), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint) }
+                            }
+                        }
+                    }
+                    // 5–9 · inspection, objections, return decisions, warranty, and the return right (a right, not a task —
+                    // it sits last and says so)
+                    listOf(
+                        Triple(R.string.ap_inspection, d.inspection.orEmpty(), true),
+                        Triple(R.string.ap_objection, d.objection.orEmpty(), true),
+                        Triple(R.string.ap_return_decision, d.returnDecision.orEmpty(), false),
+                        Triple(R.string.ap_warranty, d.warranty.orEmpty(), false),
+                        Triple(R.string.ap_return_offer, d.returnOffer.orEmpty(), false),
+                    ).forEach { (title, rows, status) ->
+                        Section(stringResource(title), rows.size) {
+                            rows.forEach { l ->
+                                ApDoorCard(l.po, l.name, ApDoor.place(l.target, l.orderId), l.turn, onTarget) {
+                                    l.reason?.takeIf { it.isNotEmpty() }?.let { Text("“$it”", fontSize = 13.sp, lineHeight = 18.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, color = colors.ink) }
+                                    l.description?.takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = colors.ink) }
+                                    l.discoveredOn?.takeIf { it.isNotEmpty() }?.let { Text(WorkisClock.day(it), fontFamily = WorkisMono, fontSize = 10.sp, color = colors.faint) }
+                                    if (status) {
+                                        statusLine(l).takeIf { it.isNotEmpty() }?.let { Text(it, fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 14.sp, color = colors.faint) }
+                                        // whether the money is held or the invoice runs is the server's sentence
+                                        moneyLine(l)?.let { Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = colors.muted) }
+                                    }
+                                    l.daysLeft?.let { Text("$it " + stringResource(R.string.ap_days_left), fontFamily = WorkisMono, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = colors.faint) }
+                                }
                             }
                         }
                     }

@@ -70,3 +70,29 @@ object ApDoor {
     fun place(target: WorkisTarget?, orderId: String?): WorkisTarget? =
         target?.takeIf { it.opens } ?: orderId?.takeIf { it.isNotEmpty() }?.let { WorkisTarget(kind = "order", id = it) }
 }
+
+/**
+ * Ledger 319: every order-bound row of `approvals/` as ONE group of doors, in the old sections' order (fund · overdue ·
+ * inspection · objection · returnDecision · warranty · returnOffer). Drawn so only when EVERY row carries a `text`
+ * (`sentences`); an older server keeps ledger 317's sections.
+ */
+data class ApDoorRow(val id: String, val text: String, val po: String, val name: String, val stepLabel: String, val turn: Boolean?, val place: WorkisTarget?) {
+    companion object {
+        fun of(d: Approvals): List<ApDoorRow> = buildList {
+            d.fund.orEmpty().filter { it.canFund != false }.forEach {
+                add(ApDoorRow("fund." + it.orderId.orEmpty(), it.text.orEmpty(), it.po.orEmpty(), "", it.stepLabel.orEmpty(), it.turn, ApDoor.place(it.target, it.orderId)))
+            }
+            d.overdue.orEmpty().forEach {
+                add(ApDoorRow("overdue." + it.orderId.orEmpty(), it.text.orEmpty(), it.po.orEmpty(), "", it.stepLabel.orEmpty(), it.turn, ApDoor.place(it.target, it.orderId)))
+            }
+            listOf("inspection" to d.inspection, "objection" to d.objection, "returnDecision" to d.returnDecision, "warranty" to d.warranty, "returnOffer" to d.returnOffer).forEach { (kind, rows) ->
+                rows.orEmpty().forEach {
+                    add(ApDoorRow(kind + "." + it.lineId.orEmpty(), it.text.orEmpty(), it.po.orEmpty(), it.name.orEmpty(), it.stepLabel.orEmpty(), it.turn, ApDoor.place(it.target, it.orderId)))
+                }
+            }
+        }
+
+        /** The rows when the one group is drawn; null = the sections by kind. */
+        fun sentences(d: Approvals): List<ApDoorRow>? = of(d).takeIf { rows -> rows.isNotEmpty() && rows.all { it.text.isNotBlank() } }
+    }
+}

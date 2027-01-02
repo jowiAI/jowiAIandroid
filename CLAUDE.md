@@ -454,6 +454,12 @@ tick, status never color-only). API shapes are never repeated there — API_CONT
   date · the reason in quotes · the status line and `moneyWords` · "N gün kaldı"), a chevron; `turn == false` adds the faint
   `phone_card_right_note`. It opens `target` when that opens, else the order from the row's `orderId`; neither = no chevron, not
   pressable. Unchanged: the seat section, the award rows, "Jowi dışarıya yazsın mı?" (its two actions stay), the satisfaction tick.
+  Ledger 319 (`ApDoorRow` in `WorkisTarget.kt`): those rows carry `text` and `stepLabel`. When EVERY one of them has a `text`
+  (`ApDoorRow.sentences`) the seven sections are ONE section `ap_doors_head`, rows in the old sections' order: `text` (medium;
+  regular on `turn == false`), the PO in mono muted, the name on one line, then `stepLabel` in faint — `phone_card_right_note` in its
+  place on `turn == false` — and the chevron; the amounts, reasons and dates are not drawn there. Any row without `text` = 317 as it is.
+- The list page's head line (ledger 320, `ListDetailScreen.kt` `Header`): `list.headText` ("taslak · 2 ürün · 3 firma") printed as sent,
+  13 muted, under the name and above the tags / date line; absent or blank = nothing. The app counts nothing.
 - Firms per product (ledger 302, `data/AskFromModels.kt`; Django `2026-12-31_urun_basina_firma_api_bicimi.md` — the server side was
   NOT live when this was written): `items[].askFrom {own, firms[…]}` (`AskFromTolerant`: a firm without a key is dropped, absent
   `carries` / `canAsk` read true), `sendSummary` → its `text` alone, `matrix.sellers[].state / stateText`, `matrix.rows[].asked[]`.
